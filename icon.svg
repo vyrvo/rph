@@ -1,0 +1,8 @@
+<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+  <rect width="120" height="120" rx="28" fill="#111633"/>
+  <path d="M30 40 L60 88" fill="none" stroke="#6D4AFF" stroke-width="12" stroke-linecap="round"/>
+  <path d="M60 88 L92 30" fill="none" stroke="#2ED3A2" stroke-width="12" stroke-linecap="round"/>
+  <path d="M78 37 L92 30 L94 46" fill="none" stroke="#2ED3A2" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="8" y="90" width="44" height="22" rx="7" fill="#FFD166"/>
+  <text x="30" y="106" font-family="Sora,Arial,sans-serif" font-size="14" font-weight="800" fill="#111633" text-anchor="middle">RPH</text>
+</svg>

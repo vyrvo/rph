@@ -1,0 +1,11 @@
+{
+  "name": "Vyrvo RPH",
+  "short_name": "Vyrvo RPH",
+  "description": "eRPH guru ikut DSKP — sesi 2027",
+  "start_url": "./#utama",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F5F6FA",
+  "theme_color": "#111633",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

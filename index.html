@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vyrvo RPH — eRPH guru sesi 2027</title>
+<meta name="description" content="Vyrvo RPH: jana RPH harian ikut DSKP, RPT tahunan, semakan GB/PK dan cetak PDF. RM25 setahun.">
+<meta name="theme-color" content="#111633">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar no-print" id="bar" hidden>
+  <a href="#utama" class="logo"><img src="icon.svg" alt=""><span>vyrvo</span><em>RPH</em></a>
+  <nav id="nav"></nav>
+  <button class="ikon" id="btnMenu" aria-label="Menu">☰</button>
+</header>
+<main id="app"><div class="muat">Memuatkan…</div></main>
+<div id="toast" class="toast no-print" role="status"></div>
+<div id="cetak" class="cetak-sahaja"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
