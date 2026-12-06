@@ -72,7 +72,7 @@ function tarikhHari(minggu, hari) {
 }
 function cutiPada(d) {
   return S.cuti.find((c) => d >= c.dari && d <= c.hingga &&
-    (!c.kumpulan || c.kumpulan === kumpulan()) && (!c.negeri || c.negeri === S.sekolah?.negeri));
+    (!c.kumpulan || c.kumpulan === kumpulan()) && (!c.negeri || c.negeri === (S.sekolah?.negeri || S.profil?.tetapan?.negeri)));
 }
 const mingguSemasa = () => {
   const hariIni = iso(new Date());
