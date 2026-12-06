@@ -43,7 +43,7 @@ Deno.serve(async (req) => {
     }).select().single();
     if (error) throw error;
 
-    const app = Deno.env.get("APP_URL") ?? "https://vyrvo.github.io/rph/";
+    const app = Deno.env.get("APP_URL") ?? "https://vyrvorph.pages.dev/";
     const f = new URLSearchParams({
       userSecretKey: Deno.env.get("TOYYIBPAY_SECRET")!,
       categoryCode: Deno.env.get("TOYYIBPAY_CATEGORY")!,
