@@ -12,14 +12,16 @@ Deno.serve(async (req) => {
   let balik = "https://vyrvorph.pages.dev/";
   let n: { sekolah_id: string; user_id: string; balik: string; dicipta: string } | null = null;
   if (state) {
-    const { data } = await admin.from("drive_nonce").select("*").eq("nonce", state).maybeSingle();
+    const { data, error } = await admin.from("drive_nonce").select("*").eq("nonce", state).maybeSingle();
+    if (error) console.error("nonce:", error.message);
     n = data;
     if (n?.balik) balik = n.balik;
   }
-  const redir = (q: string) =>
-    new Response(null, { status: 302, headers: { Location: `${balik}#sekolah?t=maklumat&drive=${q}` } });
+  const redir = (q: string, sebab = "") =>
+    new Response(null, { status: 302, headers: { Location: `${balik}#sekolah?t=maklumat&drive=${q}${sebab ? "&sebab=" + encodeURIComponent(sebab.slice(0, 160)) : ""}` } });
 
-  if (ralat || !code || !n) return redir("ralat");
+  if (ralat) return redir("ralat", "Google: " + ralat);
+  if (!code || !n) return redir("ralat", "Sesi sambungan tidak dijumpai");
   if (Date.now() - new Date(n.dicipta).getTime() > 15 * 60 * 1000) {
     await admin.from("drive_nonce").delete().eq("nonce", state);
     return redir("tamat");
@@ -34,8 +36,8 @@ Deno.serve(async (req) => {
         redirect_uri: `${url}/functions/v1/drive-sambung`, grant_type: "authorization_code",
       }),
     }).then((r) => r.json());
-    if (!tok.access_token) throw new Error(tok.error_description || "Token gagal");
-    if (!tok.refresh_token) throw new Error("Tiada refresh token — cuba sambung semula (prompt consent).");
+    if (!tok.access_token) throw new Error("Token: " + (tok.error_description || tok.error || "gagal"));
+    if (!tok.refresh_token) throw new Error("Tiada refresh token");
 
     const info = await fetch("https://www.googleapis.com/oauth2/v2/userinfo", {
       headers: { Authorization: `Bearer ${tok.access_token}` },
@@ -47,17 +49,18 @@ Deno.serve(async (req) => {
       headers: { Authorization: `Bearer ${tok.access_token}`, "content-type": "application/json" },
       body: JSON.stringify({ name: `Vyrvo RPH — ${sek?.nama || "Sekolah"}`, mimeType: "application/vnd.google-apps.folder" }),
     }).then((r) => r.json());
-    if (!folder.id) throw new Error("Gagal cipta folder di Drive");
+    if (!folder.id) throw new Error("Drive: " + (folder.error?.message || "gagal cipta folder"));
 
     const { error: e3 } = await admin.from("drive_sekolah").upsert({
       sekolah_id: n.sekolah_id, email: info.email || null, folder_id: folder.id,
       refresh_token: tok.refresh_token, disambung_oleh: n.user_id, dicipta: new Date().toISOString(),
     });
-    if (e3) throw e3;
+    if (e3) throw new Error("Simpan: " + e3.message);
     await admin.from("drive_nonce").delete().eq("nonce", state);
     return redir("ok");
-  } catch (_e) {
+  } catch (e) {
+    console.error("drive-sambung:", (e as Error).message);
     await admin.from("drive_nonce").delete().eq("nonce", state);
-    return redir("ralat");
+    return redir("ralat", (e as Error).message);
   }
 });
