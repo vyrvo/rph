@@ -88,7 +88,20 @@
   };
   // Selepas logo ditukar di halaman Sekolah, kemas kini menu sisi juga
   const asalSekolah = LALUAN.sekolah;
+  // Guru yang didaftarkan admin terus disahkan (akaun dicipta) walaupun belum log masuk
+  const cubaSah = new Set();
+  async function sahkanMenunggu() {
+    if (S.profil?.peranan !== "admin_sekolah") return;
+    const { data } = await sb.rpc("sekolah_menunggu");
+    const baru = (data || []).map((m) => m.email).filter((e) => !cubaSah.has(e));
+    if (!baru.length) return;
+    baru.forEach((e) => cubaSah.add(e));
+    const { data: h, error } = await sb.functions.invoke("sekolah-sahkan", { body: {} });
+    if (error || h?.ralat) { console.error(error || h.ralat); return; }
+    if (h?.disahkan?.length) toast(`${h.disahkan.length} guru disahkan & dimasukkan ke sekolah`);
+  }
   if (asalSekolah) LALUAN.sekolah = async (...a) => {
+    try { await sahkanMenunggu(); } catch (e) { console.error(e); }
     const r = await asalSekolah(...a);
     const k = document.querySelector(".sisi-sekolah>span");
     if (k && (S.sekolah?.logo_url || "") !== (k.querySelector("img")?.getAttribute("src") || "")) binaNav();
