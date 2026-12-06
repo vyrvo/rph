@@ -1,9 +1,9 @@
 // Vyrvo RPH — arkib RPH ke Google Drive sekolah
-// Fasa A: RPH disahkan -> PDF (folder guru/bulan) + data JSON (_data) dalam Drive sekolah.
+// Fasa A: RPH disahkan -> satu PDF seminggu (Nama guru / Tahun / Minggu N.pdf) + data JSON setiap RPH (_data).
 // Fasa B: selepas 14 hari, isi RPH dikosongkan dari Postgres (indeks kekal) untuk jimat storan Supabase.
 // Dipanggil oleh pg_cron (header x-cron) atau admin sekolah (JWT, sekolah sendiri sahaja).
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
-import { ciptaFolder, htmlKePdf, kongsiBaca, masihAda, simpanFail, tokenAkses } from "./drive.ts";
+import { bacaFail, ciptaFolder, gabungPdf, htmlKePdf, kongsiBaca, masihAda, serentak, simpanFail, tokenAkses } from "./drive.ts";
 import { htmlRph } from "./html.ts";
 
 const CORS = {
@@ -13,8 +13,10 @@ const CORS = {
 };
 const json = (b: unknown, s = 200) =>
   new Response(JSON.stringify(b), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
-const BULAN = ["Januari", "Februari", "Mac", "April", "Mei", "Jun", "Julai", "Ogos", "September", "Oktober", "November", "Disember"];
 const namaFail = (s: string) => s.replace(/[\\/:*?"<>|#]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 120);
+const ISI = ["sk_teks", "sp_teks", "objektif", "kriteria_kejayaan", "set_induksi", "aktiviti", "penutup", "bbm", "emk", "kbat",
+  "pak21", "nilai", "pentaksiran", "refleksi", "tindakan_susulan", "sebab_tidak"];
+const pilih = (o: Record<string, unknown>, k: string[]) => Object.fromEntries(k.filter((x) => x in o).map((x) => [x, o[x]]));
 const KOSONG = {
   sk_teks: null, sp_teks: null, objektif: null, kriteria_kejayaan: null, set_induksi: null, aktiviti: [], penutup: null,
   bbm: [], emk: [], kbat: [], pak21: [], nilai: [], pentaksiran: [], refleksi: null, tindakan_susulan: null, sebab_tidak: null,
@@ -44,7 +46,7 @@ Deno.serve(async (req) => {
       hadSekolah = p.sekolah_id;
     }
 
-    const { data: kerja, error: ek } = await admin.rpc("drive_kerja", { p_sekolah: hadSekolah, p_had: 15, p_hari: 14 });
+    const { data: kerja, error: ek } = await admin.rpc("drive_kerja", { p_sekolah: hadSekolah, p_had: 60, p_hari: 14 });
     if (ek) throw ek;
     const hasil = { pdf: 0, diarkib: 0, ralat: [] as string[] };
 
@@ -82,30 +84,69 @@ Deno.serve(async (req) => {
       return id;
     }
 
+    // Kumpulkan RPH yang perlu diproses mengikut guru + minggu -> satu PDF "Minggu N.pdf"
+    const kumpulan = new Map<string, Record<string, any>[]>();
     for (const r of (kerja?.pdf ?? []) as Record<string, any>[]) {
-      if (Date.now() - mula > 110_000) break; // had masa Edge Function
-      try {
-        const s = await sekolah(r.sekolah_id);
-        const fGuru = await folder(r.sekolah_id, `guru:${r.user_id}`, namaFail(r.guru_nama || r.guru_email || "Guru"), s.root, r.guru_email);
-        const [y, m] = String(r.tarikh).split("-");
-        const fBulan = await folder(r.sekolah_id, `bulan:${r.user_id}:${y}-${m}`, `${y}-${m} ${BULAN[+m - 1]}`, fGuru);
-        const fData = await folder(r.sekolah_id, "data", "_data Vyrvo (jangan padam)", s.root);
+      const k = `${r.user_id}|${String(r.tarikh).slice(0, 4)}|${r.minggu ?? 0}`;
+      if (!kumpulan.has(k)) kumpulan.set(k, []);
+      kumpulan.get(k)!.push(r);
+    }
 
-        const nama = namaFail(`${r.tarikh} ${r.kelas} ${r.subjek_nama}`);
-        const sifat = { vyrvo_rph: r.id };
-        const pdf = await htmlKePdf(s.token, htmlRph(r, s.info), s.root);
-        const pdfId = await simpanFail(s.token, { id: r.drive_pdf_id, nama: nama + ".pdf", induk: fBulan, isi: pdf, jenis: "application/pdf", sifat });
-        const { guru_nama: _1, guru_jawatan: _2, guru_email: _3, penyemak_nama: _4, ...data } = r;
-        const dataId = await simpanFail(s.token, {
-          id: r.drive_data_id, nama: `${r.id}.json`, induk: fData, isi: JSON.stringify({ versi: 1, rph: data }), jenis: "application/json", sifat,
+    for (const [k, baru] of kumpulan) {
+      if (Date.now() - mula > 100_000) break; // had masa Edge Function
+      const [uid, tahun, minggu] = k.split("|");
+      const g = baru[0];
+      try {
+        const s = await sekolah(g.sekolah_id);
+        const fGuru = await folder(g.sekolah_id, `guru:${uid}`, namaFail(g.guru_nama || g.guru_email || "Guru"), s.root, g.guru_email);
+        const fTahun = await folder(g.sekolah_id, `tahun:${uid}:${tahun}`, tahun, fGuru);
+        const fData = await folder(g.sekolah_id, "data", "_data Vyrvo (jangan padam)", s.root);
+
+        // 1) Salinan data penuh setiap RPH baharu/berubah (untuk pulih)
+        const dataId = new Map<string, string>();
+        for (const r of baru) {
+          const { guru_nama: _1, guru_jawatan: _2, guru_email: _3, penyemak_nama: _4, ...data } = r;
+          dataId.set(r.id, await simpanFail(s.token, {
+            id: r.drive_data_id, nama: `${r.id}.json`, induk: fData, isi: JSON.stringify({ versi: 1, rph: data }),
+            jenis: "application/json", sifat: { vyrvo_rph: r.id },
+          }));
+        }
+
+        // 2) Semua RPH disahkan minggu itu (yang sudah diarkib dibaca semula dari Drive)
+        const { data: semua, error: e1 } = await admin.rpc("drive_rph_minggu", { p_user: uid, p_tahun: +tahun, p_minggu: +minggu });
+        if (e1) throw e1;
+        const senarai: Record<string, any>[] = [];
+        for (const r of (semua ?? []) as Record<string, any>[]) {
+          if (r.diarkib_pada && r.drive_data_id) {
+            try {
+              const asal = JSON.parse(await bacaFail(s.token, r.drive_data_id))?.rph ?? {};
+              senarai.push({ ...asal, ...r, ...pilih(asal, ISI) });
+            } catch { senarai.push(r); }
+          } else senarai.push(r);
+        }
+        if (!senarai.length) continue;
+
+        // 3) Satu PDF untuk minggu itu
+        const sedia = senarai.find((r) => r.drive_pdf_id)?.drive_pdf_id ?? null;
+        const halaman = await serentak(senarai, 5, (r) => htmlKePdf(s.token, htmlRph(r, s.info), s.root));
+        const pdf = await gabungPdf(halaman);
+        const pdfId = await simpanFail(s.token, {
+          id: sedia, nama: +minggu ? `Minggu ${minggu}.pdf` : "Minggu lain.pdf", induk: fTahun, isi: pdf, jenis: "application/pdf",
+          sifat: { vyrvo_guru: uid, vyrvo_minggu: `${tahun}-${minggu}` },
         });
-        const { error } = await admin.from("rph").update({ drive_pdf_id: pdfId, drive_data_id: dataId, drive_kemas: false })
-          .eq("id", r.id).eq("updated_at", r.updated_at); // jangan tindih jika RPH berubah semasa proses
-        if (error) throw error;
+
+        // 4) Rekod ID fail pada setiap RPH
+        for (const r of baru) {
+          const { error } = await admin.from("rph").update({ drive_pdf_id: pdfId, drive_data_id: dataId.get(r.id), drive_kemas: false })
+            .eq("id", r.id).eq("updated_at", r.updated_at); // jangan tindih jika RPH berubah semasa proses
+          if (error) throw error;
+        }
+        const lain = senarai.filter((r) => !dataId.has(r.id) && r.drive_pdf_id !== pdfId).map((r) => r.id);
+        if (lain.length) await admin.from("rph").update({ drive_pdf_id: pdfId }).in("id", lain);
         hasil.pdf++;
       } catch (e) {
-        console.error("pdf", r.id, (e as Error).message);
-        hasil.ralat.push(`${r.tarikh} ${r.kelas}: ${(e as Error).message}`);
+        console.error("pdf", k, (e as Error).message);
+        hasil.ralat.push(`Minggu ${minggu} (${g.guru_nama}): ${(e as Error).message}`);
       }
     }
 

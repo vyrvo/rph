@@ -27,7 +27,7 @@
     const id = param().id;
     let meta = null;
     if (id) {
-      const { data } = await sb.from("rph").select("id,tarikh,kelas,subjek_nama,tajuk,status,user_id,disemak_pada,drive_pdf_id,diarkib_pada").eq("id", id).maybeSingle();
+      const { data } = await sb.from("rph").select("id,tarikh,minggu,kelas,subjek_nama,tajuk,status,user_id,disemak_pada,drive_pdf_id,diarkib_pada").eq("id", id).maybeSingle();
       meta = data;
     }
     if (meta?.diarkib_pada) {
@@ -38,7 +38,7 @@
           <h2>RPH ini disimpan dalam Google Drive sekolah</h2>
           <p class="kecil" style="margin:0">RPH yang telah disahkan lebih 14 hari diarkib ke Drive sekolah untuk menjimatkan ruang. Buka PDF untuk lihat atau cetak, atau pulihkan jika perlu mengubahnya.</p>
           <div class="baris">
-            ${meta.drive_pdf_id ? `<a class="btn" href="${pautanPdf(meta.drive_pdf_id)}" target="_blank" rel="noopener">📄 Buka PDF</a>` : ""}
+            ${meta.drive_pdf_id ? `<a class="btn" href="${pautanPdf(meta.drive_pdf_id)}" target="_blank" rel="noopener">📄 Buka PDF Minggu ${esc(meta.minggu ?? "")}</a>` : ""}
             <button class="btn garis" id="bPulih">↩︎ Pulihkan RPH</button>
           </div>
           <p class="kecil" style="margin:10px 0 0">PDF boleh dibuka oleh guru berkenaan dan pemilik Drive sekolah. Penyemak lain boleh tekan Pulihkan untuk melihat isinya dalam aplikasi.</p>
@@ -54,7 +54,7 @@
     const r = await asalRph(...a);
     if (meta?.drive_pdf_id) {
       const h = $("#app h1");
-      if (h) h.insertAdjacentHTML("beforebegin", `<div class="dr-pita no-print">✅ PDF RPH ini sudah disimpan dalam Google Drive sekolah · <a href="${pautanPdf(meta.drive_pdf_id)}" target="_blank" rel="noopener">Buka PDF</a></div>`);
+      if (h) h.insertAdjacentHTML("beforebegin", `<div class="dr-pita no-print">✅ RPH ini sudah disimpan dalam PDF mingguan di Google Drive sekolah · <a href="${pautanPdf(meta.drive_pdf_id)}" target="_blank" rel="noopener">Buka PDF minggu ${esc(meta.minggu ?? "")}</a></div>`);
     }
     return r;
   };
@@ -71,7 +71,7 @@
       <div class="dr-stat"><div><b>${st.pdf}</b><span>PDF RPH dalam Drive</span></div>
         <div><b>${st.menunggu}</b><span>Menunggu disimpan</span></div>
         <div><b>${st.diarkib}</b><span>Diarkib (jimat ruang)</span></div></div>
-      <p class="kecil">RPH yang <b>disahkan</b> disimpan sebagai PDF secara automatik setiap 15 minit dalam folder <b>Nama guru → Bulan</b>. Setiap guru boleh membuka folder mereka sendiri. Selepas 14 hari, isi RPH dipindahkan sepenuhnya ke Drive.</p>
+      <p class="kecil">RPH yang <b>disahkan</b> dikumpulkan secara automatik (setiap 15 minit) menjadi <b>satu PDF seminggu</b> dalam folder <b>Nama guru → Tahun → Minggu N.pdf</b>. Setiap guru boleh membuka folder mereka sendiri. Selepas 14 hari, isi RPH dipindahkan sepenuhnya ke Drive.</p>
       ${st.menunggu ? `<p><button class="btn garis" id="bDriveSekarang">⬆︎ Simpan ${st.menunggu} PDF sekarang</button></p>` : ""}`);
     const b = $("#bDriveSekarang");
     if (b) b.onclick = () => cuba(async () => {

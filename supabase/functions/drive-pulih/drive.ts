@@ -1,4 +1,5 @@
 // Pembantu Google Drive (REST v3) untuk Vyrvo RPH
+import { PDFDocument } from "npm:pdf-lib@1.17.1";
 const API = "https://www.googleapis.com/drive/v3";
 const UPLOAD = "https://www.googleapis.com/upload/drive/v3";
 
@@ -113,4 +114,26 @@ export async function htmlKePdf(token: string, html: string, induk: string): Pro
 export async function bacaFail(token: string, id: string): Promise<string> {
   const r = await panggil(token, `${API}/files/${id}?alt=media&supportsAllDrives=true`);
   return await r.text();
+}
+
+/** Gabungkan beberapa PDF menjadi satu fail (ikut susunan). */
+export async function gabungPdf(senarai: Uint8Array[]): Promise<Uint8Array> {
+  const out = await PDFDocument.create();
+  for (const b of senarai) {
+    const src = await PDFDocument.load(b);
+    for (const p of await out.copyPages(src, src.getPageIndices())) out.addPage(p);
+  }
+  out.setTitle("RPH mingguan");
+  out.setProducer("Vyrvo RPH");
+  return await out.save();
+}
+
+/** Jalankan fn untuk setiap item dengan had serentak. */
+export async function serentak<T, R>(item: T[], had: number, fn: (x: T) => Promise<R>): Promise<R[]> {
+  const hasil: R[] = new Array(item.length);
+  let i = 0;
+  await Promise.all(Array.from({ length: Math.min(had, item.length) }, async () => {
+    while (i < item.length) { const n = i++; hasil[n] = await fn(item[n]); }
+  }));
+  return hasil;
 }
