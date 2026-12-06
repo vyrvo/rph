@@ -108,7 +108,6 @@ const IKON = {
   sekolah: '<path d="M3 21h18"/><path d="M5 21V10l7-5 7 5v11"/><path d="M10 21v-5h4v5"/><path d="M12 10v.01"/>',
   admin: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   akaun: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
-  pelanggan: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.2A6.5 6.5 0 0 1 21.5 20"/>',
   keluar: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/>',
   lipat: '<path d="M15 6l-6 6 6 6"/>',
   tutup: '<path d="M6 6l12 12M18 6 6 18"/>',
@@ -130,7 +129,6 @@ function binaNav() {
   const urus = [];
   if (["penyemak", "admin_sekolah"].includes(p.peranan)) urus.push(["semakan", "Semakan RPH"]);
   if (p.peranan === "admin_sekolah") urus.push(["sekolah", "Sekolah"]);
-  if (p.is_superadmin) urus.push(["pelanggan", "Pelanggan"], ["admin", "DSKP & Cuti"]);
   const pautan = (senarai) => senarai.map(([k, l]) =>
     `<a href="#${k}" class="sisi-item ${h === k || (k === "minggu" && h === "rph") || (k === "semakan" && h === "semak") ? "aktif" : ""}" title="${l}">${ikon(k)}<span>${l}</span>${k === "semakan" && S.bilSemakan ? `<b class="sisi-bil">${S.bilSemakan}</b>` : ""}</a>`).join("");
   let langgan;
@@ -149,6 +147,7 @@ function binaNav() {
     <nav class="sisi-nav">
       <div class="sisi-label">Menu</div>${pautan(utama)}
       ${urus.length ? `<div class="sisi-label">Pengurusan</div>${pautan(urus)}` : ""}
+      ${p.is_superadmin ? `<div class="sisi-label">Pemilik</div><a href="superadmin.html" class="sisi-item" title="Panel Superadmin">${ikon("admin")}<span>Panel Superadmin</span></a>` : ""}
     </nav>
     ${!st.langganan_tamat && !p.is_superadmin ? `<a href="#akaun" class="sisi-promo"><b>Langgan RM25/tahun</b><small>RPH tanpa had, AI & cetak PDF</small></a>` : ""}
     <div class="sisi-kaki">
@@ -868,65 +867,6 @@ LALUAN.akaun = async () => {
   }, e.target);
   $("#bSertai2") && ($("#bSertai2").onclick = (e) => cuba(async () => { semak(await sb.rpc("sertai_sekolah", { p_kod: $("#pKod").value })); S.profil = null; location.hash = "#utama"; laluan(); }, e.target));
   $("#bKeluar").onclick = async () => { await sb.auth.signOut(); };
-};
-
-/* ---------- Admin Vyrvo (superadmin): import DSKP & cuti ---------- */
-function parseCSV(teks) {
-  const baris = []; let r = [], f = "", q = false;
-  for (let i = 0; i < teks.length; i++) {
-    const c = teks[i];
-    if (q) { if (c === '"' && teks[i + 1] === '"') { f += '"'; i++; } else if (c === '"') q = false; else f += c; }
-    else if (c === '"') q = true; else if (c === ",") { r.push(f); f = ""; }
-    else if (c === "\n" || c === "\r") { if (c === "\r" && teks[i + 1] === "\n") i++; r.push(f); baris.push(r); r = []; f = ""; }
-    else f += c;
-  }
-  if (f || r.length) { r.push(f); baris.push(r); }
-  return baris.filter((x) => x.some((v) => v.trim()));
-}
-LALUAN.admin = async () => {
-  if (!S.profil.is_superadmin) { location.hash = "#utama"; return; }
-  const [sk, cuti] = await Promise.all([sb.from("dskp_sk").select("subjek_id"), sb.from("cuti").select("*").is("sekolah_id", null).eq("tahun", TAHUN).order("dari")]).then((x) => x.map(semak));
-  const bil = {}; sk.forEach((k) => (bil[k.subjek_id] = (bil[k.subjek_id] || 0) + 1));
-  app().innerHTML = `<h1>DSKP & Cuti</h1>
-  <div class="kad"><h2>Import DSKP (CSV)</h2>
-  <p class="kecil">Lajur: <code>kurikulum,tahap,subjek,tema,unit,sk_kod,sk,sp_kod,sp</code> — satu baris bagi setiap SP. Contoh: <code>KSSR,Tahun 2,Matematik,Nombor dan Operasi,Nombor hingga 1000,1.1,Nilai nombor,1.1.1,Menamakan nombor hingga 1000</code>. Subjek baharu dicipta automatik. Import semula subjek yang sama akan <b>menggantikan</b> SK/SP subjek itu.</p>
-  <input type="file" id="fail" accept=".csv,text/csv"><p><button class="btn" id="bImport">Import</button> <span class="kecil" id="impInfo"></span></p></div>
-  <div class="kad"><h2>Status DSKP (${Object.keys(bil).length}/${S.subjek.length} subjek ada SK)</h2>
-  <div style="max-height:260px;overflow:auto"><ul class="senarai">${S.subjek.map((s) => `<li><span>${s.kurikulum} · ${esc(s.tahap)} · ${esc(s.nama)}</span><span class="lencana ${bil[s.id] ? "disahkan" : ""}">${bil[s.id] || 0} SK</span></li>`).join("")}</ul></div></div>
-  <div class="kad"><h2>Cuti kebangsaan / penggal ${TAHUN}</h2>
-    <div class="grid g3"><input id="aNama" placeholder="Nama cuti"><input id="aDari" type="date"><input id="aHingga" type="date">
-    <select id="aKump"><option value="">Semua kumpulan</option><option>A</option><option>B</option></select>
-    <select id="aNeg"><option value="">Semua negeri</option>${NEGERI.map((n) => `<option>${n}</option>`).join("")}</select></div>
-    <p><button class="btn garis" id="bCutiA">Tambah cuti</button></p>
-    <ul class="senarai">${cuti.map((c) => `<li>${esc(c.nama)} · ${c.dari} → ${c.hingga} · ${c.kumpulan || "Semua"} ${c.negeri ? "· " + esc(c.negeri) : ""}<button class="btn kecil merah" data-cuti="${c.id}">✕</button></li>`).join("")}</ul></div>`;
-  $("#bImport").onclick = (e) => cuba(async () => {
-    const fail = $("#fail").files[0]; if (!fail) throw new Error("Pilih fail CSV");
-    const b = parseCSV(await fail.text()); if (/kurikulum/i.test(b[0][0])) b.shift();
-    const kump = {};
-    b.forEach(([kur, tahap, subjek, tema, unit, skKod, skTeks, spKod, spTeks]) => {
-      const k = `${kur.trim()}|${tahap.trim()}|${subjek.trim()}`; (kump[k] ||= []).push({ tema, unit, skKod, skTeks, spKod, spTeks });
-    });
-    let nSk = 0, nSp = 0;
-    for (const [k, rows] of Object.entries(kump)) {
-      const [kurikulum, tahap, nama] = k.split("|");
-      $("#impInfo").textContent = `Mengimport ${nama} ${tahap}…`;
-      const s = semak(await sb.from("dskp_subjek").upsert({ kurikulum, tahap, nama }, { onConflict: "kurikulum,tahap,nama" }).select().single());
-      semak(await sb.from("dskp_sk").delete().eq("subjek_id", s.id));
-      const skMap = new Map(); rows.forEach((r) => { const kk = r.skKod.trim(); if (!skMap.has(kk)) skMap.set(kk, r); });
-      const skRows = semak(await sb.from("dskp_sk").insert([...skMap.values()].map((r, i) => ({ subjek_id: s.id, kod: r.skKod.trim(), huraian: r.skTeks.trim(), tema: r.tema?.trim() || null, unit: r.unit?.trim() || null, susunan: i }))).select("id,kod"));
-      const idSk = Object.fromEntries(skRows.map((x) => [x.kod, x.id]));
-      const sp = rows.filter((r) => r.spKod?.trim()).map((r, i) => ({ sk_id: idSk[r.skKod.trim()], kod: r.spKod.trim(), huraian: r.spTeks.trim(), susunan: i }));
-      for (let i = 0; i < sp.length; i += 500) semak(await sb.from("dskp_sp").insert(sp.slice(i, i + 500)));
-      nSk += skRows.length; nSp += sp.length; delete cacheDskp[s.id];
-    }
-    S.subjek = semak(await sb.from("dskp_subjek").select("*").order("kurikulum").order("tahap").order("nama"));
-    toast(`Import siap: ${nSk} SK, ${nSp} SP`); LALUAN.admin();
-  }, e.target);
-  $("#bCutiA").onclick = (e) => cuba(async () => {
-    semak(await sb.from("cuti").insert({ tahun: TAHUN, nama: $("#aNama").value, dari: $("#aDari").value, hingga: $("#aHingga").value || $("#aDari").value, kumpulan: $("#aKump").value || null, negeri: $("#aNeg").value || null }));
-    S.cuti = semak(await sb.from("cuti").select("*").eq("tahun", TAHUN)); LALUAN.admin();
-  }, e.target);
-  $$("[data-cuti]").forEach((b) => (b.onclick = () => cuba(async () => { semak(await sb.from("cuti").delete().eq("id", b.dataset.cuti)); LALUAN.admin(); })));
 };
 
 /* ---------- Mula ---------- */
