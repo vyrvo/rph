@@ -116,6 +116,7 @@ const LALUAN = {};
 async function laluan() {
   $("#nav").classList.remove("buka");
   if (!S.user) return halamanMasuk();
+  document.body.classList.remove("mod-masuk");
   if (!S.profil) await cuba(muatAsas);
   if (!S.profil) return;
   if (!S.profil.nama || (!S.profil.sekolah_id && !S.profil.tetapan?.individu)) return halamanMula();
@@ -129,51 +130,66 @@ async function laluan() {
 window.addEventListener("hashchange", laluan);
 
 /* ---------- Masuk / daftar ---------- */
+const LOGO_G = `<svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>`;
 function halamanMasuk() {
   $("#bar").hidden = true;
+  document.body.classList.add("mod-masuk");
+  const balik = location.origin + location.pathname;
   app().innerHTML = `
-  <section class="hero">
-    <div class="baris"><img src="icon.svg" width="44" alt=""><h1 style="margin:0">vyrvo RPH</h1></div>
-    <p>eRPH lengkap untuk sesi persekolahan 2027 — RPH harian ikut DSKP, RPT tahunan, AI pembantu, semakan GB/PK dan cetak PDF format KPM.</p>
-    <div class="baris"><span class="harga">RM25</span><span>/ guru / tahun · percubaan 14 hari percuma</span></div>
-  </section>
-  <div class="grid g2">
-    <div class="kad">
-      <div class="tab"><button class="aktif" data-t="masuk">Log masuk</button><button data-t="daftar">Daftar baharu</button></div>
-      <form id="fMasuk">
-        <div id="medanNama" hidden><label>Nama penuh</label><input name="nama" autocomplete="name"></div>
-        <label>E-mel (boleh guna e-mel DELIMa)</label><input name="email" type="email" required autocomplete="email">
-        <label>Kata laluan</label><input name="pw" type="password" minlength="6" required autocomplete="current-password">
-        <p><button class="btn" id="bMasuk">Log masuk</button> <a href="#" id="lupa" class="kecil">Lupa kata laluan?</a></p>
-      </form>
-    </div>
-    <div class="kad">
-      <h2>Kenapa berbaloi?</h2>
-      <ul class="senarai">
-        <li>⚡ Jana RPH seminggu sekali klik daripada jadual waktu & RPT</li>
-        <li>📚 SK / SP pilih dari DSKP KSSR & KSSM — tak perlu taip</li>
-        <li>✨ AI cadang objektif, aktiviti PAK21, KBAT & refleksi</li>
-        <li>✅ Hantar terus kepada GB/PK untuk disahkan dalam aplikasi</li>
-        <li>🖨️ Cetak / PDF A4 sedia untuk fail rekod & pencerapan</li>
-        <li>🏫 Lesen sekolah lebih murah untuk ramai guru</li>
+  <div class="masuk">
+    <section class="masuk-jenama">
+      <div class="masuk-logo"><img src="icon.svg" alt=""><span>vyrvo</span><em>RPH</em></div>
+      <h1>RPH siap dalam minit,<br><span>bukan berjam-jam.</span></h1>
+      <p class="masuk-sub">eRPH lengkap untuk sesi persekolahan ${TAHUN}: ikut DSKP KSSR &amp; KSSM, dibantu AI, terus kepada GB/PK untuk disahkan.</p>
+      <ul class="masuk-ciri">
+        <li><b>⚡</b><span>Jana RPH seminggu dengan satu klik daripada jadual waktu</span></li>
+        <li><b>📚</b><span>Pilih SK &amp; SP terus dari DSKP, tak perlu taip</span></li>
+        <li><b>✨</b><span>AI cadang objektif, aktiviti PAK21, KBAT &amp; refleksi</span></li>
+        <li><b>🖨️</b><span>Cetak atau simpan PDF A4, sedia untuk pencerapan</span></li>
       </ul>
-    </div>
+      <div class="masuk-harga"><span class="harga">RM25</span><span>seorang guru, setahun<br><small>Percubaan 14 hari percuma</small></span></div>
+    </section>
+    <section class="masuk-panel">
+      <div class="masuk-kad">
+        <img src="icon.svg" alt="" class="masuk-ikon">
+        <h2>Selamat datang</h2>
+        <p class="kecil">Log masuk atau daftar akaun baharu dengan sekali tekan.</p>
+        <button class="btn-google" id="bGoogle">${LOGO_G}<span>Teruskan dengan Google</span></button>
+        <p class="kecil masuk-nota">Boleh guna akaun Gmail atau DELIMa <span style="white-space:nowrap">(@moe-dl.edu.my)</span>.</p>
+        <div class="pemisah"><span>atau</span></div>
+        <details id="dEmel">
+          <summary>Guna e-mel &amp; kata laluan</summary>
+          <form id="fMasuk">
+            <div class="tab"><button type="button" class="aktif" data-t="masuk">Log masuk</button><button type="button" data-t="daftar">Daftar</button></div>
+            <div id="medanNama" hidden><label>Nama penuh</label><input name="nama" autocomplete="name"></div>
+            <label>E-mel</label><input name="email" type="email" required autocomplete="email">
+            <label>Kata laluan</label><input name="pw" type="password" minlength="6" required autocomplete="current-password">
+            <button class="btn penuh" id="bMasuk">Log masuk</button>
+            <a href="#" id="lupa" class="kecil">Lupa kata laluan?</a>
+          </form>
+        </details>
+        <p class="kecil masuk-terma">Dengan meneruskan, anda bersetuju dengan terma penggunaan Vyrvo.</p>
+      </div>
+    </section>
   </div>`;
+  $("#bGoogle").onclick = (e) => cuba(async () => {
+    semak(await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: balik, queryParams: { prompt: "select_account" } } }));
+  }, e.currentTarget);
   let mod = "masuk";
-  $$(".tab button").forEach((b) => (b.onclick = () => {
-    mod = b.dataset.t; $$(".tab button").forEach((x) => x.classList.toggle("aktif", x === b));
+  $$("#fMasuk .tab button").forEach((b) => (b.onclick = () => {
+    mod = b.dataset.t; $$("#fMasuk .tab button").forEach((x) => x.classList.toggle("aktif", x === b));
     $("#medanNama").hidden = mod !== "daftar"; $("#bMasuk").textContent = mod === "daftar" ? "Daftar & mula percubaan" : "Log masuk";
   }));
   $("#lupa").onclick = (e) => {
     e.preventDefault(); const email = $("#fMasuk").email.value;
     if (!email) return toast("Isi e-mel dahulu", true);
-    cuba(async () => { semak(await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname })); toast("Pautan set semula dihantar ke e-mel"); });
+    cuba(async () => { semak(await sb.auth.resetPasswordForEmail(email, { redirectTo: balik })); toast("Pautan set semula dihantar ke e-mel"); });
   };
   $("#fMasuk").onsubmit = (e) => {
     e.preventDefault(); const f = e.target;
     cuba(async () => {
       if (mod === "daftar") {
-        const r = semak(await sb.auth.signUp({ email: f.email.value, password: f.pw.value, options: { data: { nama: f.nama.value }, emailRedirectTo: location.origin + location.pathname } }));
+        const r = semak(await sb.auth.signUp({ email: f.email.value, password: f.pw.value, options: { data: { nama: f.nama.value }, emailRedirectTo: balik } }));
         if (!r.session) return toast("Semak e-mel anda untuk sahkan akaun.");
       } else semak(await sb.auth.signInWithPassword({ email: f.email.value, password: f.pw.value }));
     }, $("#bMasuk"));
