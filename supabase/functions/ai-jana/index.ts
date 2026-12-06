@@ -1,4 +1,4 @@
-// Vyrvo RPH — AI jana RPH / refleksi / RPT (berkuota bulanan)
+// Vyrvo RPH — AI jana RPH / refleksi / RPT / baca jadual waktu (berkuota bulanan)
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 
 const CORS = {
@@ -18,6 +18,26 @@ Gunakan format objektif "Pada akhir PdP, murid dapat ..." dan kriteria kejayaan 
 Aktiviti mesti berpusatkan murid, selaras PAK21, ada KBAT, dan sesuai dengan masa yang diberi.
 Jika SK/SP tidak diberi, cadangkan berdasarkan pengetahuan DSKP anda dan tandakan "sp_perlu_semak": true.
 Balas HANYA JSON sah tanpa teks lain.`;
+
+const SISTEM_JADUAL = `Anda membaca jadual waktu sekolah Malaysia (gambar atau PDF) dan menukarnya kepada data berstruktur.
+Teliti setiap sel: hari, masa mula & tamat (format 24 jam HH:MM), kelas dan mata pelajaran.
+Singkatan biasa: BM=Bahasa Melayu, BI=Bahasa Inggeris, MT/MATE=Matematik, SN/SAINS=Sains, PI=Pendidikan Islam, PM=Pendidikan Moral,
+PJ/PJPK=Pendidikan Jasmani (dan Kesihatan), PK=Pendidikan Kesihatan, PSV=Pendidikan Seni Visual, MZ=Pendidikan Muzik, SEJ=Sejarah,
+RBT=Reka Bentuk dan Teknologi, TMK=Teknologi Maklumat dan Komunikasi, BA=Bahasa Arab, JAWI, PAFA, KAFA, PERHIMPUNAN, REHAT.
+Abaikan REHAT, PERHIMPUNAN, aktiviti kokurikulum dan slot kosong. Gabungkan waktu berturut-turut bagi kelas & subjek yang sama menjadi satu slot.
+Jika jadual ialah jadual induk sekolah, ambil HANYA slot guru yang dinyatakan. Jika jadual ialah jadual kelas, nama kelas diambil daripada tajuk.
+Jangan reka data yang tiada dalam fail. Balas HANYA JSON sah tanpa teks lain.`;
+
+function arahanJadual(d: Record<string, unknown>) {
+  return `Hari persekolahan: ${d.hari_sekolah ?? "Isnin-Jumaat"} (nombor hari: 0=Ahad, 1=Isnin, 2=Selasa, 3=Rabu, 4=Khamis, 5=Jumaat, 6=Sabtu).
+Guru: ${d.nama_guru || "(jadual peribadi guru ini — ambil semua slot mengajar)"}
+Senarai subjek DSKP dalam sistem (id|nama|tahap). Padankan setiap slot dengan id yang paling tepat berdasarkan nama subjek DAN tahap kelas (cth. kelas "2 Bestari" = Tahun 2, "4 Amanah" di sekolah menengah = Tingkatan 4). Jika tiada padanan, guna null:
+${d.senarai_subjek ?? "-"}
+
+JSON:
+{"slot":[{"hari":1,"mula":"07:30","tamat":"08:30","kelas":"2 Bestari","subjek":"Matematik","subjek_id":"<id atau null>"}],
+ "catatan":"(nota ringkas jika ada bahagian yang kabur atau tidak dapat dibaca)"}`;
+}
 
 function arahan(mod: string, d: Record<string, unknown>) {
   const konteks = `Subjek: ${d.subjek}\nTahap: ${d.tahap ?? "-"}\nKelas: ${d.kelas ?? "-"}\nTema/Unit: ${d.tema ?? "-"}\nTajuk: ${d.tajuk ?? "-"}\nStandard Kandungan: ${d.sk ?? "-"}\nStandard Pembelajaran: ${d.sp ?? "-"}\nMasa: ${d.masa_minit ?? 60} minit\nBilangan murid: ${d.bilangan_murid ?? "-"}\nCatatan guru: ${d.catatan ?? "-"}`;
@@ -56,18 +76,31 @@ Deno.serve(async (req) => {
     }
 
     const body = await req.json();
-    const mod = ["rph", "refleksi", "rpt"].includes(body.mod) ? body.mod : "rph";
+    const mod = ["rph", "refleksi", "rpt", "jadual"].includes(body.mod) ? body.mod : "rph";
     const kunci = Deno.env.get("ANTHROPIC_API_KEY");
     if (!kunci) return json({ ralat: "AI belum dikonfigurasi (ANTHROPIC_API_KEY)." }, 500);
 
+    let kandungan: unknown = arahan(mod, body);
+    if (mod === "jadual") {
+      const f = body.fail as { jenis?: string; data?: string } | undefined;
+      if (!f?.data || !f?.jenis) return json({ ralat: "Tiada fail dimuat naik." }, 400);
+      if (f.data.length > 14_000_000) return json({ ralat: "Fail terlalu besar (had ~10MB)." }, 413);
+      const blok = f.jenis === "application/pdf"
+        ? { type: "document", source: { type: "base64", media_type: "application/pdf", data: f.data } }
+        : ["image/jpeg", "image/png", "image/webp", "image/gif"].includes(f.jenis)
+        ? { type: "image", source: { type: "base64", media_type: f.jenis, data: f.data } }
+        : null;
+      if (!blok) return json({ ralat: "Format fail tidak disokong. Guna gambar (JPG/PNG) atau PDF." }, 415);
+      kandungan = [blok, { type: "text", text: arahanJadual(body) }];
+    }
     const r = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: { "x-api-key": kunci, "anthropic-version": "2023-06-01", "content-type": "application/json" },
       body: JSON.stringify({
         model: MODEL,
-        max_tokens: mod === "rpt" ? 4000 : 1800,
-        system: SISTEM,
-        messages: [{ role: "user", content: arahan(mod, body) }],
+        max_tokens: mod === "rpt" || mod === "jadual" ? 4000 : 1800,
+        system: mod === "jadual" ? SISTEM_JADUAL : SISTEM,
+        messages: [{ role: "user", content: kandungan }],
       }),
     });
     const out = await r.json();
