@@ -108,6 +108,7 @@ const IKON = {
   sekolah: '<path d="M3 21h18"/><path d="M5 21V10l7-5 7 5v11"/><path d="M10 21v-5h4v5"/><path d="M12 10v.01"/>',
   admin: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   akaun: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  pelanggan: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.2A6.5 6.5 0 0 1 21.5 20"/>',
   keluar: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/>',
   lipat: '<path d="M15 6l-6 6 6 6"/>',
   tutup: '<path d="M6 6l12 12M18 6 6 18"/>',
@@ -129,11 +130,12 @@ function binaNav() {
   const urus = [];
   if (["penyemak", "admin_sekolah"].includes(p.peranan)) urus.push(["semakan", "Semakan RPH"]);
   if (p.peranan === "admin_sekolah") urus.push(["sekolah", "Sekolah"]);
-  if (p.is_superadmin) urus.push(["admin", "Admin Vyrvo"]);
+  if (p.is_superadmin) urus.push(["pelanggan", "Pelanggan"], ["admin", "DSKP & Cuti"]);
   const pautan = (senarai) => senarai.map(([k, l]) =>
     `<a href="#${k}" class="sisi-item ${h === k || (k === "minggu" && h === "rph") || (k === "semakan" && h === "semak") ? "aktif" : ""}" title="${l}">${ikon(k)}<span>${l}</span>${k === "semakan" && S.bilSemakan ? `<b class="sisi-bil">${S.bilSemakan}</b>` : ""}</a>`).join("");
   let langgan;
-  if (st.langganan_tamat) langgan = `<span class="titik hijau"></span>Aktif hingga ${new Date(st.langganan_tamat).toLocaleDateString("ms-MY", { day: "numeric", month: "short", year: "numeric" })}`;
+  if (p.is_superadmin) langgan = `<span class="titik hijau"></span>Superadmin`;
+  else if (st.langganan_tamat) langgan = `<span class="titik hijau"></span>Aktif hingga ${new Date(st.langganan_tamat).toLocaleDateString("ms-MY", { day: "numeric", month: "short", year: "numeric" })}`;
   else if (st.aktif) { const hari = Math.max(0, Math.ceil((new Date(st.percubaan_tamat) - new Date()) / 864e5)); langgan = `<span class="titik kuning"></span>Percubaan · ${hari} hari lagi`; }
   else langgan = `<span class="titik merah"></span>Tidak aktif`;
   const awalan = (p.nama || "?").trim().split(/\s+/).slice(0, 2).map((x) => x[0]).join("").toUpperCase();
@@ -148,11 +150,11 @@ function binaNav() {
       <div class="sisi-label">Menu</div>${pautan(utama)}
       ${urus.length ? `<div class="sisi-label">Pengurusan</div>${pautan(urus)}` : ""}
     </nav>
-    ${!st.langganan_tamat ? `<a href="#akaun" class="sisi-promo"><b>Langgan RM25/tahun</b><small>RPH tanpa had, AI & cetak PDF</small></a>` : ""}
+    ${!st.langganan_tamat && !p.is_superadmin ? `<a href="#akaun" class="sisi-promo"><b>Langgan RM25/tahun</b><small>RPH tanpa had, AI & cetak PDF</small></a>` : ""}
     <div class="sisi-kaki">
       <a href="#akaun" class="sisi-pengguna ${h === "akaun" ? "aktif" : ""}" title="Akaun saya">
         <span class="avatar">${esc(awalan)}</span>
-        <div><b>${esc(p.nama)}</b><small>${esc(PERANAN_LABEL[p.peranan] || "Guru")}</small><small class="sisi-status">${langgan}</small></div>
+        <div><b>${esc(p.nama)}</b><small>${esc(p.is_superadmin ? "Pemilik Vyrvo" : PERANAN_LABEL[p.peranan] || "Guru")}</small><small class="sisi-status">${langgan}</small></div>
       </a>
       <button class="sisi-item keluar" id="bKeluarSisi" title="Log keluar">${ikon("keluar")}<span>Log keluar</span></button>
     </div>`;
@@ -178,7 +180,7 @@ async function laluan() {
   document.body.classList.remove("mod-masuk");
   if (!S.profil) await cuba(muatAsas);
   if (!S.profil) return;
-  if (!S.profil.nama || (!S.profil.sekolah_id && !S.profil.tetapan?.individu)) return halamanMula();
+  if (!S.profil.nama || (!S.profil.sekolah_id && !S.profil.tetapan?.individu && !S.profil.is_superadmin)) return halamanMula();
   binaNav(); kiraSemakan().catch(() => {});
   const h = location.hash.slice(1).split("?")[0] || "utama";
   const fn = LALUAN[h] || LALUAN.utama;
@@ -885,7 +887,7 @@ LALUAN.admin = async () => {
   if (!S.profil.is_superadmin) { location.hash = "#utama"; return; }
   const [sk, cuti] = await Promise.all([sb.from("dskp_sk").select("subjek_id"), sb.from("cuti").select("*").is("sekolah_id", null).eq("tahun", TAHUN).order("dari")]).then((x) => x.map(semak));
   const bil = {}; sk.forEach((k) => (bil[k.subjek_id] = (bil[k.subjek_id] || 0) + 1));
-  app().innerHTML = `<h1>Admin Vyrvo</h1>
+  app().innerHTML = `<h1>DSKP & Cuti</h1>
   <div class="kad"><h2>Import DSKP (CSV)</h2>
   <p class="kecil">Lajur: <code>kurikulum,tahap,subjek,tema,unit,sk_kod,sk,sp_kod,sp</code> — satu baris bagi setiap SP. Contoh: <code>KSSR,Tahun 2,Matematik,Nombor dan Operasi,Nombor hingga 1000,1.1,Nilai nombor,1.1.1,Menamakan nombor hingga 1000</code>. Subjek baharu dicipta automatik. Import semula subjek yang sama akan <b>menggantikan</b> SK/SP subjek itu.</p>
   <input type="file" id="fail" accept=".csv,text/csv"><p><button class="btn" id="bImport">Import</button> <span class="kecil" id="impInfo"></span></p></div>
