@@ -10,3 +10,6 @@ body:not(.ada-sisi) main:has(.sa-masuk){max-width:none;padding:0}
 .dialog h2{margin:0}
 .dialog .grid.g2{gap:12px}
 @media (max-width:600px){.dialog .grid.g2{grid-template-columns:1fr}}
+.dialog{max-height:calc(100vh - 32px);overflow:auto}
+.dialog .grid.g3{grid-template-columns:repeat(3,1fr);gap:12px}
+@media (max-width:600px){.dialog .grid.g3{grid-template-columns:1fr}}

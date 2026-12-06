@@ -185,6 +185,88 @@ function bukaTambahPelanggan() {
 }
 document.addEventListener("click", (e) => { if (e.target.closest("[data-tambah-pelanggan]")) bukaTambahPelanggan(); });
 
+function dialog(html) {
+  let d = $("#dUmum");
+  if (!d) { d = document.createElement("dialog"); d.id = "dUmum"; d.className = "dialog"; document.body.append(d); }
+  d.innerHTML = html; $$("[data-tutup]", d).forEach((b) => (b.onclick = () => d.close()));
+  if (!d.open) d.showModal(); return d;
+}
+const senaraiEmel = (t) => [...new Set(String(t || "").split(/[\s,;]+/).map((x) => x.trim().toLowerCase()).filter(Boolean))];
+const LABEL_AHLI = { terus: "✅ Terus masuk sekolah", menunggu: "⏳ Menunggu log masuk pertama", penuh: "⚠️ Kuota lesen penuh (tidak dimasukkan)",
+  sekolah_lain: "⚠️ Sudah dalam sekolah lain (tidak dipindah)", tidak_sah: "❌ E-mel tidak sah" };
+function ringkasAhli(ahli) {
+  const k = Object.keys(ahli || {}); if (!k.length) return "";
+  return `<ul class="senarai">${k.map((x) => `<li><div><b>${LABEL_AHLI[x] || x}</b><br><span class="kecil">${ahli[x].map(esc).join(", ")}</span></div></li>`).join("")}</ul>`;
+}
+function salinJemputanSekolah(nama, kod) {
+  const m = `Assalamualaikum. ${nama} kini menggunakan Vyrvo RPH untuk eRPH sesi ${TAHUN}.\n1. Buka ${URL_APL}\n2. Log masuk dengan Google (akaun DELIMa / Gmail)\n3. Pilih "Sertai sekolah" dan masukkan kod: ${kod}\nJika e-mel anda sudah didaftarkan oleh admin, anda akan terus masuk ke sekolah.`;
+  navigator.clipboard?.writeText(m).then(() => toast("Mesej jemputan sekolah disalin"), () => prompt("Salin mesej ini:", m));
+}
+function bukaTambahSekolah() {
+  const d = dialog(`<form id="fSek">
+    <div class="baris ruang"><h2>Tambah sekolah</h2><button type="button" class="btn kecil garis" data-tutup>✕</button></div>
+    <p class="kecil">Daftar sekolah, beri lesen dan masukkan guru sekali gus. Guru yang belum berdaftar akan masuk ke sekolah secara automatik sebaik log masuk kali pertama.</p>
+    <label>Nama sekolah</label><input name="nama" required placeholder="cth. SK Agama (MIS) Miri">
+    <div class="grid g3"><div><label>Kod sekolah</label><input name="kod" placeholder="cth. YBA1234"></div>
+      <div><label>Negeri</label><select name="negeri">${NEGERI.map((n) => `<option ${n === "Sarawak" ? "selected" : ""}>${n}</option>`).join("")}</select></div>
+      <div><label>Peringkat</label><select name="peringkat"><option value="rendah">Rendah</option><option value="menengah">Menengah</option><option value="gabungan">Gabungan</option></select></div></div>
+    <div class="grid g3"><div><label>Kuota guru (lesen)</label><input name="kuota" type="number" min="0" value="10"></div>
+      <div><label>Tempoh lesen</label><select name="bulan"><option value="12" selected>12 bulan</option><option value="24">24 bulan</option><option value="6">6 bulan</option><option value="3">3 bulan</option><option value="0">Tiada lesen dulu</option></select></div>
+      <div><label>Jumlah</label><div class="statistik" id="sJumlah" style="font-size:1.4rem">RM200</div></div></div>
+    <label>E-mel admin sekolah (GB / PK / SU ICT)</label><input name="admin" type="email" placeholder="Pilihan">
+    <label>E-mel guru (satu setiap baris, atau dipisah koma)</label><textarea name="guru" rows="4" placeholder="guru1@moe-dl.edu.my&#10;guru2@moe-dl.edu.my"></textarea>
+    <div class="kecil" id="sBil"></div>
+    <label>Catatan</label><input name="catatan" placeholder="cth. bayar melalui PO / pindahan bank">
+    <div class="baris" style="margin-top:14px;justify-content:flex-end"><button type="button" class="btn garis" data-tutup>Batal</button><button class="btn" id="bSek">Tambah sekolah</button></div>
+  </form>`);
+  const f = $("#fSek", d);
+  const kira = () => {
+    const k = +f.kuota.value || 0, b = +f.bulan.value || 0, n = senaraiEmel(f.guru.value).length + (f.admin.value.trim() ? 1 : 0);
+    $("#sJumlah", d).textContent = k && b ? `RM${(k * 20 * b / 12).toLocaleString("ms-MY", { maximumFractionDigits: 2 })}` : "-";
+    $("#sBil", d).textContent = n ? `${n} e-mel${k && n > k ? ` · melebihi kuota ${k}, yang berlebihan tidak akan dimasukkan` : ""}` : "";
+  };
+  ["input", "change"].forEach((ev) => f.addEventListener(ev, kira)); kira();
+  f.onsubmit = (e) => {
+    e.preventDefault();
+    cuba(async () => {
+      const r = semak(await sb.rpc("admin_tambah_sekolah", { p_nama: f.nama.value, p_negeri: f.negeri.value, p_kod: f.kod.value || null,
+        p_peringkat: f.peringkat.value, p_kuota: +f.kuota.value || 0, p_bulan: +f.bulan.value || 0,
+        p_admin_email: f.admin.value || null, p_guru_emel: senaraiEmel(f.guru.value), p_catatan: f.catatan.value || null }));
+      const nama = f.nama.value.trim();
+      dialog(`<div class="baris ruang"><h2>Sekolah ditambah 🎉</h2><button type="button" class="btn kecil garis" data-tutup>✕</button></div>
+        <p><b>${esc(nama)}</b> · Kumpulan ${r.kumpulan}${r.lesen_tamat ? ` · lesen hingga <b>${tkh(r.lesen_tamat)}</b>` : " · tiada lesen"}</p>
+        <p>Kod jemputan: <span class="statistik" style="letter-spacing:.12em">${esc(r.kod_jemputan)}</span></p>
+        ${ringkasAhli(r.ahli)}
+        <div class="baris" style="margin-top:14px;justify-content:flex-end"><button class="btn garis" id="bSalinSek">Salin mesej jemputan</button><button class="btn" data-tutup>Selesai</button></div>`);
+      $("#bSalinSek").onclick = () => salinJemputanSekolah(nama, r.kod_jemputan);
+      if (location.hash.startsWith("#sekolah")) LALUAN.sekolah(); else location.hash = "#sekolah";
+    }, $("#bSek", d));
+  };
+  f.nama.focus();
+}
+function bukaTambahGuruSekolah(id, nama) {
+  const d = dialog(`<form id="fGS">
+    <div class="baris ruang"><h2>Tambah guru</h2><button type="button" class="btn kecil garis" data-tutup>✕</button></div>
+    <p class="kecil">Ke <b>${esc(nama)}</b>. Guru yang belum berdaftar akan masuk ke sekolah ini sebaik log masuk kali pertama.</p>
+    <label>E-mel guru (satu setiap baris, atau dipisah koma)</label><textarea name="emel" rows="6" required placeholder="guru1@moe-dl.edu.my&#10;guru2@moe-dl.edu.my"></textarea>
+    <label>Peranan</label><select name="peranan"><option value="guru">Guru</option><option value="penyemak">Penyemak (GB/PK)</option><option value="admin_sekolah">Admin sekolah</option></select>
+    <div class="baris" style="margin-top:14px;justify-content:flex-end"><button type="button" class="btn garis" data-tutup>Batal</button><button class="btn" id="bGS">Tambah</button></div>
+  </form>`);
+  const f = $("#fGS", d);
+  f.onsubmit = (e) => {
+    e.preventDefault();
+    cuba(async () => {
+      const r = semak(await sb.rpc("admin_tambah_guru_sekolah", { p_sekolah: id, p_emel: senaraiEmel(f.emel.value), p_peranan: f.peranan.value }));
+      dialog(`<div class="baris ruang"><h2>Keputusan</h2><button type="button" class="btn kecil garis" data-tutup>✕</button></div>
+        ${ringkasAhli(r) || '<p class="kecil">Tiada e-mel diproses.</p>'}
+        <div class="baris" style="margin-top:14px;justify-content:flex-end"><button class="btn" data-tutup>Selesai</button></div>`);
+      LALUAN.sekolah();
+    }, $("#bGS", d));
+  };
+  f.emel.focus();
+}
+document.addEventListener("click", (e) => { if (e.target.closest("[data-tambah-sekolah]")) bukaTambahSekolah(); });
+
 /* ---------- Ringkasan ---------- */
 LALUAN.ringkasan = async () => {
   const [st, guru, bayaran] = await Promise.all([sb.rpc("admin_statistik"), sb.rpc("admin_pelanggan"), sb.rpc("admin_bayaran")]).then((x) => x.map(semak));
@@ -195,7 +277,7 @@ LALUAN.ringkasan = async () => {
     return t && t >= iso(new Date()) && (new Date(t) - new Date()) / 864e5 <= 30;
   });
   app().innerHTML = `<div class="baris ruang"><div><h1>Ringkasan</h1><p class="kecil">Prestasi Vyrvo RPH · ${new Date().toLocaleDateString("ms-MY", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p></div>
-    <div class="baris"><button class="btn kecil" data-tambah-pelanggan>+ Tambah pelanggan</button><a class="btn garis kecil" href="#guru">Lihat semua guru →</a></div></div>
+    <div class="baris"><button class="btn kecil" data-tambah-pelanggan>+ Tambah pelanggan</button><button class="btn kecil" data-tambah-sekolah>+ Tambah sekolah</button><a class="btn garis kecil" href="#guru">Lihat semua guru →</a></div></div>
   <div class="grid g-stat">
     ${kad("Jumlah guru", st.guru, `+${st.baru_7hari} dalam 7 hari`)}
     ${kad("Berbayar", st.berbayar, "langganan aktif", "#0b8a65")}
@@ -222,8 +304,8 @@ LALUAN.guru = async () => {
   const bil = (k) => senarai.filter((g) => g.st.k === k).length;
   app().innerHTML = `<div class="baris ruang"><div><h1>Guru</h1><p class="kecil">${senarai.length} akaun berdaftar</p></div>
     <div class="baris"><input id="cari" placeholder="Cari nama, e-mel, sekolah, telefon…" value="${esc(p.q || "")}" style="width:280px"><button class="btn garis kecil" id="bCsv">⬇ Eksport CSV</button><button class="btn kecil" data-tambah-pelanggan>+ Tambah pelanggan</button></div></div>
-  ${pra.length ? `<div class="kad"><h2>Menunggu log masuk pertama (${pra.length})</h2><p class="kecil">Langganan akan aktif automatik sebaik guru ini log masuk dengan e-mel di bawah.</p>
-    <ul class="senarai">${pra.map((x) => `<li><div><b>${esc(x.nama || x.email)}</b><br><span class="kecil">${esc(x.email)}${x.telefon ? " · " + esc(x.telefon) : ""} · ${x.bulan ? x.bulan + " bulan langganan" : "percubaan sahaja"}${x.catatan ? " · " + esc(x.catatan) : ""}</span></div>
+  ${pra.length ? `<div class="kad"><h2>Menunggu log masuk pertama (${pra.length})</h2><p class="kecil">Langganan / sekolah akan aktif automatik sebaik guru ini log masuk dengan e-mel di bawah.</p>
+    <ul class="senarai">${pra.map((x) => `<li><div><b>${esc(x.nama || x.email)}</b><br><span class="kecil">${esc(x.email)}${x.telefon ? " · " + esc(x.telefon) : ""} · ${x.sekolah ? `${esc(x.sekolah)} (${esc(PERANAN_LABEL[x.peranan] || "Guru")})` : x.bulan ? x.bulan + " bulan langganan" : "percubaan sahaja"}${x.catatan ? " · " + esc(x.catatan) : ""}</span></div>
     <div class="baris"><button class="btn kecil garis" data-salin-jemput="${esc(x.email)}">Salin mesej</button><button class="btn kecil merah" data-padam-pra="${esc(x.email)}">Padam</button></div></li>`).join("")}</ul></div>` : ""}
   <div class="tab">${[["semua", `Semua (${senarai.length})`], ["berbayar", `Berbayar (${bil("berbayar")})`], ["percubaan", `Percubaan (${bil("percubaan")})`], ["tamat", `Tamat (${bil("tamat")})`]]
     .map(([k, l]) => `<button class="${k === tapis ? "aktif" : ""}" data-f="${k}">${l}</button>`).join("")}</div>
@@ -267,14 +349,19 @@ LALUAN.guru = async () => {
 /* ---------- Sekolah ---------- */
 LALUAN.sekolah = async () => {
   const senarai = semak(await sb.rpc("admin_sekolah")), hariIni = iso(new Date());
-  app().innerHTML = `<h1>Sekolah</h1><p class="kecil">${senarai.length} sekolah berdaftar</p>
+  app().innerHTML = `<div class="baris ruang"><div><h1>Sekolah</h1><p class="kecil">${senarai.length} sekolah berdaftar</p></div>
+    <button class="btn kecil" data-tambah-sekolah>+ Tambah sekolah</button></div>
   <div class="kad jadual-data-bekas"><table class="jadual-data"><thead><tr><th>Sekolah</th><th>Negeri</th><th>Guru</th><th>Admin</th><th>Lesen</th><th>Kod jemputan</th><th style="text-align:right">Tindakan</th></tr></thead><tbody>
   ${senarai.map((s) => `<tr><td><b>${esc(s.nama)}</b><br><span class="kecil">${esc(s.kod_sekolah || "")} · daftar ${tkh(s.created_at)}</span></td>
-    <td>${esc(s.negeri)}<br><span class="kecil">Kumpulan ${s.kumpulan}</span></td><td>${s.bil_guru}</td><td>${esc(s.admin || "-")}</td>
+    <td>${esc(s.negeri)}<br><span class="kecil">Kumpulan ${s.kumpulan}</span></td><td>${s.bil_guru}${s.bil_menunggu ? `<br><span class="kecil">+${s.bil_menunggu} menunggu</span>` : ""}</td><td>${esc(s.admin || "-")}</td>
     <td>${s.lesen_tamat ? `<span class="lencana ${s.lesen_tamat >= hariIni ? "disahkan" : "pindaan"}">${s.lesen_kuota} guru · ${tkh(s.lesen_tamat)}</span>` : '<span class="kecil">Tiada</span>'}</td>
     <td><code>${esc(s.kod_jemputan)}</code></td>
-    <td style="text-align:right"><button class="btn kecil" data-lesen="${s.id}" data-kuota="${Math.max(10, s.bil_guru)}">+ Lesen sekolah</button></td></tr>`).join("") || `<tr><td colspan="7" class="kecil">Tiada sekolah.</td></tr>`}
+    <td style="text-align:right;white-space:nowrap"><button class="btn kecil garis" data-guru-sek="${s.id}" data-nama="${esc(s.nama)}">+ Guru</button>
+      <button class="btn kecil garis" data-salin-sek="${esc(s.kod_jemputan)}" data-nama="${esc(s.nama)}">Salin jemputan</button>
+      <button class="btn kecil" data-lesen="${s.id}" data-kuota="${Math.max(10, s.bil_guru)}">+ Lesen</button></td></tr>`).join("") || `<tr><td colspan="7" class="kecil">Tiada sekolah.</td></tr>`}
   </tbody></table></div>`;
+  $$("[data-guru-sek]").forEach((b) => (b.onclick = () => bukaTambahGuruSekolah(b.dataset.guruSek, b.dataset.nama)));
+  $$("[data-salin-sek]").forEach((b) => (b.onclick = () => salinJemputanSekolah(b.dataset.nama, b.dataset.salinSek)));
   $$("[data-lesen]").forEach((b) => (b.onclick = () => cuba(async () => {
     const kuota = prompt("Kuota guru untuk lesen sekolah:", b.dataset.kuota); if (!kuota) return;
     const bulan = prompt("Tempoh (bulan):", "12"); if (!bulan) return;
