@@ -210,3 +210,14 @@ body.sisi-kecil .sisi-label{height:14px;padding:0}
   body.sisi-buka .lapik{opacity:1;pointer-events:auto}
 }
 @media (min-width:901px){.lapik{display:none}}
+
+/* ---------- JADUAL DATA (superadmin) ---------- */
+.g-stat{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:14px}
+.kad.stat{margin:0}
+.jadual-data-bekas{padding:0;overflow:auto}
+.jadual-data{width:100%;border-collapse:collapse;font-size:.86rem}
+.jadual-data th{position:sticky;top:0;background:#f7f8fc;text-align:left;font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--kelabu);padding:12px 14px;border-bottom:1px solid var(--garis)}
+.jadual-data td{padding:12px 14px;border-bottom:1px solid var(--garis);vertical-align:middle}
+.jadual-data tbody tr:hover td{background:#fafaff}
+.jadual-data tbody tr:last-child td{border-bottom:0}
+.jadual-data .btn.kecil{margin-left:4px}
