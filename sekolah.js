@@ -22,7 +22,23 @@
 .senarai-semak label:has(input:checked){border-color:var(--ungu,#6D4AFF);background:rgba(109,74,255,.06)}
 .senarai-semak input{width:auto;margin:0}
 .lencana.peranan-admin_sekolah{background:#111633;color:#fff}
-.lencana.peranan-penyemak{background:rgba(109,74,255,.12);color:#4a2fd1}`;
+.lencana.peranan-penyemak{background:rgba(109,74,255,.12);color:#4a2fd1}
+.sek-ringkas{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0}
+.sek-ringkas>div{background:#fff;border-radius:14px;padding:14px 16px;box-shadow:0 1px 3px rgba(17,22,51,.06)}
+.sek-ringkas b{display:block;font-size:1.5rem;font-weight:800;color:var(--malam,#111633)}
+.sek-ringkas span{font-size:.8rem;color:var(--kelabu,#6b7090)}
+.sek-menu{position:sticky;top:0;z-index:5;display:flex;gap:4px;overflow-x:auto;background:#fff;border-radius:14px;padding:6px;margin:0 0 14px;box-shadow:0 1px 3px rgba(17,22,51,.08);scrollbar-width:none}
+.sek-menu::-webkit-scrollbar{display:none}
+.sek-menu a{display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:10px;color:var(--kelabu,#5b6080);font-weight:600;font-size:.9rem;white-space:nowrap;text-decoration:none}
+.sek-menu a:hover{background:#F5F6FA;color:var(--malam,#111633)}
+.sek-menu a.aktif{background:var(--malam,#111633);color:#fff}
+.sek-menu a b{font-size:.72rem;min-width:20px;padding:1px 7px;border-radius:99px;background:rgba(109,74,255,.12);color:#4a2fd1;text-align:center}
+.sek-menu a.aktif b{background:rgba(255,255,255,.18);color:#fff}
+.sek-menu a b.amaran-b{background:#FFD166;color:#111633}
+.sek-isi>.kad:first-child{margin-top:0}
+.kosong{padding:22px;text-align:center;color:var(--kelabu,#6b7090);background:#F5F6FA;border-radius:12px;margin-top:8px}
+.grid.sek-g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:760px){.grid.sek-g2{grid-template-columns:1fr}.sek-ringkas{grid-template-columns:repeat(2,1fr)}.sek-menu{top:56px}}`;
   document.head.append(gaya);
 
   function dialog(html) {
@@ -172,7 +188,17 @@
     }, e.target);
   }
 
-  /* ---------- Halaman Sekolah ---------- */
+  /* ---------- Halaman Sekolah (menu tab di atas) ---------- */
+  const IKON_SEK = {
+    guru: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.2A6.5 6.5 0 0 1 21.5 20"/>',
+    semakan: '<path d="M9 11.5 11 13.5l4-4"/><path d="M12 3 4 6v6c0 5 3.4 8.3 8 9 4.6-.7 8-4 8-9V6z"/>',
+    menunggu: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    lesen: '<rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19M7 15h3"/>',
+    maklumat: '<path d="M3 21h18"/><path d="M5 21V10l7-5 7 5v11"/><path d="M10 21v-5h4v5"/>',
+    cuti: '<rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 3v3M16 3v3"/>',
+  };
+  const ik = (k) => `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IKON_SEK[k]}</svg>`;
+
   LALUAN.sekolah = async () => {
     const sek = S.sekolah;
     const [guru, lesen, cuti, peta, menunggu] = await Promise.all([
@@ -188,60 +214,96 @@
     const pentadbir = guru.filter((g) => g.peranan === "penyemak");
     const penyemakUntuk = (id) => peta.filter((x) => x.guru_id === id).map((x) => nama(x.penyemak_id));
     const bil = (p) => guru.filter((g) => g.peranan === p).length;
+    const tanpaPenyemak = guru.filter((g) => g.peranan === "guru" && !penyemakUntuk(g.id).length).length;
 
-    app().innerHTML = `<div class="baris ruang"><div><h1>${esc(sek.nama)}</h1>
-      <p class="kecil">${guru.length} guru aktif${menunggu.length ? ` · ${menunggu.length} belum log masuk` : ""} · ${bil("admin_sekolah")} admin sistem · ${bil("penyemak")} pentadbir</p></div>
+    const MENU = [
+      ["guru", "Guru", guru.length],
+      ["semakan", "Pentadbir & semakan", pentadbir.length && !peta.length ? "!" : pentadbir.length],
+      ["menunggu", "Belum log masuk", menunggu.length],
+      ["lesen", "Lesen", lesenAktif ? "" : "!"],
+      ["maklumat", "Maklumat sekolah", ""],
+      ["cuti", "Cuti sekolah", cuti.length || ""],
+    ];
+    const tab = MENU.some(([k]) => k === param().t) ? param().t : "guru";
+
+    const ringkasan = `<div class="sek-ringkas">
+      <div><b>${guru.length}</b><span>Guru aktif</span></div>
+      <div><b>${menunggu.length}</b><span>Belum log masuk</span></div>
+      <div><b>${pentadbir.length}</b><span>Pentadbir</span></div>
+      <div><b>${lesenAktif ? `${bilAhli}/${kuota}` : "—"}</b><span>${lesenAktif ? `Lesen hingga ${new Date(l.tamat + "T00:00:00").toLocaleDateString("ms-MY", { day: "numeric", month: "short", year: "numeric" })}` : "Tiada lesen sekolah"}</span></div>
+    </div>`;
+
+    const BAHAGIAN = {
+      guru: () => `<div class="kad"><div class="baris ruang"><div><h2>Senarai guru</h2><p class="kecil">${bil("admin_sekolah")} admin sistem · ${bil("penyemak")} pentadbir · ${bil("guru")} guru${tanpaPenyemak ? ` · <span style="color:var(--merah)">${tanpaPenyemak} guru tiada penyemak</span>` : ""}</p></div>
+          <input id="cariG" placeholder="Cari nama / e-mel…" style="max-width:260px;margin:0"></div>
+        <div style="overflow:auto"><table class="jadual-data sek-jadual"><thead><tr><th>Guru</th><th>Peranan</th><th>Disemak oleh</th><th style="text-align:right">Tindakan</th></tr></thead><tbody>
+        ${guru.map((g) => { const ps = penyemakUntuk(g.id); return `<tr data-cari="${esc(((g.nama || "") + " " + (g.email || "")).toLowerCase())}">
+          <td><b>${esc(g.nama)}</b>${g.id === S.user.id ? ' <span class="lencana">Anda</span>' : ""}<br><span class="kecil">${esc(g.email || "")}</span></td>
+          <td>${g.id === S.user.id ? `<span class="lencana peranan-admin_sekolah">Admin sistem</span>` : pilihPeranan(g.peranan, `data-peranan="${g.id}"`)}</td>
+          <td class="kecil">${ps.length ? esc(ps.join(", ")) : g.peranan === "guru" ? '<span style="color:var(--merah)">Tiada</span>' : "-"}</td>
+          <td style="text-align:right;white-space:nowrap">${g.peranan === "penyemak" ? `<button class="btn kecil garis" data-tetap="${g.id}">Tetapkan guru</button> ` : ""}${g.id !== S.user.id ? `<button class="btn kecil merah" data-keluar="${g.id}">Keluarkan</button>` : ""}</td></tr>`; }).join("")}
+        </tbody></table></div></div>`,
+
+      semakan: () => `<div class="kad"><h2>Pentadbir &amp; guru yang disemak</h2>
+        <p class="kecil">Pentadbir hanya nampak dan mengesahkan RPH guru yang ditetapkan di sini. Untuk melantik pentadbir, tukar peranan guru kepada <b>Pentadbir (penyemak)</b> di menu Guru.</p>
+        ${pentadbir.length ? `<ul class="senarai">${pentadbir.map((p) => {
+          const g = peta.filter((x) => x.penyemak_id === p.id).map((x) => nama(x.guru_id));
+          return `<li><div><b>${esc(p.nama)}</b><br><span class="kecil">${g.length ? `${g.length} guru: ${esc(g.slice(0, 8).join(", "))}${g.length > 8 ? ` +${g.length - 8} lagi` : ""}` : '<span style="color:var(--merah)">Belum ditetapkan</span>'}</span></div>
+            <button class="btn kecil ${g.length ? "garis" : ""}" data-tetap="${p.id}">Tetapkan guru</button></li>`;
+        }).join("")}</ul>` : `<div class="kosong">Belum ada pentadbir. Lantik di menu <a href="#sekolah?t=guru">Guru</a>.</div>`}</div>
+        ${tanpaPenyemak ? `<div class="amaran">${tanpaPenyemak} guru belum ada penyemak. RPH mereka hanya boleh disahkan oleh admin sistem.</div>` : ""}`,
+
+      menunggu: () => `<div class="kad"><h2>Belum log masuk</h2><p class="kecil">Sudah didaftarkan. Mereka akan terus masuk ke sekolah sebaik log masuk dengan Google.</p>
+        ${menunggu.length ? `<div style="overflow:auto"><table class="jadual-data sek-jadual"><thead><tr><th>E-mel</th><th>Nama</th><th>Peranan</th><th></th></tr></thead><tbody>
+        ${menunggu.map((m) => `<tr><td>${esc(m.email)}</td><td>${esc(m.nama || "-")}</td><td>${pilihPeranan(m.peranan || "guru", `data-peranan-m="${esc(m.email)}"`)}</td>
+          <td style="text-align:right"><button class="btn kecil merah" data-padam-m="${esc(m.email)}">Padam</button></td></tr>`).join("")}
+        </tbody></table></div>
+        <p style="margin-top:12px"><button class="btn garis kecil" id="bSalinM2">Salin mesej peringatan untuk guru</button></p>` : `<div class="kosong">Semua guru yang didaftarkan sudah log masuk. 👍</div>`}</div>`,
+
+      lesen: () => `<div class="kad"><h2>Lesen sekolah</h2>
+        ${lesenAktif ? `<p class="berjaya">Aktif hingga <b>${l.tamat}</b> · ${l.kuota_guru} guru (${bilAhli} digunakan)</p>` : `<p class="kecil">Tiada lesen sekolah aktif. Setiap guru boleh langgan sendiri RM25, atau beli lesen sekolah (RM20/guru, min. 10 guru).</p>`}
+        <div class="grid sek-g2"><div><label>Bilangan guru</label><input id="kuota" type="number" min="10" value="${Math.max(10, bilAhli)}"></div>
+          <div><label>Jumlah</label><div class="statistik" id="jumlahLesen" style="font-size:1.6rem"></div></div></div>
+        <p><button class="btn" id="bLesen">${lesenAktif ? "Lanjut / tambah lesen" : "Beli lesen sekolah"}</button></p></div>`,
+
+      maklumat: () => `<div class="kad"><h2>Maklumat sekolah</h2><p class="kecil">Dipaparkan pada cetakan RPH.</p>
+        <div class="grid sek-g2">
+          <div><label>Nama sekolah</label><input value="${esc(sek.nama)}" disabled></div>
+          <div><label>Kod sekolah</label><input value="${esc(sek.kod_sekolah || "-")}" disabled></div>
+          <div><label>Nama Guru Besar / Pengetua</label><input id="sGb" value="${esc(sek.nama_gb)}"></div>
+          <div><label>Kumpulan takwim</label><select id="sKump"><option value="A" ${sek.kumpulan === "A" ? "selected" : ""}>A (Ahad–Khamis)</option><option value="B" ${sek.kumpulan === "B" ? "selected" : ""}>B (Isnin–Jumaat)</option></select></div>
+        </div>
+        <label>URL logo sekolah (PNG)</label><input id="sLogo" value="${esc(sek.logo_url)}" placeholder="https://…">
+        ${sek.logo_url ? `<p><img src="${esc(sek.logo_url)}" alt="Logo" style="max-height:64px"></p>` : ""}
+        <p><button class="btn" id="bSimpanSek">Simpan</button></p></div>
+        <div class="kad"><h2>Kod jemputan (pilihan)</h2>
+        <p class="kecil">Guru yang belum didaftarkan boleh sertai sendiri dengan kod ini. Guru yang didaftarkan oleh admin tidak perlu kod.</p>
+        <p><code style="font-size:1.3rem;letter-spacing:.12em">${esc(sek.kod_jemputan)}</code></p></div>`,
+
+      cuti: () => `<div class="kad"><h2>Cuti / program sekolah</h2><p class="kecil">Hari ini tidak dijana RPH untuk semua guru sekolah (cth. Hari Sukan, cuti peristiwa). Cuti umum & penggal KPM sudah dimasukkan secara automatik.</p>
+        <div class="grid g3"><div><label>Nama</label><input id="cNama" placeholder="cth. Hari Sukan Tahunan"></div><div><label>Dari</label><input id="cDari" type="date"></div><div><label>Hingga</label><input id="cHingga" type="date"></div></div>
+        <p><button class="btn" id="bCuti">Tambah</button></p>
+        ${cuti.length ? `<table class="jadual-data sek-jadual"><thead><tr><th>Cuti</th><th>Tarikh</th><th></th></tr></thead><tbody>
+          ${cuti.map((c) => `<tr><td><b>${esc(c.nama)}</b></td><td>${c.dari}${c.hingga !== c.dari ? ` → ${c.hingga}` : ""}</td><td style="text-align:right"><button class="btn kecil merah" data-cuti="${c.id}">Padam</button></td></tr>`).join("")}
+        </tbody></table>` : `<div class="kosong">Belum ada cuti sekolah.</div>`}</div>`,
+    };
+
+    app().innerHTML = `<div class="baris ruang"><div><h1>${esc(sek.nama)}</h1><p class="kecil">Tetapan sekolah · Sesi ${TAHUN} · Kumpulan ${sek.kumpulan}</p></div>
       <div class="baris"><button class="btn garis" id="bSalinM">Salin mesej untuk guru</button><button class="btn" id="bTambahG">+ Tambah guru</button></div></div>
+      ${ringkasan}
+      <nav class="sek-menu">${MENU.map(([k, lbl, n]) => `<a href="#sekolah?t=${k}" class="${k === tab ? "aktif" : ""}">${ik(k)}<span>${lbl}</span>${n !== "" && n !== 0 ? `<b class="${n === "!" ? "amaran-b" : ""}">${n}</b>` : ""}</a>`).join("")}</nav>
+      <div class="sek-isi">${BAHAGIAN[tab]()}</div>`;
 
-    ${pentadbir.length && !peta.length ? `<div class="amaran">Belum ada guru ditetapkan kepada pentadbir. Tekan <b>Tetapkan guru</b> pada setiap pentadbir supaya mereka boleh menyemak RPH.</div>` : ""}
-
-    ${pentadbir.length ? `<div class="kad"><h2>Pentadbir &amp; guru yang disemak</h2><ul class="senarai">${pentadbir.map((p) => {
-      const g = peta.filter((x) => x.penyemak_id === p.id).map((x) => nama(x.guru_id));
-      return `<li><div><b>${esc(p.nama)}</b><br><span class="kecil">${g.length ? `${g.length} guru: ${esc(g.slice(0, 6).join(", "))}${g.length > 6 ? ` +${g.length - 6} lagi` : ""}` : "Belum ditetapkan"}</span></div>
-        <button class="btn kecil ${g.length ? "garis" : ""}" data-tetap="${p.id}">Tetapkan guru</button></li>`;
-    }).join("")}</ul></div>` : ""}
-
-    <div class="kad"><div class="baris ruang"><h2>Guru (${guru.length})</h2><input id="cariG" placeholder="Cari nama / e-mel…" style="max-width:260px;margin:0"></div>
-      <div style="overflow:auto"><table class="jadual-data sek-jadual"><thead><tr><th>Guru</th><th>Peranan</th><th>Disemak oleh</th><th style="text-align:right">Tindakan</th></tr></thead><tbody>
-      ${guru.map((g) => { const ps = penyemakUntuk(g.id); return `<tr data-cari="${esc(((g.nama || "") + " " + (g.email || "")).toLowerCase())}">
-        <td><b>${esc(g.nama)}</b>${g.id === S.user.id ? ' <span class="lencana">Anda</span>' : ""}<br><span class="kecil">${esc(g.email || "")}</span></td>
-        <td>${g.id === S.user.id ? `<span class="lencana peranan-admin_sekolah">Admin sistem</span>` : pilihPeranan(g.peranan, `data-peranan="${g.id}"`)}</td>
-        <td class="kecil">${ps.length ? esc(ps.join(", ")) : g.peranan === "guru" ? '<span style="color:var(--merah)">Tiada</span>' : "-"}</td>
-        <td style="text-align:right;white-space:nowrap">${g.peranan === "penyemak" ? `<button class="btn kecil garis" data-tetap="${g.id}">Tetapkan guru</button> ` : ""}${g.id !== S.user.id ? `<button class="btn kecil merah" data-keluar="${g.id}">Keluarkan</button>` : ""}</td></tr>`; }).join("")}
-      </tbody></table></div></div>
-
-    ${menunggu.length ? `<div class="kad"><h2>Belum log masuk (${menunggu.length})</h2><p class="kecil">Sudah didaftarkan. Mereka akan terus masuk ke sekolah sebaik log masuk dengan Google.</p>
-      <div style="overflow:auto"><table class="jadual-data sek-jadual"><thead><tr><th>E-mel</th><th>Nama</th><th>Peranan</th><th></th></tr></thead><tbody>
-      ${menunggu.map((m) => `<tr><td>${esc(m.email)}</td><td>${esc(m.nama || "-")}</td><td>${pilihPeranan(m.peranan || "guru", `data-peranan-m="${esc(m.email)}"`)}</td>
-        <td style="text-align:right"><button class="btn kecil merah" data-padam-m="${esc(m.email)}">Padam</button></td></tr>`).join("")}
-      </tbody></table></div></div>` : ""}
-
-    <div class="grid g2">
-      <div class="kad"><h2>Lesen sekolah</h2>${lesenAktif ? `<p class="berjaya">Aktif hingga <b>${l.tamat}</b> · ${l.kuota_guru} guru (${bilAhli} digunakan)</p>` : `<p class="kecil">Tiada lesen sekolah aktif. Setiap guru boleh langgan sendiri RM25, atau beli lesen sekolah (RM20/guru, min. 10 guru).</p>`}
-        <label>Bilangan guru</label><input id="kuota" type="number" min="10" value="${Math.max(10, bilAhli)}">
-        <p><button class="btn" id="bLesen">Beli lesen sekolah</button> <span class="kecil" id="jumlahLesen"></span></p></div>
-      <div class="kad"><h2>Maklumat cetakan</h2>
-        <label>Nama Guru Besar / Pengetua</label><input id="sGb" value="${esc(sek.nama_gb)}">
-        <label>URL logo sekolah (PNG)</label><input id="sLogo" value="${esc(sek.logo_url)}">
-        <label>Kumpulan takwim</label><select id="sKump"><option ${sek.kumpulan === "A" ? "selected" : ""}>A</option><option ${sek.kumpulan === "B" ? "selected" : ""}>B</option></select>
-        <p><button class="btn garis" id="bSimpanSek">Simpan</button></p></div>
-    </div>
-
-    <div class="kad"><h2>Cuti / program sekolah</h2><p class="kecil">Hari ini tidak dijana RPH (cth. Hari Sukan, cuti peristiwa).</p>
-      <div class="grid g3"><input id="cNama" placeholder="Nama"><input id="cDari" type="date"><input id="cHingga" type="date"></div>
-      <p><button class="btn garis kecil" id="bCuti">Tambah</button></p>
-      <ul class="senarai">${cuti.map((c) => `<li>${esc(c.nama)} · ${c.dari} → ${c.hingga} <button class="btn kecil merah" data-cuti="${c.id}">✕</button></li>`).join("")}</ul></div>
-
-    <details class="kad"><summary><b>Kod jemputan (pilihan)</b></summary>
-      <p class="kecil">Guru yang belum didaftarkan boleh juga sertai sendiri dengan kod ini: <code style="font-size:1.1rem;letter-spacing:.1em">${esc(sek.kod_jemputan)}</code></p></details>`;
-
-    $("#bTambahG").onclick = () => bukaTambah(sek, bilAhli, kuota);
-    $("#bSalinM").onclick = () => salinMesej(sek);
-    $("#cariG").oninput = (e) => { const q = e.target.value.toLowerCase(); $$("tr[data-cari]").forEach((tr) => (tr.hidden = q && !tr.dataset.cari.includes(q))); };
+    const aktif = $(".sek-menu a.aktif"); if (aktif) aktif.parentElement.scrollLeft = aktif.offsetLeft - 12;
+    const on = (sel, ev, fn) => { const el = $(sel); if (el) el[ev] = fn; };
+    on("#bTambahG", "onclick", () => bukaTambah(sek, bilAhli, kuota));
+    on("#bSalinM", "onclick", () => salinMesej(sek));
+    on("#bSalinM2", "onclick", () => salinMesej(sek));
+    on("#cariG", "oninput", (e) => { const q = e.target.value.toLowerCase(); $$("tr[data-cari]").forEach((tr) => (tr.hidden = q && !tr.dataset.cari.includes(q))); });
     $$("[data-tetap]").forEach((b) => (b.onclick = () => bukaSemakan(guru.find((g) => g.id === b.dataset.tetap), guru, peta)));
     $$("[data-peranan]").forEach((s) => (s.onchange = () => cuba(async () => {
       semak(await sb.rpc("tetap_peranan", { p_guru: s.dataset.peranan, p_peranan: s.value }));
-      toast(s.value === "penyemak" ? "Dilantik sebagai pentadbir. Tetapkan guru yang disemak." : "Peranan dikemas kini"); LALUAN.sekolah();
+      toast(s.value === "penyemak" ? "Dilantik sebagai pentadbir. Tetapkan guru di menu Pentadbir & semakan." : "Peranan dikemas kini"); LALUAN.sekolah();
     })));
     $$("[data-peranan-m]").forEach((s) => (s.onchange = () => cuba(async () => {
       semak(await sb.rpc("sekolah_peranan_menunggu", { p_email: s.dataset.perananM, p_peranan: s.value })); toast("Peranan dikemas kini");
@@ -254,17 +316,21 @@
       if (!confirm("Keluarkan guru ini daripada sekolah?")) return;
       semak(await sb.rpc("keluarkan_guru", { p_guru: b.dataset.keluar })); LALUAN.sekolah();
     }, b)));
-    const kira = () => ($("#jumlahLesen").textContent = `= RM${Math.max(10, +$("#kuota").value || 0) * 20}`); kira(); $("#kuota").oninput = kira;
-    $("#bLesen").onclick = (e) => bayar("sekolah", +$("#kuota").value, e.target);
-    $("#bSimpanSek").onclick = (e) => cuba(async () => {
-      S.sekolah = semak(await sb.from("sekolah").update({ nama_gb: $("#sGb").value, logo_url: $("#sLogo").value || null, kumpulan: $("#sKump").value }).eq("id", sek.id).select().single()); toast("Disimpan");
-    }, e.target);
-    $("#bCuti").onclick = (e) => cuba(async () => {
+    if ($("#kuota")) { const kira = () => ($("#jumlahLesen").textContent = `RM${Math.max(10, +$("#kuota").value || 0) * 20}`); kira(); $("#kuota").oninput = kira; }
+    on("#bLesen", "onclick", (e) => bayar("sekolah", +$("#kuota").value, e.target));
+    on("#bSimpanSek", "onclick", (e) => cuba(async () => {
+      S.sekolah = semak(await sb.from("sekolah").update({ nama_gb: $("#sGb").value, logo_url: $("#sLogo").value || null, kumpulan: $("#sKump").value }).eq("id", sek.id).select().single());
+      toast("Disimpan"); binaNav(); LALUAN.sekolah();
+    }, e.target));
+    on("#bCuti", "onclick", (e) => cuba(async () => {
       if (!$("#cNama").value || !$("#cDari").value) throw new Error("Isi nama & tarikh");
       semak(await sb.from("cuti").insert({ tahun: TAHUN, sekolah_id: sek.id, nama: $("#cNama").value, dari: $("#cDari").value, hingga: $("#cHingga").value || $("#cDari").value }));
-      S.cuti = semak(await sb.from("cuti").select("*").eq("tahun", TAHUN)); LALUAN.sekolah();
-    }, e.target);
-    $$("[data-cuti]").forEach((b) => (b.onclick = () => cuba(async () => { semak(await sb.from("cuti").delete().eq("id", b.dataset.cuti)); S.cuti = S.cuti.filter((c) => c.id !== b.dataset.cuti); LALUAN.sekolah(); })));
+      S.cuti = semak(await sb.from("cuti").select("*").eq("tahun", TAHUN)); toast("Cuti ditambah"); LALUAN.sekolah();
+    }, e.target));
+    $$("[data-cuti]").forEach((b) => (b.onclick = () => cuba(async () => {
+      if (!confirm("Padam cuti ini?")) return;
+      semak(await sb.from("cuti").delete().eq("id", b.dataset.cuti)); S.cuti = S.cuti.filter((c) => c.id !== b.dataset.cuti); LALUAN.sekolah();
+    }, b)));
   };
 
   /* ---------- Semakan: makluman untuk pentadbir tanpa guru ---------- */
