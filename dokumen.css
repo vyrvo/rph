@@ -1,0 +1,20 @@
+@import url("https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&display=swap");
+*{box-sizing:border-box}
+body{margin:0;font-family:Sora,system-ui,sans-serif;background:#F5F6FA;color:#111633;line-height:1.7}
+a{color:#6D4AFF}
+.dok-kepala{background:#111633;display:flex;align-items:center;justify-content:space-between;padding:14px 24px}
+.dok-logo{display:flex;align-items:center;gap:8px;color:#fff;text-decoration:none;font-weight:800;font-size:1.2rem}
+.dok-logo img{width:32px;height:32px}
+.dok-logo em{font-style:normal;background:#FFD166;color:#111633;font-size:.7rem;padding:2px 7px;border-radius:6px}
+.dok-kepala nav a{color:#c9cbe0;text-decoration:none;margin-left:18px;font-weight:600;font-size:.9rem}
+.dok-kepala nav a.aktif,.dok-kepala nav a:hover{color:#2ED3A2}
+.dok{max-width:780px;margin:28px auto;background:#fff;border-radius:18px;padding:36px 40px;box-shadow:0 1px 3px rgba(17,22,51,.08)}
+.dok h1{margin:0 0 4px;font-size:1.9rem}
+.dok h2{font-size:1.1rem;margin:28px 0 6px}
+.dok ul{padding-left:20px}
+.dok li{margin:4px 0}
+.dok code{background:#F5F6FA;padding:1px 6px;border-radius:5px;font-size:.88em}
+.kemaskini{color:#6b7090;font-size:.85rem;margin:0 0 18px}
+.dok-kaki{text-align:center;color:#6b7090;font-size:.85rem;padding:10px 0 30px}
+.dok-kaki a{color:#6b7090}
+@media (max-width:640px){.dok{margin:0;border-radius:0;padding:24px 18px}.dok-kepala{padding:12px 16px}}
