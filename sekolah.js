@@ -38,6 +38,10 @@
 .sek-isi>.kad:first-child{margin-top:0}
 .kosong{padding:22px;text-align:center;color:var(--kelabu,#6b7090);background:#F5F6FA;border-radius:12px;margin-top:8px}
 .grid.sek-g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sel-edit{display:inline-flex;align-items:center;gap:6px;background:none;border:1px dashed transparent;border-radius:8px;padding:5px 8px;margin:-5px -8px;font:inherit;color:inherit;cursor:pointer;text-align:left}
+.sel-edit svg{opacity:.45;flex:none}
+.sel-edit:hover{border-color:var(--ungu,#6D4AFF);background:rgba(109,74,255,.05)}
+.sel-edit:hover svg{opacity:1;color:var(--ungu,#6D4AFF)}
 @media (max-width:760px){.grid.sek-g2{grid-template-columns:1fr}.sek-ringkas{grid-template-columns:repeat(2,1fr)}.sek-menu{top:56px}}`;
   document.head.append(gaya);
 
@@ -188,6 +192,24 @@
     }, e.target);
   }
 
+  /* ---------- Dialog pilih penyemak untuk seorang guru ---------- */
+  function bukaPenyemakGuru(g, guru, peta) {
+    const pentadbir = guru.filter((x) => x.peranan === "penyemak" && x.id !== g.id);
+    const dipilih = new Set(peta.filter((x) => x.guru_id === g.id).map((x) => x.penyemak_id));
+    const d = dialog(`<div class="baris ruang"><h2>Penyemak untuk ${esc(g.nama)}</h2><button type="button" class="btn kecil garis" data-tutup>✕</button></div>
+      ${pentadbir.length ? `<p class="kecil">Pilih pentadbir yang akan menyemak dan mengesahkan RPH guru ini. Admin sistem sentiasa boleh menyemak semua guru.</p>
+        <div class="senarai-semak">${pentadbir.map((p) => `<label><input type="checkbox" value="${p.id}" ${dipilih.has(p.id) ? "checked" : ""}><span>${esc(p.nama)}<br><span class="kecil">${esc(p.email || "")}</span></span></label>`).join("")}</div>
+        <div class="baris" style="justify-content:flex-end"><button class="btn garis" data-tutup>Batal</button><button class="btn" id="pgSimpan">Simpan</button></div>`
+      : `<div class="kosong" style="text-align:left">Belum ada <b>Pentadbir</b> di sekolah ini.<br><br>Untuk melantik penyemak, tukar peranan guru yang akan menyemak (cth. GB / PK) kepada <b>Pentadbir (penyemak)</b> dalam lajur Peranan. Selepas itu pilih penyemak di sini.<br><br>Buat masa ini, RPH guru ini disemak oleh <b>Admin sistem</b>.</div>
+        <div class="baris" style="justify-content:flex-end;margin-top:12px"><button class="btn" data-tutup>Faham</button></div>`}`);
+    const b = $("#pgSimpan", d);
+    if (b) b.onclick = (e) => cuba(async () => {
+      const id = $$(".senarai-semak input", d).filter((x) => x.checked).map((x) => x.value);
+      semak(await sb.rpc("tetap_penyemak_guru", { p_guru: g.id, p_penyemak: id }));
+      d.close(); toast(id.length ? "Penyemak dikemas kini" : "Penyemak dikosongkan · admin sistem akan menyemak"); LALUAN.sekolah();
+    }, e.target);
+  }
+
   /* ---------- Halaman Sekolah (menu tab di atas) ---------- */
   const IKON_SEK = {
     guru: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.2A6.5 6.5 0 0 1 21.5 20"/>',
@@ -234,13 +256,13 @@
     </div>`;
 
     const BAHAGIAN = {
-      guru: () => `<div class="kad"><div class="baris ruang"><div><h2>Senarai guru</h2><p class="kecil">${bil("admin_sekolah")} admin sistem · ${bil("penyemak")} pentadbir · ${bil("guru")} guru${tanpaPenyemak ? ` · <span style="color:var(--merah)">${tanpaPenyemak} guru tiada penyemak</span>` : ""}</p></div>
+      guru: () => `<div class="kad"><div class="baris ruang"><div><h2>Senarai guru</h2><p class="kecil">${bil("admin_sekolah")} admin sistem · ${bil("penyemak")} pentadbir · ${bil("guru")} guru${tanpaPenyemak ? ` · <span style="color:#b07800">${tanpaPenyemak} guru disemak oleh admin sistem sahaja</span>` : ""}</p></div>
           <input id="cariG" placeholder="Cari nama / e-mel…" style="max-width:260px;margin:0"></div>
         <div style="overflow:auto"><table class="jadual-data sek-jadual"><thead><tr><th>Guru</th><th>Peranan</th><th>Disemak oleh</th><th style="text-align:right">Tindakan</th></tr></thead><tbody>
         ${guru.map((g) => { const ps = penyemakUntuk(g.id); return `<tr data-cari="${esc(((g.nama || "") + " " + (g.email || "")).toLowerCase())}">
           <td><b>${esc(g.nama)}</b>${g.id === S.user.id ? ' <span class="lencana">Anda</span>' : ""}<br><span class="kecil">${esc(g.email || "")}</span></td>
           <td>${g.id === S.user.id ? `<span class="lencana peranan-admin_sekolah">Admin sistem</span>` : pilihPeranan(g.peranan, `data-peranan="${g.id}"`)}</td>
-          <td class="kecil">${ps.length ? esc(ps.join(", ")) : g.peranan === "guru" ? '<span style="color:var(--merah)">Tiada</span>' : "-"}</td>
+          <td class="kecil">${g.peranan === "admin_sekolah" ? "-" : `<button class="sel-edit" data-penyemak-guru="${g.id}" title="Tukar penyemak">${ps.length ? esc(ps.join(", ")) : '<span style="color:#b07800">Admin sistem sahaja</span>'}<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>`}</td>
           <td style="text-align:right;white-space:nowrap">${g.peranan === "penyemak" ? `<button class="btn kecil garis" data-tetap="${g.id}">Tetapkan guru</button> ` : ""}${g.id !== S.user.id ? `<button class="btn kecil merah" data-keluar="${g.id}">Keluarkan</button>` : ""}</td></tr>`; }).join("")}
         </tbody></table></div></div>`,
 
@@ -301,6 +323,7 @@
     on("#bSalinM2", "onclick", () => salinMesej(sek));
     on("#cariG", "oninput", (e) => { const q = e.target.value.toLowerCase(); $$("tr[data-cari]").forEach((tr) => (tr.hidden = q && !tr.dataset.cari.includes(q))); });
     $$("[data-tetap]").forEach((b) => (b.onclick = () => bukaSemakan(guru.find((g) => g.id === b.dataset.tetap), guru, peta)));
+    $$("[data-penyemak-guru]").forEach((b) => (b.onclick = () => bukaPenyemakGuru(guru.find((g) => g.id === b.dataset.penyemakGuru), guru, peta)));
     $$("[data-peranan]").forEach((s) => (s.onchange = () => cuba(async () => {
       semak(await sb.rpc("tetap_peranan", { p_guru: s.dataset.peranan, p_peranan: s.value }));
       toast(s.value === "penyemak" ? "Dilantik sebagai pentadbir. Tetapkan guru di menu Pentadbir & semakan." : "Peranan dikemas kini"); LALUAN.sekolah();
