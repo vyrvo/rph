@@ -108,7 +108,7 @@ $("#lapik").onclick = () => document.body.classList.remove("sisi-buka");
 function sembunyiSisi() { document.body.classList.remove("ada-sisi", "sisi-buka"); $("#sisi").hidden = true; $("#bar").hidden = true; }
 
 /* ---------- Log masuk ---------- */
-const LOGO_G = `<svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.560 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>`;
+const LOGO_G = `<svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>`;
 function halamanMasuk(ditolak) {
   sembunyiSisi();
   app().innerHTML = `<div class="sa-masuk"><div class="masuk-kad">
@@ -123,3 +123,271 @@ function halamanMasuk(ditolak) {
   }, e.currentTarget));
   $("#bKeluarT") && ($("#bKeluarT").onclick = () => sb.auth.signOut());
 }
+
+/* ---------- Laluan ---------- */
+const LALUAN = {};
+async function laluan() {
+  document.body.classList.remove("sisi-buka");
+  if (!S.user) return halamanMasuk();
+  if (!S.profil) {
+    const p = await cuba(async () => semak(await sb.from("profil").select("*").eq("id", S.user.id).single()));
+    if (!p) return;
+    S.profil = p;
+  }
+  if (!S.profil.is_superadmin) return halamanMasuk(S.profil.email || S.user.email);
+  binaNav();
+  const h = location.hash.slice(1).split("?")[0] || "ringkasan";
+  app().innerHTML = `<div class="muat">Memuatkan…</div>`;
+  await cuba(LALUAN[h] || LALUAN.ringkasan);
+  window.scrollTo(0, 0);
+}
+window.addEventListener("hashchange", laluan);
+const ke = (laluanNama, ubah = {}) => {
+  const n = { ...param(), ...ubah }; Object.keys(n).forEach((k) => (n[k] === "" || n[k] == null) && delete n[k]);
+  const q = new URLSearchParams(n).toString(); location.hash = `#${laluanNama}${q ? "?" + q : ""}`;
+};
+const kad = (label, nilai, nota = "", warna = "") => `<div class="kad stat"><div class="kecil">${label}</div><div class="statistik" ${warna ? `style="color:${warna}"` : ""}>${nilai}</div><div class="kecil">${nota}</div></div>`;
+
+/* ---------- Tambah pelanggan ---------- */
+const URL_APL = new URL("./", location.href).href;
+function salinJemputan(email) {
+  const m = `Assalamualaikum. Akaun Vyrvo RPH anda sudah disediakan.\n1. Buka ${URL_APL}\n2. Tekan "Teruskan dengan Google" dan pilih ${email}\n(atau daftar dengan e-mel yang sama)\nLangganan anda akan aktif secara automatik.`;
+  navigator.clipboard?.writeText(m).then(() => toast("Mesej jemputan disalin"), () => prompt("Salin mesej ini:", m));
+}
+function bukaTambahPelanggan() {
+  let d = $("#dTambah");
+  if (!d) { d = document.createElement("dialog"); d.id = "dTambah"; d.className = "dialog"; document.body.append(d); }
+  d.innerHTML = `<form method="dialog" id="fTambah">
+    <div class="baris ruang"><h2>Tambah pelanggan</h2><button type="button" class="btn kecil garis" data-tutup>✕</button></div>
+    <p class="kecil">Jika e-mel sudah berdaftar, langganan terus aktif. Jika belum, ia aktif automatik sebaik guru log masuk kali pertama.</p>
+    <label>E-mel guru (Gmail / DELIMa)</label><input name="email" type="email" required placeholder="cth. cikgu@moe-dl.edu.my" autocomplete="off">
+    <div class="grid g2"><div><label>Nama penuh</label><input name="nama" placeholder="Pilihan"></div>
+      <div><label>No. telefon</label><input name="telefon" placeholder="Pilihan"></div></div>
+    <div class="grid g2"><div><label>Langganan</label><select name="bulan">
+      <option value="12" selected>12 bulan (RM25)</option><option value="24">24 bulan</option><option value="6">6 bulan</option>
+      <option value="3">3 bulan</option><option value="1">1 bulan</option><option value="0">Tiada (percubaan 14 hari sahaja)</option></select></div>
+      <div><label>Catatan</label><input name="catatan" placeholder="cth. bayar tunai / pindahan bank"></div></div>
+    <div class="baris" style="margin-top:14px;justify-content:flex-end"><button type="button" class="btn garis" data-tutup>Batal</button><button class="btn" id="bTambahP">Tambah</button></div>
+  </form>`;
+  $$("[data-tutup]", d).forEach((b) => (b.onclick = () => d.close()));
+  $("#fTambah", d).onsubmit = (e) => {
+    e.preventDefault(); const f = e.target;
+    cuba(async () => {
+      const r = semak(await sb.rpc("admin_tambah_pelanggan", { p_email: f.email.value, p_nama: f.nama.value || null,
+        p_telefon: f.telefon.value || null, p_bulan: +f.bulan.value, p_catatan: f.catatan.value || null }));
+      d.close();
+      if (r.status === "wujud") toast(r.tamat ? `Akaun sedia ada · langganan aktif hingga ${tkh(r.tamat)}` : "Akaun sedia ada dikemas kini");
+      else { toast("Ditambah · menunggu guru log masuk"); salinJemputan(f.email.value.trim().toLowerCase()); }
+      if (location.hash.startsWith("#guru")) LALUAN.guru(); else location.hash = "#guru";
+    }, $("#bTambahP", d));
+  };
+  d.showModal(); $("[name=email]", d).focus();
+}
+document.addEventListener("click", (e) => { if (e.target.closest("[data-tambah-pelanggan]")) bukaTambahPelanggan(); });
+
+/* ---------- Ringkasan ---------- */
+LALUAN.ringkasan = async () => {
+  const [st, guru, bayaran] = await Promise.all([sb.rpc("admin_statistik"), sb.rpc("admin_pelanggan"), sb.rpc("admin_bayaran")]).then((x) => x.map(semak));
+  S.menunggu = st.bayaran_menunggu; binaNav();
+  const baru = guru.slice(0, 8), tertangguh = bayaran.filter((b) => b.status === "menunggu").slice(0, 8);
+  const tamatTak = guru.map((g) => ({ ...g, st: statusPelanggan(g) })).filter((g) => {
+    const t = [g.tamat_individu, g.tamat_sekolah].filter(Boolean).sort().pop();
+    return t && t >= iso(new Date()) && (new Date(t) - new Date()) / 864e5 <= 30;
+  });
+  app().innerHTML = `<div class="baris ruang"><div><h1>Ringkasan</h1><p class="kecil">Prestasi Vyrvo RPH · ${new Date().toLocaleDateString("ms-MY", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p></div>
+    <div class="baris"><button class="btn kecil" data-tambah-pelanggan>+ Tambah pelanggan</button><a class="btn garis kecil" href="#guru">Lihat semua guru →</a></div></div>
+  <div class="grid g-stat">
+    ${kad("Jumlah guru", st.guru, `+${st.baru_7hari} dalam 7 hari`)}
+    ${kad("Berbayar", st.berbayar, "langganan aktif", "#0b8a65")}
+    ${kad("Percubaan", st.percubaan, "belum langgan", "#8a6100")}
+    ${kad("Sekolah", st.sekolah, "berdaftar")}
+    ${kad("Hasil bulan ini", RM(st.hasil_bulan_sen), `Jumlah ${RM(st.hasil_sen)}`, "var(--ungu)")}
+    ${kad("RPH dijana", st.rph, `${st.ai_bulan} guna AI bulan ini`)}
+  </div>
+  <div class="grid g2">
+    <div class="kad"><h2>Pendaftaran terbaru</h2><ul class="senarai">${baru.map((g) => { const s = statusPelanggan(g); return `<li><div><b>${esc(g.nama)}</b><br><span class="kecil">${esc(g.email || "")} · ${esc(g.sekolah || "Individu")}</span></div><span class="lencana ${s.cls}">${s.label}</span></li>`; }).join("") || '<li class="kecil">Belum ada.</li>'}</ul></div>
+    <div class="kad"><h2>Bayaran menunggu</h2><ul class="senarai">${tertangguh.map((b) => `<li><div><b>${esc(b.nama)}</b><br><span class="kecil">${RM(b.jumlah_sen)} · ${new Date(b.created_at).toLocaleString("ms-MY")}</span></div><a class="btn kecil garis" href="#bayaran">Semak</a></li>`).join("") || '<li class="kecil">Tiada. 👍</li>'}</ul>
+      <h2 style="margin-top:16px">Langganan tamat ≤ 30 hari</h2><ul class="senarai">${tamatTak.map((g) => `<li><div><b>${esc(g.nama)}</b><br><span class="kecil">${esc(g.email || "")}${g.telefon ? " · " + esc(g.telefon) : ""}</span></div><span class="lencana dihantar">${g.st.label}</span></li>`).join("") || '<li class="kecil">Tiada.</li>'}</ul></div>
+  </div>`;
+};
+
+/* ---------- Guru ---------- */
+LALUAN.guru = async () => {
+  const p = param();
+  const [senarai, pra] = await Promise.all([sb.rpc("admin_pelanggan"), sb.rpc("admin_pra_pelanggan")]).then((x) => x.map(semak));
+  senarai.forEach((g) => (g.st = statusPelanggan(g)));
+  const tapis = p.f || "semua", q = (p.q || "").toLowerCase();
+  const papar = senarai.filter((g) => (tapis === "semua" || g.st.k === tapis) &&
+    (!q || [g.nama, g.email, g.sekolah, g.telefon].join(" ").toLowerCase().includes(q)));
+  const bil = (k) => senarai.filter((g) => g.st.k === k).length;
+  app().innerHTML = `<div class="baris ruang"><div><h1>Guru</h1><p class="kecil">${senarai.length} akaun berdaftar</p></div>
+    <div class="baris"><input id="cari" placeholder="Cari nama, e-mel, sekolah, telefon…" value="${esc(p.q || "")}" style="width:280px"><button class="btn garis kecil" id="bCsv">⬇ Eksport CSV</button><button class="btn kecil" data-tambah-pelanggan>+ Tambah pelanggan</button></div></div>
+  ${pra.length ? `<div class="kad"><h2>Menunggu log masuk pertama (${pra.length})</h2><p class="kecil">Langganan akan aktif automatik sebaik guru ini log masuk dengan e-mel di bawah.</p>
+    <ul class="senarai">${pra.map((x) => `<li><div><b>${esc(x.nama || x.email)}</b><br><span class="kecil">${esc(x.email)}${x.telefon ? " · " + esc(x.telefon) : ""} · ${x.bulan ? x.bulan + " bulan langganan" : "percubaan sahaja"}${x.catatan ? " · " + esc(x.catatan) : ""}</span></div>
+    <div class="baris"><button class="btn kecil garis" data-salin-jemput="${esc(x.email)}">Salin mesej</button><button class="btn kecil merah" data-padam-pra="${esc(x.email)}">Padam</button></div></li>`).join("")}</ul></div>` : ""}
+  <div class="tab">${[["semua", `Semua (${senarai.length})`], ["berbayar", `Berbayar (${bil("berbayar")})`], ["percubaan", `Percubaan (${bil("percubaan")})`], ["tamat", `Tamat (${bil("tamat")})`]]
+    .map(([k, l]) => `<button class="${k === tapis ? "aktif" : ""}" data-f="${k}">${l}</button>`).join("")}</div>
+  <div class="kad jadual-data-bekas"><table class="jadual-data"><thead><tr><th>Guru</th><th>Sekolah</th><th>Status</th><th>RPH</th><th>AI</th><th>Daftar</th><th style="text-align:right">Tindakan</th></tr></thead><tbody>
+  ${papar.map((g) => `<tr><td><b>${esc(g.nama)}</b><br><span class="kecil">${esc(g.email || "")}${g.telefon ? " · " + esc(g.telefon) : ""}</span></td>
+    <td>${esc(g.sekolah || "Individu")}<br><span class="kecil">${esc(PERANAN_LABEL[g.peranan] || "")}</span></td>
+    <td><span class="lencana ${g.st.cls}">${g.st.label}</span></td>
+    <td>${g.bil_rph}<br><span class="kecil">${g.aktif_terakhir ? "aktif " + tkh(g.aktif_terakhir) : "-"}</span></td>
+    <td>${g.ai_bulan}</td><td class="kecil">${tkh(g.created_at)}</td>
+    <td style="text-align:right;white-space:nowrap">${g.is_superadmin ? "" : `<button class="btn kecil" data-langgan="${g.id}">+ Langganan</button>
+      <button class="btn kecil garis" data-cuba="${g.id}">+ Percubaan</button>
+      ${g.st.k === "berbayar" ? `<button class="btn kecil merah" data-batal="${g.id}">Batal</button>` : ""}`}</td></tr>`).join("") || `<tr><td colspan="7" class="kecil">Tiada padanan.</td></tr>`}
+  </tbody></table></div>`;
+  $$("[data-f]").forEach((b) => (b.onclick = () => ke("guru", { f: b.dataset.f })));
+  $("#cari").onchange = (e) => ke("guru", { q: e.target.value.trim() });
+  $("#bCsv").onclick = () => muatTurunCSV(`guru-vyrvo-${iso(new Date())}.csv`,
+    [["Nama", "E-mel", "Telefon", "Sekolah", "Peranan", "Status", "Bil RPH", "Tarikh daftar"],
+     ...papar.map((g) => [g.nama, g.email, g.telefon, g.sekolah || "Individu", g.peranan, g.st.label, g.bil_rph, iso(g.created_at)])]);
+  $$("[data-langgan]").forEach((b) => (b.onclick = () => cuba(async () => {
+    const bulan = prompt("Tambah langganan berapa bulan?", "12"); if (!bulan) return;
+    const nota = prompt("Catatan (cth. bayar tunai / pindahan bank / promosi):", "") ?? "";
+    const t = semak(await sb.rpc("admin_beri_langganan", { p_user: b.dataset.langgan, p_bulan: +bulan, p_catatan: nota || null }));
+    toast(`Langganan aktif hingga ${tkh(t)}`); LALUAN.guru();
+  }, b)));
+  $$("[data-padam-pra]").forEach((b) => (b.onclick = () => cuba(async () => {
+    if (!confirm(`Padam ${b.dataset.padamPra} daripada senarai menunggu?`)) return;
+    semak(await sb.rpc("admin_padam_pra_pelanggan", { p_email: b.dataset.padamPra })); toast("Dipadam"); LALUAN.guru();
+  }, b)));
+  $$("[data-salin-jemput]").forEach((b) => (b.onclick = () => salinJemputan(b.dataset.salinJemput)));
+  $$("[data-cuba]").forEach((b) => (b.onclick = () => cuba(async () => {
+    const hari = prompt("Lanjutkan percubaan berapa hari?", "14"); if (!hari) return;
+    const t = semak(await sb.rpc("admin_lanjut_percubaan", { p_user: b.dataset.cuba, p_hari: +hari }));
+    toast(`Percubaan hingga ${tkh(t)}`); LALUAN.guru();
+  }, b)));
+  $$("[data-batal]").forEach((b) => (b.onclick = () => cuba(async () => {
+    if (!confirm("Batalkan langganan individu guru ini? Akses simpan akan ditutup serta-merta.")) return;
+    semak(await sb.rpc("admin_batal_langganan", { p_user: b.dataset.batal })); toast("Langganan dibatalkan"); LALUAN.guru();
+  }, b)));
+};
+
+/* ---------- Sekolah ---------- */
+LALUAN.sekolah = async () => {
+  const senarai = semak(await sb.rpc("admin_sekolah")), hariIni = iso(new Date());
+  app().innerHTML = `<h1>Sekolah</h1><p class="kecil">${senarai.length} sekolah berdaftar</p>
+  <div class="kad jadual-data-bekas"><table class="jadual-data"><thead><tr><th>Sekolah</th><th>Negeri</th><th>Guru</th><th>Admin</th><th>Lesen</th><th>Kod jemputan</th><th style="text-align:right">Tindakan</th></tr></thead><tbody>
+  ${senarai.map((s) => `<tr><td><b>${esc(s.nama)}</b><br><span class="kecil">${esc(s.kod_sekolah || "")} · daftar ${tkh(s.created_at)}</span></td>
+    <td>${esc(s.negeri)}<br><span class="kecil">Kumpulan ${s.kumpulan}</span></td><td>${s.bil_guru}</td><td>${esc(s.admin || "-")}</td>
+    <td>${s.lesen_tamat ? `<span class="lencana ${s.lesen_tamat >= hariIni ? "disahkan" : "pindaan"}">${s.lesen_kuota} guru · ${tkh(s.lesen_tamat)}</span>` : '<span class="kecil">Tiada</span>'}</td>
+    <td><code>${esc(s.kod_jemputan)}</code></td>
+    <td style="text-align:right"><button class="btn kecil" data-lesen="${s.id}" data-kuota="${Math.max(10, s.bil_guru)}">+ Lesen sekolah</button></td></tr>`).join("") || `<tr><td colspan="7" class="kecil">Tiada sekolah.</td></tr>`}
+  </tbody></table></div>`;
+  $$("[data-lesen]").forEach((b) => (b.onclick = () => cuba(async () => {
+    const kuota = prompt("Kuota guru untuk lesen sekolah:", b.dataset.kuota); if (!kuota) return;
+    const bulan = prompt("Tempoh (bulan):", "12"); if (!bulan) return;
+    const nota = prompt("Catatan:", "") ?? "";
+    const t = semak(await sb.rpc("admin_lesen_sekolah", { p_sekolah: b.dataset.lesen, p_kuota: +kuota, p_bulan: +bulan, p_catatan: nota || null }));
+    toast(`Lesen sekolah aktif hingga ${tkh(t)}`); LALUAN.sekolah();
+  }, b)));
+};
+
+/* ---------- Bayaran ---------- */
+LALUAN.bayaran = async () => {
+  const p = param(), tapis = p.f || "semua";
+  const semua = semak(await sb.rpc("admin_bayaran"));
+  const senarai = semua.filter((b) => tapis === "semua" || b.status === tapis);
+  S.menunggu = semua.filter((b) => b.status === "menunggu").length; binaNav();
+  const jumlah = semua.filter((b) => b.status === "berjaya").reduce((a, b) => a + b.jumlah_sen, 0);
+  app().innerHTML = `<div class="baris ruang"><div><h1>Bayaran</h1><p class="kecil">Jumlah diterima: <b>${RM(jumlah)}</b></p></div>
+    <button class="btn garis kecil" id="bCsv">⬇ Eksport CSV</button></div>
+  <div class="tab">${[["semua", "Semua"], ["berjaya", "Berjaya"], ["menunggu", "Menunggu"], ["gagal", "Gagal"]].map(([k, l]) => `<button class="${k === tapis ? "aktif" : ""}" data-f="${k}">${l} (${k === "semua" ? semua.length : semua.filter((b) => b.status === k).length})</button>`).join("")}</div>
+  <div class="kad jadual-data-bekas"><table class="jadual-data"><thead><tr><th>Tarikh</th><th>Pembayar</th><th>Jenis</th><th>Jumlah</th><th>Bil ToyyibPay</th><th>Status</th><th style="text-align:right">Tindakan</th></tr></thead><tbody>
+  ${senarai.map((b) => `<tr><td class="kecil">${new Date(b.created_at).toLocaleString("ms-MY")}</td>
+    <td><b>${esc(b.nama)}</b><br><span class="kecil">${esc(b.email || "")}</span></td>
+    <td>${b.jenis === "sekolah" ? `Lesen sekolah (${b.kuota_guru})<br><span class="kecil">${esc(b.sekolah || "")}</span>` : "Individu"}</td>
+    <td><b>${RM(b.jumlah_sen)}</b></td><td class="kecil">${b.bill_code ? `<a href="https://toyyibpay.com/${encodeURIComponent(b.bill_code)}" target="_blank" rel="noopener">${esc(b.bill_code)}</a>` : "-"}${b.refno ? "<br>" + esc(b.refno) : ""}</td>
+    <td><span class="lencana ${b.status === "berjaya" ? "disahkan" : b.status === "gagal" ? "pindaan" : "dihantar"}">${b.status}</span></td>
+    <td style="text-align:right">${b.status !== "berjaya" ? `<button class="btn kecil hijau" data-sah="${b.id}">Sahkan bayaran</button>` : ""}</td></tr>`).join("") || `<tr><td colspan="7" class="kecil">Tiada bayaran.</td></tr>`}
+  </tbody></table></div>`;
+  $$("[data-f]").forEach((b) => (b.onclick = () => ke("bayaran", { f: b.dataset.f })));
+  $("#bCsv").onclick = () => muatTurunCSV(`bayaran-vyrvo-${iso(new Date())}.csv`,
+    [["Tarikh", "Nama", "E-mel", "Jenis", "Kuota", "Jumlah (RM)", "Bil", "Ref", "Status"],
+     ...senarai.map((b) => [new Date(b.created_at).toLocaleString("ms-MY"), b.nama, b.email, b.jenis, b.kuota_guru, (b.jumlah_sen / 100).toFixed(2), b.bill_code, b.refno, b.status])]);
+  $$("[data-sah]").forEach((b) => (b.onclick = () => cuba(async () => {
+    if (!confirm("Sahkan bayaran ini secara manual? Pastikan wang sudah diterima di ToyyibPay.")) return;
+    const t = semak(await sb.rpc("admin_sahkan_bayaran", { p_bayaran: b.dataset.sah }));
+    toast(`Disahkan · langganan hingga ${tkh(t)}`); LALUAN.bayaran();
+  }, b)));
+};
+
+/* ---------- DSKP ---------- */
+LALUAN.dskp = async () => {
+  const [subjek, sk] = await Promise.all([
+    sb.from("dskp_subjek").select("*").order("kurikulum").order("tahap").order("nama"),
+    sb.from("dskp_sk").select("subjek_id"),
+  ]).then((x) => x.map(semak));
+  S.subjek = subjek;
+  const bil = {}; sk.forEach((k) => (bil[k.subjek_id] = (bil[k.subjek_id] || 0) + 1));
+  const ada = Object.keys(bil).length;
+  app().innerHTML = `<h1>DSKP</h1><p class="kecil">${ada}/${subjek.length} subjek sudah ada SK/SP. Subjek yang lengkap menjadikan RPH lebih cepat untuk guru.</p>
+  <div class="kad"><h2>Import DSKP (CSV)</h2>
+  <p class="kecil">Lajur: <code>kurikulum,tahap,subjek,tema,unit,sk_kod,sk,sp_kod,sp</code>, satu baris bagi setiap SP. Contoh: <code>KSSR,Tahun 2,Matematik,Nombor dan Operasi,Nombor hingga 1000,1.1,Nilai nombor,1.1.1,Menamakan nombor hingga 1000</code>. Subjek baharu dicipta automatik. Import semula subjek yang sama akan <b>menggantikan</b> SK/SP subjek itu. <a href="templat-dskp.csv" download>Muat turun templat</a></p>
+  <input type="file" id="fail" accept=".csv,text/csv"><p><button class="btn" id="bImport">Import</button> <span class="kecil" id="impInfo"></span></p></div>
+  <div class="kad jadual-data-bekas"><table class="jadual-data"><thead><tr><th>Kurikulum</th><th>Tahap</th><th>Subjek</th><th>SK</th></tr></thead><tbody>
+  ${subjek.map((s) => `<tr><td>${s.kurikulum}</td><td>${esc(s.tahap)}</td><td>${esc(s.nama)}</td><td><span class="lencana ${bil[s.id] ? "disahkan" : ""}">${bil[s.id] || 0} SK</span></td></tr>`).join("")}
+  </tbody></table></div>`;
+  $("#bImport").onclick = (e) => cuba(async () => {
+    const fail = $("#fail").files[0]; if (!fail) throw new Error("Pilih fail CSV");
+    const b = parseCSV(await fail.text()); if (/kurikulum/i.test(b[0][0])) b.shift();
+    const kump = {};
+    b.forEach(([kur, tahap, subjek, tema, unit, skKod, skTeks, spKod, spTeks]) => {
+      const k = `${kur.trim()}|${tahap.trim()}|${subjek.trim()}`; (kump[k] ||= []).push({ tema, unit, skKod, skTeks, spKod, spTeks });
+    });
+    let nSk = 0, nSp = 0;
+    for (const [k, rows] of Object.entries(kump)) {
+      const [kurikulum, tahap, nama] = k.split("|");
+      $("#impInfo").textContent = `Mengimport ${nama} ${tahap}…`;
+      const s = semak(await sb.from("dskp_subjek").upsert({ kurikulum, tahap, nama }, { onConflict: "kurikulum,tahap,nama" }).select().single());
+      semak(await sb.from("dskp_sk").delete().eq("subjek_id", s.id));
+      const skMap = new Map(); rows.forEach((r) => { const kk = r.skKod.trim(); if (!skMap.has(kk)) skMap.set(kk, r); });
+      const skRows = semak(await sb.from("dskp_sk").insert([...skMap.values()].map((r, i) => ({ subjek_id: s.id, kod: r.skKod.trim(), huraian: r.skTeks.trim(), tema: r.tema?.trim() || null, unit: r.unit?.trim() || null, susunan: i }))).select("id,kod"));
+      const idSk = Object.fromEntries(skRows.map((x) => [x.kod, x.id]));
+      const sp = rows.filter((r) => r.spKod?.trim()).map((r, i) => ({ sk_id: idSk[r.skKod.trim()], kod: r.spKod.trim(), huraian: r.spTeks.trim(), susunan: i }));
+      for (let i = 0; i < sp.length; i += 500) semak(await sb.from("dskp_sp").insert(sp.slice(i, i + 500)));
+      nSk += skRows.length; nSp += sp.length;
+    }
+    toast(`Import siap: ${nSk} SK, ${nSp} SP`); LALUAN.dskp();
+  }, e.target);
+};
+
+/* ---------- Cuti & takwim ---------- */
+LALUAN.cuti = async () => {
+  const [sesi, cuti] = await Promise.all([
+    sb.from("sesi").select("*").eq("tahun", TAHUN).single(),
+    sb.from("cuti").select("*").is("sekolah_id", null).eq("tahun", TAHUN).order("dari"),
+  ]).then((x) => x.map(semak));
+  app().innerHTML = `<h1>Cuti & Takwim ${TAHUN}</h1>
+  <p class="kecil">Sesi bermula <b>${tkh(sesi.mula)}</b>; tamat ${tkh(sesi.tamat_a)} (Kumpulan A) dan ${tkh(sesi.tamat_b)} (Kumpulan B). Hari cuti di sini tidak dijana RPH untuk semua guru.</p>
+  <div class="kad"><h2>Tambah cuti kebangsaan / penggal</h2>
+    <div class="grid g3"><div><label>Nama cuti</label><input id="aNama" placeholder="cth. Cuti Penggal 1"></div>
+    <div><label>Dari</label><input id="aDari" type="date"></div><div><label>Hingga</label><input id="aHingga" type="date"></div>
+    <div><label>Kumpulan</label><select id="aKump"><option value="">Semua kumpulan</option><option>A</option><option>B</option></select></div>
+    <div><label>Negeri</label><select id="aNeg"><option value="">Semua negeri</option>${NEGERI.map((n) => `<option>${n}</option>`).join("")}</select></div></div>
+    <p><button class="btn" id="bCutiA">Tambah cuti</button></p></div>
+  <div class="kad jadual-data-bekas"><table class="jadual-data"><thead><tr><th>Cuti</th><th>Tarikh</th><th>Kumpulan</th><th>Negeri</th><th></th></tr></thead><tbody>
+  ${cuti.map((c) => `<tr><td><b>${esc(c.nama)}</b></td><td>${tkh(c.dari)} → ${tkh(c.hingga)}</td><td>${c.kumpulan || "Semua"}</td><td>${esc(c.negeri || "Semua")}</td>
+    <td style="text-align:right"><button class="btn kecil merah" data-cuti="${c.id}">Padam</button></td></tr>`).join("") || `<tr><td colspan="5" class="kecil">Belum ada cuti dimasukkan.</td></tr>`}
+  </tbody></table></div>`;
+  $("#bCutiA").onclick = (e) => cuba(async () => {
+    if (!$("#aNama").value || !$("#aDari").value) throw new Error("Isi nama dan tarikh");
+    semak(await sb.from("cuti").insert({ tahun: TAHUN, nama: $("#aNama").value, dari: $("#aDari").value, hingga: $("#aHingga").value || $("#aDari").value, kumpulan: $("#aKump").value || null, negeri: $("#aNeg").value || null }));
+    toast("Cuti ditambah"); LALUAN.cuti();
+  }, e.target);
+  $$("[data-cuti]").forEach((b) => (b.onclick = () => cuba(async () => {
+    if (!confirm("Padam cuti ini?")) return;
+    semak(await sb.from("cuti").delete().eq("id", b.dataset.cuti)); LALUAN.cuti();
+  }, b)));
+};
+
+/* ---------- Mula ---------- */
+let sudahMula = false;
+sb.auth.onAuthStateChange((ev, sesi) => {
+  const baru = sesi?.user || null;
+  if (!sudahMula || baru?.id !== S.user?.id) {
+    sudahMula = true; S.user = baru; S.profil = null;
+    setTimeout(laluan, 0);
+  }
+});
