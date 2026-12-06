@@ -42,6 +42,11 @@
 .sel-edit svg{opacity:.45;flex:none}
 .sel-edit:hover{border-color:var(--ungu,#6D4AFF);background:rgba(109,74,255,.05)}
 .sel-edit:hover svg{opacity:1;color:var(--ungu,#6D4AFF)}
+.sek-logo{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:4px 0 8px}
+.sek-logo-pra{width:84px;height:84px;border-radius:16px;border:1px dashed #cfd3e6;background:#F5F6FA;display:grid;place-items:center;overflow:hidden;flex:none}
+.sek-logo-pra img{max-width:100%;max-height:100%;object-fit:contain}
+.sek-logo-pra span{font-size:.72rem;color:var(--kelabu);text-align:center}
+.sek-logo .btn{margin:0 6px 0 0}
 @media (max-width:760px){.grid.sek-g2{grid-template-columns:1fr}.sek-ringkas{grid-template-columns:repeat(2,1fr)}.sek-menu{top:56px}}`;
   document.head.append(gaya);
 
@@ -54,6 +59,22 @@
 
   /* ---------- Baca senarai guru (teks / CSV / Excel) ---------- */
   const EMEL = /[^\s,;<>"']+@[^\s,;<>"']+\.[^\s,;<>"']+/;
+  // Kecilkan logo ke maks 512px PNG (kekal latar telus)
+  function kecilLogo(fail) {
+    return new Promise((ok, gagal) => {
+      const img = new Image(), url = URL.createObjectURL(fail);
+      img.onload = () => {
+        const n = Math.min(1, 512 / Math.max(img.width, img.height));
+        const c = document.createElement("canvas");
+        c.width = Math.round(img.width * n); c.height = Math.round(img.height * n);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        c.toBlob((b) => (b && b.size <= 512 * 1024 ? ok(b) : gagal(new Error("Logo terlalu besar. Cuba gambar yang lebih ringkas."))), "image/png");
+      };
+      img.onerror = () => gagal(new Error("Gambar tidak dapat dibaca"));
+      img.src = url;
+    });
+  }
   function teksPeranan(t) {
     t = String(t || "").toLowerCase();
     if (/admin/.test(t)) return "admin_sekolah";
@@ -296,8 +317,16 @@
           <div><label>Nama Guru Besar / Pengetua</label><input id="sGb" value="${esc(sek.nama_gb)}"></div>
           <div><label>Kumpulan takwim</label><select id="sKump"><option value="A" ${sek.kumpulan === "A" ? "selected" : ""}>A (Ahad–Khamis)</option><option value="B" ${sek.kumpulan === "B" ? "selected" : ""}>B (Isnin–Jumaat)</option></select></div>
         </div>
-        <label>URL logo sekolah (PNG)</label><input id="sLogo" value="${esc(sek.logo_url)}" placeholder="https://…">
-        ${sek.logo_url ? `<p><img src="${esc(sek.logo_url)}" alt="Logo" style="max-height:64px"></p>` : ""}
+        <label>Logo sekolah</label>
+        <div class="sek-logo">
+          <div class="sek-logo-pra">${sek.logo_url ? `<img src="${esc(sek.logo_url)}" alt="Logo sekolah">` : `<span>Tiada logo</span>`}</div>
+          <div>
+            <input type="file" id="sLogoFail" accept="image/png,image/jpeg,image/webp" hidden>
+            <button type="button" class="btn garis" id="bLogoMuat">📤 ${sek.logo_url ? "Tukar logo" : "Muat naik logo"}</button>
+            ${sek.logo_url ? `<button type="button" class="btn garis merah" id="bLogoBuang">Buang</button>` : ""}
+            <p class="kecil" style="margin:6px 0 0">PNG/JPG, latar telus paling cantik. Diubah saiz automatik.</p>
+          </div>
+        </div>
         <p><button class="btn" id="bSimpanSek">Simpan</button></p></div>
         <div class="kad"><h2>Google Drive sekolah</h2>
           <p class="kecil">Sambungkan Google Drive sekolah (akaun DELIMa) untuk simpan PDF RPH & eksport data dalam Drive milik sekolah sendiri. Hanya admin sistem perlu sambung sekali.</p>
@@ -348,8 +377,26 @@
     if ($("#kuota")) { const kira = () => ($("#jumlahLesen").textContent = `RM${Math.max(10, +$("#kuota").value || 0) * 20}`); kira(); $("#kuota").oninput = kira; }
     on("#bLesen", "onclick", (e) => bayar("sekolah", +$("#kuota").value, e.target));
     on("#bSimpanSek", "onclick", (e) => cuba(async () => {
-      S.sekolah = semak(await sb.from("sekolah").update({ nama_gb: $("#sGb").value, logo_url: $("#sLogo").value || null, kumpulan: $("#sKump").value }).eq("id", sek.id).select().single());
+      S.sekolah = semak(await sb.from("sekolah").update({ nama_gb: $("#sGb").value, kumpulan: $("#sKump").value }).eq("id", sek.id).select().single());
       toast("Disimpan"); binaNav(); LALUAN.sekolah();
+    }, e.target));
+    on("#bLogoMuat", "onclick", () => $("#sLogoFail").click());
+    on("#sLogoFail", "onchange", (e) => cuba(async () => {
+      const f = e.target.files[0]; if (!f) return;
+      if (!/^image\/(png|jpeg|webp)$/.test(f.type)) throw new Error("Pilih fail gambar PNG atau JPG");
+      const blob = await kecilLogo(f);
+      const laluan = `${sek.id}/logo.png`;
+      const { error } = await sb.storage.from("logo").upload(laluan, blob, { upsert: true, contentType: "image/png", cacheControl: "3600" });
+      if (error) throw error;
+      const url = sb.storage.from("logo").getPublicUrl(laluan).data.publicUrl + "?v=" + Date.now();
+      S.sekolah = semak(await sb.from("sekolah").update({ logo_url: url }).eq("id", sek.id).select().single());
+      toast("Logo dikemas kini"); LALUAN.sekolah();
+    }, $("#bLogoMuat")));
+    on("#bLogoBuang", "onclick", (e) => cuba(async () => {
+      if (!confirm("Buang logo sekolah?")) return;
+      await sb.storage.from("logo").remove([`${sek.id}/logo.png`]);
+      S.sekolah = semak(await sb.from("sekolah").update({ logo_url: null }).eq("id", sek.id).select().single());
+      toast("Logo dibuang"); LALUAN.sekolah();
     }, e.target));
     on("#bCuti", "onclick", (e) => cuba(async () => {
       if (!$("#cNama").value || !$("#cDari").value) throw new Error("Isi nama & tarikh");
