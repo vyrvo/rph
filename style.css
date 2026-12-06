@@ -174,7 +174,7 @@ body.mod-masuk main{max-width:none;padding:0}
 .titik.merah{background:var(--merah);box-shadow:0 0 0 3px rgba(229,72,77,.2)}
 .sisi-item.keluar:hover{color:#ff9a9d;background:rgba(229,72,77,.1)}
 body.ada-sisi main{margin-left:var(--lebar-sisi);max-width:none;padding:24px clamp(16px,3vw,40px) 80px;transition:margin-left .2s ease}
-body.ada-sisi main>*{max-width:1160px}
+body.ada-sisi main>*{max-width:none}
 .melekat{z-index:5}
 
 /* mod kecil (ikon sahaja) */
