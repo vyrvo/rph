@@ -53,9 +53,31 @@
 .ut-sejarah .ulasan{font-size:.8rem;color:var(--kelabu);margin-top:3px;font-style:italic;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ut-masa{flex:none;font-size:.75rem;color:var(--kelabu);text-align:right}
 .ut-kosong{padding:18px;text-align:center;color:var(--kelabu);background:#F5F6FA;border-radius:12px;font-size:.88rem}
+.sisi-sekolah>span.ada-logo{background:#fff;padding:3px}
+.sisi-sekolah>span.ada-logo img{width:100%;height:100%;object-fit:contain;border-radius:6px}
 .ut-semak{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff3d1;border:1px solid #ffe29a;border-radius:16px;padding:12px 16px;margin-bottom:14px}
 @media (max-width:900px){.ut-hero-isi,.ut-grid{grid-template-columns:minmax(0,1fr)}.ut-hero{padding:22px 18px}.ut-hero h1{font-size:1.4rem}}`;
   document.head.append(gaya);
+
+  // Logo sekolah pada kad sekolah di menu sisi (ganti huruf ringkas)
+  const asalNav = binaNav;
+  binaNav = function (...a) {
+    const r = asalNav.apply(this, a);
+    const k = document.querySelector(".sisi-sekolah>span"), url = S.sekolah?.logo_url;
+    if (k && url) {
+      const img = new Image(); img.alt = ""; img.src = url;
+      img.onload = () => { k.textContent = ""; k.classList.add("ada-logo"); k.append(img); };
+    }
+    return r;
+  };
+  // Selepas logo ditukar di halaman Sekolah, kemas kini menu sisi juga
+  const asalSekolah = LALUAN.sekolah;
+  if (asalSekolah) LALUAN.sekolah = async (...a) => {
+    const r = await asalSekolah(...a);
+    const k = document.querySelector(".sisi-sekolah>span");
+    if (k && (S.sekolah?.logo_url || "") !== (k.querySelector("img")?.getAttribute("src") || "")) binaNav();
+    return r;
+  };
 
   const IKON = { dihantar: "📤", disahkan: "✅", pindaan: "✏️", draf: "📝" };
   function lalu(t) {
