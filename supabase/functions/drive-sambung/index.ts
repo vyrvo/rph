@@ -1,0 +1,63 @@
+// Vyrvo RPH — callback OAuth Google Drive: tukar kod -> token, simpan, cipta folder
+import { createClient } from "npm:@supabase/supabase-js@2.49.4";
+
+Deno.serve(async (req) => {
+  const u = new URL(req.url);
+  const code = u.searchParams.get("code");
+  const state = u.searchParams.get("state");
+  const ralat = u.searchParams.get("error");
+  const url = Deno.env.get("SUPABASE_URL")!;
+  const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+
+  let balik = "https://vyrvorph.pages.dev/";
+  let n: { sekolah_id: string; user_id: string; balik: string; dicipta: string } | null = null;
+  if (state) {
+    const { data } = await admin.from("drive_nonce").select("*").eq("nonce", state).maybeSingle();
+    n = data;
+    if (n?.balik) balik = n.balik;
+  }
+  const redir = (q: string) =>
+    new Response(null, { status: 302, headers: { Location: `${balik}#sekolah?t=maklumat&drive=${q}` } });
+
+  if (ralat || !code || !n) return redir("ralat");
+  if (Date.now() - new Date(n.dicipta).getTime() > 15 * 60 * 1000) {
+    await admin.from("drive_nonce").delete().eq("nonce", state);
+    return redir("tamat");
+  }
+  try {
+    const CID = Deno.env.get("GOOGLE_CLIENT_ID")!, CS = Deno.env.get("GOOGLE_CLIENT_SECRET")!;
+    const tok = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        code, client_id: CID, client_secret: CS,
+        redirect_uri: `${url}/functions/v1/drive-sambung`, grant_type: "authorization_code",
+      }),
+    }).then((r) => r.json());
+    if (!tok.access_token) throw new Error(tok.error_description || "Token gagal");
+    if (!tok.refresh_token) throw new Error("Tiada refresh token — cuba sambung semula (prompt consent).");
+
+    const info = await fetch("https://www.googleapis.com/oauth2/v2/userinfo", {
+      headers: { Authorization: `Bearer ${tok.access_token}` },
+    }).then((r) => r.json());
+
+    const { data: sek } = await admin.from("sekolah").select("nama").eq("id", n.sekolah_id).single();
+    const folder = await fetch("https://www.googleapis.com/drive/v3/files", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${tok.access_token}`, "content-type": "application/json" },
+      body: JSON.stringify({ name: `Vyrvo RPH — ${sek?.nama || "Sekolah"}`, mimeType: "application/vnd.google-apps.folder" }),
+    }).then((r) => r.json());
+    if (!folder.id) throw new Error("Gagal cipta folder di Drive");
+
+    const { error: e3 } = await admin.from("drive_sekolah").upsert({
+      sekolah_id: n.sekolah_id, email: info.email || null, folder_id: folder.id,
+      refresh_token: tok.refresh_token, disambung_oleh: n.user_id, dicipta: new Date().toISOString(),
+    });
+    if (e3) throw e3;
+    await admin.from("drive_nonce").delete().eq("nonce", state);
+    return redir("ok");
+  } catch (_e) {
+    await admin.from("drive_nonce").delete().eq("nonce", state);
+    return redir("ralat");
+  }
+});
