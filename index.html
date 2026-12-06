@@ -6,6 +6,7 @@
 <title>Vyrvo RPH — eRPH guru sesi 2027</title>
 <meta name="description" content="Vyrvo RPH: jana RPH harian ikut DSKP, RPT tahunan, semakan GB/PK dan cetak PDF. RM25 setahun.">
 <meta name="theme-color" content="#111633">
+<meta name="google-site-verification" content="V3yb1BfkAv2pkLZbTiERdmv1TzGpDenBIxAic2AHOwI" />
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
@@ -13,6 +14,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<style>.kaki-dok{text-align:center;font-size:.8rem;padding:14px;color:#6b7090}.kaki-dok a{color:#6b7090;margin:0 6px}body.ada-sisi .kaki-dok{display:none}</style>
 </head>
 <body>
 <aside class="sisi no-print" id="sisi" hidden></aside>
@@ -24,9 +26,14 @@
 <main id="app"><div class="muat">Memuatkan…</div></main>
 <div id="toast" class="toast no-print" role="status"></div>
 <div id="cetak" class="cetak-sahaja"></div>
+<footer class="kaki-dok no-print">Vyrvo RPH — eRPH untuk guru Malaysia · <a href="privasi.html">Dasar Privasi</a> · <a href="terma.html">Terma Perkhidmatan</a></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <script src="app.js"></script>
 <script src="jadual-ai.js"></script>
 <script src="sekolah.js"></script>
+<script>
+(() => { const asal = halamanMasuk; halamanMasuk = function () { asal(); const p = document.querySelector(".masuk-terma");
+  if (p) p.innerHTML = 'Dengan meneruskan, anda bersetuju dengan <a href="terma.html">Terma Perkhidmatan</a> dan <a href="privasi.html">Dasar Privasi</a> Vyrvo.'; }; })();
+</script>
 </body>
 </html>
