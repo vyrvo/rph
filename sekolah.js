@@ -223,12 +223,13 @@
 
   LALUAN.sekolah = async () => {
     const sek = S.sekolah;
-    const [guru, lesen, cuti, peta, menunggu] = await Promise.all([
+    const [guru, lesen, cuti, peta, menunggu, drive] = await Promise.all([
       sb.from("profil").select("id,nama,email,peranan,jawatan").eq("sekolah_id", sek.id).order("nama"),
       sb.from("langganan").select("*").eq("sekolah_id", sek.id).order("tamat", { ascending: false }).limit(1),
       sb.from("cuti").select("*").eq("sekolah_id", sek.id).order("dari"),
       sb.from("penyemak_guru").select("penyemak_id,guru_id").eq("sekolah_id", sek.id),
       sb.rpc("sekolah_menunggu"),
+      sb.rpc("drive_status"),
     ]).then((x) => x.map(semak));
     const l = lesen[0], lesenAktif = l && l.tamat >= iso(new Date());
     const kuota = lesenAktif ? l.kuota_guru : 0, bilAhli = guru.length + menunggu.length;
@@ -298,6 +299,11 @@
         <label>URL logo sekolah (PNG)</label><input id="sLogo" value="${esc(sek.logo_url)}" placeholder="https://…">
         ${sek.logo_url ? `<p><img src="${esc(sek.logo_url)}" alt="Logo" style="max-height:64px"></p>` : ""}
         <p><button class="btn" id="bSimpanSek">Simpan</button></p></div>
+        <div class="kad"><h2>Google Drive sekolah</h2>
+          <p class="kecil">Sambungkan Google Drive sekolah (akaun DELIMa) untuk simpan PDF RPH & eksport data dalam Drive milik sekolah sendiri. Hanya admin sistem perlu sambung sekali.</p>
+          ${drive && drive.connected
+            ? `<p class="berjaya">✅ Tersambung: <b>${esc(drive.email || "")}</b></p><p class="kecil">Fail disimpan dalam folder <b>Vyrvo RPH</b> di Drive ini.</p><p><button class="btn merah" id="bDrivePutus">Putuskan sambungan</button></p>`
+            : `<p><button class="btn" id="bDriveSambung">Sambung Google Drive</button></p>`}</div>
         <div class="kad"><h2>Kod jemputan (pilihan)</h2>
         <p class="kecil">Guru yang belum didaftarkan boleh sertai sendiri dengan kod ini. Guru yang didaftarkan oleh admin tidak perlu kod.</p>
         <p><code style="font-size:1.3rem;letter-spacing:.12em">${esc(sek.kod_jemputan)}</code></p></div>`,
@@ -354,6 +360,18 @@
       if (!confirm("Padam cuti ini?")) return;
       semak(await sb.from("cuti").delete().eq("id", b.dataset.cuti)); S.cuti = S.cuti.filter((c) => c.id !== b.dataset.cuti); LALUAN.sekolah();
     }, b)));
+    on("#bDriveSambung", "onclick", (e) => cuba(async () => {
+      const { data, error } = await sb.functions.invoke("drive-mula", { body: { balik: location.origin + location.pathname } });
+      if (error) { let m = error.message; try { m = (await error.context.json()).ralat || m; } catch { /* */ } throw new Error(m); }
+      if (data?.ralat) throw new Error(data.ralat);
+      location.href = data.url;
+    }, e.target));
+    on("#bDrivePutus", "onclick", (e) => cuba(async () => {
+      if (!confirm("Putuskan sambungan Google Drive? Fail sedia ada kekal di Drive sekolah.")) return;
+      semak(await sb.rpc("drive_putus")); toast("Sambungan Drive diputuskan"); LALUAN.sekolah();
+    }, e.target));
+    const dp = param().drive;
+    if (dp) { toast(dp === "ok" ? "Google Drive berjaya disambung" : dp === "tamat" ? "Sesi tamat — cuba sambung semula" : "Gagal menyambung Google Drive", dp !== "ok"); history.replaceState(null, "", "#sekolah?t=maklumat"); }
   };
 
   /* ---------- Semakan: makluman untuk pentadbir tanpa guru ---------- */
