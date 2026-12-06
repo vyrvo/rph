@@ -11,7 +11,13 @@ h1{font-size:1.5rem;font-weight:800;letter-spacing:-.02em}
 h2{font-size:1.15rem;font-weight:700}
 h3{font-size:1rem;font-weight:700}
 main{max-width:1100px;margin:0 auto;padding:18px 14px 80px}
-.muat{padding:40px;text-align:center;color:var(--kelabu)}
+.muat{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;min-height:240px;padding:56px 20px;text-align:center;color:var(--kelabu);font-size:.9rem;font-weight:600;letter-spacing:.04em;animation:muat-masuk .35s ease both}
+.muat::before{content:"";width:52px;height:52px;border-radius:50%;background:conic-gradient(from 90deg,rgba(109,74,255,0) 0deg,rgba(109,74,255,.22) 90deg,var(--ungu) 220deg,var(--hijau) 340deg,rgba(46,211,162,0) 360deg);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));mask:radial-gradient(farthest-side,transparent calc(100% - 5px),#000 calc(100% - 4px));animation:muat-pusing .95s linear infinite}
+.muat::after{content:"";width:140px;height:3px;border-radius:999px;background:linear-gradient(90deg,rgba(109,74,255,0),var(--ungu) 32%,var(--hijau) 68%,rgba(46,211,162,0));background-size:220% 100%;background-repeat:no-repeat;animation:muat-jalur 1.5s ease-in-out infinite}
+@keyframes muat-pusing{to{transform:rotate(360deg)}}
+@keyframes muat-jalur{0%{background-position:150% 0}100%{background-position:-50% 0}}
+@keyframes muat-masuk{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.muat,.muat::before,.muat::after{animation:none!important}}
 .kad{background:var(--kad);border:1px solid var(--garis);border-radius:var(--r);padding:16px;box-shadow:var(--bayang);margin-bottom:14px}
 .grid{display:grid;gap:12px}
 .g2{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
