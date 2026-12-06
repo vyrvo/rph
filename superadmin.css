@@ -1,0 +1,5 @@
+/* ---------- PANEL SUPERADMIN ---------- */
+.em-sa{background:linear-gradient(135deg,var(--ungu2),var(--hijau))!important;color:var(--malam)!important}
+.sa-masuk{min-height:100vh;display:grid;place-items:center;padding:24px;
+  background:radial-gradient(800px 500px at 10% 0%,rgba(109,74,255,.45),transparent 60%),radial-gradient(700px 500px at 100% 100%,rgba(46,211,162,.3),transparent 60%),var(--malam)}
+body:not(.ada-sisi) main:has(.sa-masuk){max-width:none;padding:0}
