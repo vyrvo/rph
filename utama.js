@@ -9,7 +9,7 @@
 .ut-hero{position:relative;overflow:hidden;border-radius:22px;padding:26px 28px;margin-bottom:16px;color:#fff;
   background:radial-gradient(600px 300px at 0% 0%,rgba(109,74,255,.55),transparent 60%),radial-gradient(500px 300px at 100% 100%,rgba(46,211,162,.28),transparent 60%),var(--malam,#111633)}
 .ut-hero-isi{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px;align-items:center}
-.ut-hero h1{margin:0 0 4px;font-size:1.75rem;color:#fff}
+.ut-hero h1{margin:0 0 4px;font-size:1.55rem;line-height:1.25;color:#fff}
 .ut-hero .ut-sub{color:#cfd3ef;font-size:.9rem;margin:0}
 .ut-pesan{display:inline-flex;align-items:center;gap:8px;margin:14px 0 0;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.08);font-size:.88rem;color:#e7e9fb}
 .ut-pesan b{color:#FFD166}
@@ -55,14 +55,30 @@
 .ut-kosong{padding:18px;text-align:center;color:var(--kelabu);background:#F5F6FA;border-radius:12px;font-size:.88rem}
 .sisi-sekolah>span.ada-logo{background:#fff;padding:3px}
 .sisi-sekolah>span.ada-logo img{width:100%;height:100%;object-fit:contain;border-radius:6px}
+.ut-salam{display:flex;align-items:center;gap:16px}
+.ut-foto{flex:none;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;overflow:hidden;font-weight:800;font-size:1.3rem;color:var(--malam);background:linear-gradient(135deg,#9F8CFF,#2ED3A2);border:3px solid rgba(255,255,255,.85);box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.ut-foto img{width:100%;height:100%;object-fit:cover}
+.ut-salam>div{min-width:0}
+.sisi-pengguna .avatar.ada-foto{padding:0;overflow:hidden}
+.sisi-pengguna .avatar.ada-foto img{width:100%;height:100%;object-fit:cover;border-radius:50%}
 .ut-semak{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff3d1;border:1px solid #ffe29a;border-radius:16px;padding:12px 16px;margin-bottom:14px}
-@media (max-width:900px){.ut-hero-isi,.ut-grid{grid-template-columns:minmax(0,1fr)}.ut-hero{padding:22px 18px}.ut-hero h1{font-size:1.4rem}}`;
+@media (max-width:900px){.ut-hero-isi,.ut-grid{grid-template-columns:minmax(0,1fr)}.ut-hero{padding:22px 18px}.ut-hero h1{font-size:1.25rem}.ut-foto{width:52px;height:52px;font-size:1.05rem}}`;
   document.head.append(gaya);
+
+  // Gambar profil daripada akaun Google
+  const fotoProfil = () => { const m = S.user?.user_metadata || {}; return m.avatar_url || m.picture || ""; };
+  const awalanNama = (n) => String(n || "").trim().split(/\s+/).filter((x) => /^[\p{L}]/u.test(x)).slice(0, 2).map((x) => x[0]).join("").toUpperCase() || "?";
+  const pasangFoto = (el, url, kelas) => {
+    if (!el || !url) return;
+    const img = new Image(); img.alt = ""; img.referrerPolicy = "no-referrer"; img.src = url;
+    img.onload = () => { el.textContent = ""; if (kelas) el.classList.add(kelas); el.append(img); };
+  };
 
   // Logo sekolah pada kad sekolah di menu sisi (ganti huruf ringkas)
   const asalNav = binaNav;
   binaNav = function (...a) {
     const r = asalNav.apply(this, a);
+    pasangFoto(document.querySelector(".sisi-pengguna .avatar"), fotoProfil(), "ada-foto");
     const k = document.querySelector(".sisi-sekolah>span"), url = S.sekolah?.logo_url;
     if (k && url) {
       const img = new Image(); img.alt = ""; img.src = url;
@@ -129,12 +145,14 @@
       const kelasKini = S.jadual.filter((j) => j.hari === new Date(hariIni + "T00:00:00").getDay());
       pesan = kelasKini.length ? `📚 <b>${kelasKini.length} kelas</b> hari ini` : "☕ Tiada kelas dalam jadual hari ini";
     }
-    const nama = (S.profil.nama || "").trim().split(/\s+/)[0] || "Cikgu";
+    const nama = (S.profil.nama || "").trim() || "Cikgu";
 
     const hero = `<section class="ut-hero"><div class="ut-hero-isi">
       <div>
-        <h1>Assalamualaikum, ${esc(nama)} 👋</h1>
-        <p class="ut-sub">${tarikhBM(hariIni)}${sebelumSesi ? "" : ` · Minggu ${m}`}${S.sekolah ? " · " + esc(S.sekolah.nama) : ""}</p>
+        <div class="ut-salam"><div class="ut-foto" id="utFoto">${esc(awalanNama(nama))}</div><div>
+          <h1>Selamat datang, ${esc(nama)} 👋</h1>
+          <p class="ut-sub">${tarikhBM(hariIni)}${sebelumSesi ? "" : ` · Minggu ${m}`}${S.sekolah ? " · " + esc(S.sekolah.nama) : ""}</p>
+        </div></div>
         <div class="ut-pesan">${pesan}</div>
         <div class="ut-cta">
           <a class="btn" href="#minggu?m=${m}">Buka RPH ${sebelumSesi ? "minggu 1" : "minggu ini"}</a>
@@ -190,5 +208,6 @@
         <div class="kad"><div class="ut-kepala"><h2>Sejarah penghantaran</h2><a href="#minggu?m=${m}">RPH mingguan →</a></div>${sejarahHantar}</div>
         <div class="kad"><div class="ut-kepala"><h2>Sejarah semakan</h2>${kira("pindaan") ? `<span class="lencana pindaan">${kira("pindaan")} perlu pindaan</span>` : ""}</div>${sejarahSemak}</div>
       </div>`;
+    pasangFoto($("#utFoto"), fotoProfil());
   };
 })();
