@@ -98,29 +98,88 @@ async function muatAsas() {
 }
 const subjekNama = (id) => { const s = S.subjek.find((x) => x.id === id); return s ? `${s.nama} (${s.tahap})` : ""; };
 
-/* ---------- Navigasi ---------- */
-function binaNav() {
-  const p = S.profil; const pautan = [["utama", "Utama"], ["minggu", "RPH Mingguan"], ["jadual", "Jadual"], ["rpt", "RPT"]];
-  if (["penyemak", "admin_sekolah"].includes(p.peranan)) pautan.push(["semakan", "Semakan"]);
-  if (p.peranan === "admin_sekolah") pautan.push(["sekolah", "Sekolah"]);
-  if (p.is_superadmin) pautan.push(["admin", "Admin"]);
-  pautan.push(["akaun", "Akaun"]);
-  const h = location.hash.slice(1).split("?")[0] || "utama";
-  $("#nav").innerHTML = pautan.map(([k, l]) => `<a href="#${k}" class="${h === k ? "aktif" : ""}">${l}</a>`).join("");
-  $("#bar").hidden = false;
+/* ---------- Navigasi (sidebar) ---------- */
+const IKON = {
+  utama: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/>',
+  minggu: '<rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 3v3M16 3v3"/><path d="m8.5 14.5 2.2 2.2 4.8-4.7"/>',
+  jadual: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+  rpt: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M8 8h8M8 12h5"/>',
+  semakan: '<path d="M9 11.5 11 13.5l4-4"/><path d="M12 3 4 6v6c0 5 3.4 8.3 8 9 4.6-.7 8-4 8-9V6z"/>',
+  sekolah: '<path d="M3 21h18"/><path d="M5 21V10l7-5 7 5v11"/><path d="M10 21v-5h4v5"/><path d="M12 10v.01"/>',
+  admin: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  akaun: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  keluar: '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/>',
+  lipat: '<path d="M15 6l-6 6 6 6"/>',
+  tutup: '<path d="M6 6l12 12M18 6 6 18"/>',
+};
+const ikon = (k, sz = 20) => `<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IKON[k]}</svg>`;
+const PERANAN_LABEL = { guru: "Guru", penyemak: "Penyemak (GB/PK)", admin_sekolah: "Admin sekolah" };
+function simpanTetapan(k, v) { try { localStorage.setItem(k, v); } catch { /* storan tiada */ } }
+function bacaTetapan(k) { try { return localStorage.getItem(k); } catch { return null; } }
+if (bacaTetapan("vyrvo-sisi-kecil") === "1") document.body.classList.add("sisi-kecil");
+
+function sembunyiSisi() {
+  document.body.classList.remove("ada-sisi", "sisi-buka");
+  $("#sisi").hidden = true; $("#bar").hidden = true;
 }
-$("#btnMenu").onclick = () => $("#nav").classList.toggle("buka");
+function binaNav() {
+  const p = S.profil, st = S.status || {};
+  const h = location.hash.slice(1).split("?")[0] || "utama";
+  const utama = [["utama", "Utama"], ["minggu", "RPH Mingguan"], ["jadual", "Jadual Waktu"], ["rpt", "RPT Tahunan"]];
+  const urus = [];
+  if (["penyemak", "admin_sekolah"].includes(p.peranan)) urus.push(["semakan", "Semakan RPH"]);
+  if (p.peranan === "admin_sekolah") urus.push(["sekolah", "Sekolah"]);
+  if (p.is_superadmin) urus.push(["admin", "Admin Vyrvo"]);
+  const pautan = (senarai) => senarai.map(([k, l]) =>
+    `<a href="#${k}" class="sisi-item ${h === k || (k === "minggu" && h === "rph") || (k === "semakan" && h === "semak") ? "aktif" : ""}" title="${l}">${ikon(k)}<span>${l}</span>${k === "semakan" && S.bilSemakan ? `<b class="sisi-bil">${S.bilSemakan}</b>` : ""}</a>`).join("");
+  let langgan;
+  if (st.langganan_tamat) langgan = `<span class="titik hijau"></span>Aktif hingga ${new Date(st.langganan_tamat).toLocaleDateString("ms-MY", { day: "numeric", month: "short", year: "numeric" })}`;
+  else if (st.aktif) { const hari = Math.max(0, Math.ceil((new Date(st.percubaan_tamat) - new Date()) / 864e5)); langgan = `<span class="titik kuning"></span>Percubaan · ${hari} hari lagi`; }
+  else langgan = `<span class="titik merah"></span>Tidak aktif`;
+  const awalan = (p.nama || "?").trim().split(/\s+/).slice(0, 2).map((x) => x[0]).join("").toUpperCase();
+  $("#sisi").innerHTML = `
+    <div class="sisi-kepala">
+      <a href="#utama" class="sisi-logo"><img src="icon.svg" alt=""><span>vyrvo</span><em>RPH</em></a>
+      <button class="sisi-lipat" id="bLipat" title="Kecilkan / besarkan menu">${ikon("lipat", 18)}</button>
+      <button class="sisi-tutup" id="bTutup" aria-label="Tutup menu">${ikon("tutup", 20)}</button>
+    </div>
+    ${S.sekolah ? `<div class="sisi-sekolah" title="${esc(S.sekolah.nama)}"><span>${esc(S.sekolah.nama.split(/\s+/).filter((x) => /^[\p{L}\d]/u.test(x)).map((x) => x[0]).join("").slice(0, 3).toUpperCase())}</span><div><b>${esc(S.sekolah.nama)}</b><small>Sesi ${TAHUN} · Kumpulan ${kumpulan()}</small></div></div>` : ""}
+    <nav class="sisi-nav">
+      <div class="sisi-label">Menu</div>${pautan(utama)}
+      ${urus.length ? `<div class="sisi-label">Pengurusan</div>${pautan(urus)}` : ""}
+    </nav>
+    ${!st.langganan_tamat ? `<a href="#akaun" class="sisi-promo"><b>Langgan RM25/tahun</b><small>RPH tanpa had, AI & cetak PDF</small></a>` : ""}
+    <div class="sisi-kaki">
+      <a href="#akaun" class="sisi-pengguna ${h === "akaun" ? "aktif" : ""}" title="Akaun saya">
+        <span class="avatar">${esc(awalan)}</span>
+        <div><b>${esc(p.nama)}</b><small>${esc(PERANAN_LABEL[p.peranan] || "Guru")}</small><small class="sisi-status">${langgan}</small></div>
+      </a>
+      <button class="sisi-item keluar" id="bKeluarSisi" title="Log keluar">${ikon("keluar")}<span>Log keluar</span></button>
+    </div>`;
+  $("#sisi").hidden = false; $("#bar").hidden = false;
+  document.body.classList.add("ada-sisi");
+  $("#bLipat").onclick = () => { const k = document.body.classList.toggle("sisi-kecil"); simpanTetapan("vyrvo-sisi-kecil", k ? "1" : "0"); };
+  $("#bTutup").onclick = () => document.body.classList.remove("sisi-buka");
+  $("#bKeluarSisi").onclick = async () => { if (confirm("Log keluar daripada Vyrvo RPH?")) await sb.auth.signOut(); };
+}
+$("#btnMenu").onclick = () => document.body.classList.add("sisi-buka");
+$("#lapik").onclick = () => document.body.classList.remove("sisi-buka");
+async function kiraSemakan() {
+  if (!["penyemak", "admin_sekolah"].includes(S.profil?.peranan)) return;
+  const { count } = await sb.from("rph").select("id", { count: "exact", head: true }).eq("status", "dihantar").neq("user_id", S.user.id);
+  if (count !== S.bilSemakan) { S.bilSemakan = count || 0; binaNav(); }
+}
 const param = () => Object.fromEntries(new URLSearchParams(location.hash.split("?")[1] || ""));
 
 const LALUAN = {};
 async function laluan() {
-  $("#nav").classList.remove("buka");
+  document.body.classList.remove("sisi-buka");
   if (!S.user) return halamanMasuk();
   document.body.classList.remove("mod-masuk");
   if (!S.profil) await cuba(muatAsas);
   if (!S.profil) return;
   if (!S.profil.nama || (!S.profil.sekolah_id && !S.profil.tetapan?.individu)) return halamanMula();
-  binaNav();
+  binaNav(); kiraSemakan().catch(() => {});
   const h = location.hash.slice(1).split("?")[0] || "utama";
   const fn = LALUAN[h] || LALUAN.utama;
   app().innerHTML = `<div class="muat">Memuatkan…</div>`;
@@ -132,7 +191,7 @@ window.addEventListener("hashchange", laluan);
 /* ---------- Masuk / daftar ---------- */
 const LOGO_G = `<svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>`;
 function halamanMasuk() {
-  $("#bar").hidden = true;
+  sembunyiSisi();
   document.body.classList.add("mod-masuk");
   const balik = location.origin + location.pathname;
   app().innerHTML = `
@@ -198,7 +257,7 @@ function halamanMasuk() {
 
 /* ---------- Mula (onboarding) ---------- */
 function halamanMula() {
-  $("#bar").hidden = true;
+  sembunyiSisi();
   const p = S.profil;
   app().innerHTML = `
   <div class="kad"><h1>Selamat datang 👋</h1><p class="kecil">Lengkapkan profil untuk mula. Percubaan percuma anda tamat pada <b>${new Date(p.percubaan_tamat).toLocaleDateString("ms-MY")}</b>.</p>
