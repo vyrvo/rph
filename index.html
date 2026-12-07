@@ -15,6 +15,16 @@
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <style>.kaki-dok{text-align:center;font-size:.8rem;padding:14px;color:#6b7090}.kaki-dok a{color:#6b7090;margin:0 6px}body.ada-sisi .kaki-dok{display:none}</style>
+<style>
+.tentang{max-width:1100px;margin:0 auto;padding:28px 20px 10px;color:#3b3f5c;font-size:.9rem;line-height:1.6}
+.tentang h2{font-size:1.15rem;margin:0 0 6px;color:#111633}
+.tentang h3{font-size:.95rem;margin:18px 0 4px;color:#111633}
+.tentang .lajur{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+.tentang ul{margin:4px 0;padding-left:18px}
+.tentang a{color:#6D4AFF}
+body.ada-sisi .tentang{display:none}
+@media (max-width:760px){.tentang .lajur{grid-template-columns:1fr;gap:8px}}
+</style>
 </head>
 <body>
 <aside class="sisi no-print" id="sisi" hidden></aside>
@@ -26,6 +36,32 @@
 <main id="app"><div class="muat">Memuatkan…</div></main>
 <div id="toast" class="toast no-print" role="status"></div>
 <div id="cetak" class="cetak-sahaja"></div>
+<section class="tentang no-print" id="tentang" aria-labelledby="tentangTajuk">
+  <div class="lajur">
+    <div lang="ms">
+      <h2 id="tentangTajuk">Tentang Vyrvo RPH</h2>
+      <p>Vyrvo RPH ialah aplikasi web untuk guru sekolah di Malaysia menyediakan <b>Rancangan Pengajaran Harian (RPH)</b> dan Rancangan Pengajaran Tahunan (RPT) mengikut DSKP KSSR &amp; KSSM. Guru mengisi jadual waktu, menjana RPH mingguan, menghantarnya untuk disemak oleh Guru Besar / Penolong Kanan, dan mencetak atau menyimpannya sebagai PDF.</p>
+      <h3>Bagaimana kami menggunakan data Google</h3>
+      <ul>
+        <li><b>Log masuk dengan Google</b>: kami hanya menerima nama, alamat e-mel dan gambar profil anda untuk mencipta akaun.</li>
+        <li><b>Google Drive (pilihan, admin sekolah sahaja)</b>: dengan kebenaran <code>drive.file</code>, aplikasi menyimpan PDF RPH mingguan yang telah disahkan ke dalam folder Drive sekolah. Aplikasi hanya boleh mengakses fail yang ia cipta sendiri, dan tidak membaca fail lain dalam Drive anda.</li>
+        <li>Data Google tidak dijual, tidak digunakan untuk iklan, dan tidak digunakan untuk melatih model AI. Ciri AI aplikasi hanya membantu menulis teks RPH dan tidak menjana sebarang imej.</li>
+      </ul>
+      <p>Butiran penuh: <a href="privasi.html">Dasar Privasi</a> · <a href="terma.html">Terma Perkhidmatan</a> · Hubungi: <a href="mailto:szsolutionsmiri@gmail.com">szsolutionsmiri@gmail.com</a></p>
+    </div>
+    <div lang="en">
+      <h2>About Vyrvo RPH</h2>
+      <p>Vyrvo RPH is a web application that helps Malaysian school teachers prepare <b>daily lesson plans (RPH)</b> and yearly teaching plans (RPT) based on the national curriculum standards (DSKP KSSR &amp; KSSM). Teachers enter their timetable, generate weekly lesson plans, submit them to the head teacher for review and approval, and print or save them as PDF.</p>
+      <h3>How we use Google user data</h3>
+      <ul>
+        <li><b>Sign in with Google</b>: we only receive your name, email address and profile picture to create your account.</li>
+        <li><b>Google Drive (optional, school administrators only)</b>: using the <code>drive.file</code> scope, the app saves approved weekly lesson-plan PDFs into the school's own Drive folder. The app can only access files it creates and never reads any other files in your Drive.</li>
+        <li>Google user data is never sold, never used for advertising and never used to train AI models. The app's AI features only help draft lesson-plan text and do not generate images of any kind.</li>
+      </ul>
+      <p>Vyrvo RPH's use of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener">Google API Services User Data Policy</a>, including the Limited Use requirements. Details: <a href="privasi.html">Privacy Policy</a> · <a href="terma.html">Terms of Service</a>.</p>
+    </div>
+  </div>
+</section>
 <footer class="kaki-dok no-print">Vyrvo RPH — eRPH untuk guru Malaysia · <a href="privasi.html">Dasar Privasi</a> · <a href="terma.html">Terma Perkhidmatan</a></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <script>
