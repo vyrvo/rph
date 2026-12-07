@@ -1,6 +1,6 @@
 // Vyrvo RPH service worker — cache cangkerang aplikasi
-const CACHE = "vyrvo-rph-v26";
-const ASET = ["./", "index.html", "style.css", "app.js", "minggu.js", "jadual-ai.js", "sekolah.js", "utama.js", "maklumat.js", "drive.js", "kelas.js", "superadmin.html", "superadmin.js", "superadmin.css", "icon.svg", "manifest.webmanifest"];
+const CACHE = "vyrvo-rph-v27";
+const ASET = ["./", "index.html", "style.css", "app.js", "minggu.js", "jadual-ai.js", "sekolah.js", "utama.js", "maklumat.js", "drive.js", "kelas.js", "takwim.js", "dskp-lihat.js", "superadmin.html", "superadmin.js", "superadmin.css", "icon.svg", "manifest.webmanifest"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASET))); self.skipWaiting(); });
 self.addEventListener("activate", (e) => {
   e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x !== CACHE).map((x) => caches.delete(x)))));
@@ -10,6 +10,6 @@ self.addEventListener("fetch", (e) => {
   const u = new URL(e.request.url);
   if (e.request.method !== "GET" || u.origin !== location.origin) return;
   e.respondWith(fetch(e.request).then((r) => {
-    const salin = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, salin)); return r;
+    const salin = r.clone(); caches.open(CACHE).then((c) => c.putions(e.request, salin)); return r;
   }).catch(() => caches.match(e.request)));
 });
