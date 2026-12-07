@@ -10,6 +10,6 @@ self.addEventListener("fetch", (e) => {
   const u = new URL(e.request.url);
   if (e.request.method !== "GET" || u.origin !== location.origin) return;
   e.respondWith(fetch(e.request).then((r) => {
-    const salin = r.clone(); caches.open(CACHE).then((c) => c.putions(e.request, salin)); return r;
+    const salin = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, salin)); return r;
   }).catch(() => caches.match(e.request)));
 });
