@@ -19,13 +19,15 @@
     { n: 5, nama: "Legend", ikon: "🏆", warna: "#a78bfa", syarat: "Purata gred tinggi sepanjang sesi" },
   ];
   const W={1:["#8a90a8","#c9cddc"],2:["#13a57d","#7fe8c8"],3:["#2f7fd6","#9cc9ff"],4:["#d98a0b","#ffd27a"],5:["#7652e0","#cbb8ff"]};
-  function lencanaSVG(n,s=44){const[a,b]=W[n];const id="lg"+n+Math.random().toString(36).slice(2,6);
+  function lencanaLama(n,s=44){const[a,b]=W[n];const id="lg"+n+Math.random().toString(36).slice(2,6);
   const perisai="M24 3 L42 9 V22 C42 34 34 42 24 46 C14 42 6 34 6 22 V9 Z";
   const bintang=(k)=>Array.from({length:k},(_,i)=>{const x=24+(i-(k-1)/2)*5.4;return `<path transform="translate(${x} 35.5) scale(.75)" d="M0 -3.4l1.05 2.13 2.35.34-1.7 1.66.4 2.34L0 1.97l-2.1 1.1.4-2.34-1.7-1.66 2.35-.34z" fill="#fff"/>`}).join("");
   const mahkota=n===5?`<path d="M14 6l4 5 6-7 6 7 4-5v7H14z" fill="#ffd27a" stroke="#fff" stroke-width="1"/>`:"";
   const daun=(sisi)=>Array.from({length:5},(_,i)=>{const t=i/4,y=40-t*26,x=24+sisi*(22.5-t*t*3);return `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="1.6" ry="3.4" transform="rotate(${sisi*(35-t*30)} ${x.toFixed(1)} ${y.toFixed(1)})" fill="${n===5?"#ffd27a":b}"/>`}).join("");
   const sayap=n>=4?daun(-1)+daun(1):"";
   return `<svg viewBox="-3 0 54 48" width="${s}" height="${s}" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${b}"/><stop offset="1" stop-color="${a}"/></linearGradient></defs>${sayap}<path d="${perisai}" fill="url(#${id})" stroke="#fff" stroke-width="2"/><path d="M24 8 L37 12.5 V22 C37 30.5 31.5 36.5 24 40" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.5"/>${mahkota}<text x="24" y="${n>=2?28:30}" text-anchor="middle" font-family="Sora,Arial,sans-serif" font-weight="800" font-size="17" fill="#fff">${n}</text>${n>=2?bintang(n-1):""}</svg>`;}
+  const ADA={};[1,2,3,4,5].forEach((n)=>{const im=new Image();im.onload=()=>{ADA[n]=1};im.src=`lencana/level-${n}.webp`;});
+  function lencanaSVG(n,s=44){return ADA[n]?`<img class="lv-img" src="lencana/level-${n}.webp" width="${s}" height="${s}" alt="Level ${n}" draggable="false">`:lencanaLama(n,s);}
   const LALAI = { minggu_tepat: 4, rph5: 10, purata: 4.5 };
   const tetapan = () => ({ ...LALAI, ...(S.sekolah?.tetapan_level || {}) });
 
@@ -52,7 +54,13 @@
 .lv-papan th{font-size:.75rem;color:var(--kelabu)}
 .lv-ringkas{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}
 .lv-tahniah{position:fixed;left:50%;top:22%;transform:translate(-50%,0) scale(.8);z-index:99;background:#111633;color:#fff;border-radius:20px;padding:22px 28px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.35);opacity:0;transition:.35s}
-.lv-tahniah.tunjuk{opacity:1;transform:translate(-50%,0) scale(1)}.lv-tahniah div{font-size:2.6rem}`;
+.lv-tahniah.tunjuk{opacity:1;transform:translate(-50%,0) scale(1)}.lv-tahniah div{font-size:2.6rem}
+.lv-img{display:block;object-fit:contain}
+#lvLencana .lv-ikon{animation:lvNafas 3s ease-in-out infinite}
+@keyframes lvNafas{0%,100%{filter:drop-shadow(0 0 4px var(--lv,#F5A524))}50%{filter:drop-shadow(0 0 12px var(--lv,#F5A524))}}
+.lv-tahniah div .lv-img{margin:0 auto;animation:lvMuncul .9s cubic-bezier(.2,1.6,.4,1) both,lvCahaya 1.6s ease-in-out .9s infinite}
+@keyframes lvMuncul{0%{transform:scale(.2) rotate(-20deg);opacity:0}100%{transform:scale(1) rotate(0);opacity:1}}
+@keyframes lvCahaya{0%,100%{filter:drop-shadow(0 0 8px #F5A524)}50%{filter:drop-shadow(0 0 26px #6D4AFF)}}`;
   document.head.append(gaya);
 
   /* ---------- Kiraan ---------- */
@@ -125,7 +133,7 @@
   }
   function tahniah(lv) {
     const L = LEVEL[lv], el = document.createElement("div");
-    el.className = "lv-tahniah"; el.innerHTML = `<div>${lencanaSVG(lv, 90)}</div><b>Tahniah!</b><br>Anda kini Level ${lv} · ${L.nama}`;
+    el.className = "lv-tahniah"; el.innerHTML = `<div>${lencanaSVG(lv, 140)}</div><b>Tahniah!</b><br>Anda kini Level ${lv} · ${L.nama}`;
     document.body.append(el); requestAnimationFrame(() => el.classList.add("tunjuk"));
     setTimeout(() => { el.classList.remove("tunjuk"); setTimeout(() => el.remove(), 400); }, 3200);
   }
