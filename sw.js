@@ -1,5 +1,5 @@
 // Vyrvo RPH service worker — cache cangkerang aplikasi
-const CACHE = "vyrvo-rph-v25";
+const CACHE = "vyrvo-rph-v26";
 const ASET = ["./", "index.html", "style.css", "app.js", "minggu.js", "jadual-ai.js", "sekolah.js", "utama.js", "maklumat.js", "drive.js", "kelas.js", "superadmin.html", "superadmin.js", "superadmin.css", "icon.svg", "manifest.webmanifest"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASET))); self.skipWaiting(); });
 self.addEventListener("activate", (e) => {
