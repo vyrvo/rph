@@ -1,0 +1,143 @@
+/* Vyrvo RPH — Penambahbaikan RPH
+ * 1. RPH Mingguan: senarai "Belum dijana / Sudah dijana" bagi minggu dipilih + kemajuan.
+ * 2. Menu "Arkib RPH": semua RPH sesi ini dikumpul ikut minggu, dengan carian & tapisan.
+ * 3. Label "Minggu N" pada menu sisi (desktop) dan bar atas (telefon).
+ * Dimuatkan selepas app.js, minggu.js & takwim-papar.js.
+ */
+"use strict";
+(() => {
+  const gaya = document.createElement("style");
+  gaya.textContent = `
+.rp-kemajuan{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.rp-bar{flex:1;min-width:160px;height:8px;border-radius:99px;background:var(--garis,#E3E5EF);overflow:hidden}
+.rp-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--ungu,#6d4aff),var(--hijau,#2ed3a2));border-radius:99px}
+.rp-kepala{display:flex;align-items:center;gap:8px;margin:16px 0 6px;font-size:.78rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--kelabu)}
+.rp-kepala i{width:8px;height:8px;border-radius:50%;background:#f5a524}.rp-kepala i.ok{background:var(--hijau,#2ed3a2)}
+.rp-kepala em{font-style:normal;background:var(--garis,#E3E5EF);color:var(--malam,#111633);border-radius:99px;padding:1px 8px;font-size:.72rem}
+.rp-senarai{list-style:none;margin:0;padding:0}
+.rp-baris{display:grid;grid-template-columns:86px minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:10px 10px;border:1px solid var(--garis,#E3E5EF);border-left:3px solid var(--ungu,#6d4aff);border-radius:10px;margin:6px 0;background:#fff;cursor:pointer}
+.rp-baris:hover{box-shadow:0 2px 10px rgba(17,22,51,.08)}
+.rp-baris.belum{border-left-color:#f5a524;background:#fffdf7}
+.rp-baris b{display:block;font-variant-numeric:tabular-nums}
+.rp-baris .rp-tajuk{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rp-kosong{padding:14px;text-align:center;color:var(--kelabu);font-size:.88rem;border:1px dashed var(--garis,#E3E5EF);border-radius:10px}
+.rp-alat{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.rp-alat input{flex:1;min-width:200px;margin:0}.rp-alat select{width:auto;margin:0}
+.rp-minggu{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:18px 0 4px}
+.rp-minggu h3{margin:0;font-size:1rem}
+.sisi-minggu{display:flex;align-items:center;gap:8px;margin:6px 0 2px;padding:8px 10px;border-radius:10px;background:rgba(46,211,162,.1);color:#bdf5e3;font-size:.76rem;font-weight:600;text-decoration:none}
+.sisi-minggu svg{flex:none}
+body.sisi-kecil .sisi-minggu span{display:none}body.sisi-kecil .sisi-minggu{justify-content:center}
+.bar-minggu{margin-left:auto;font-size:.72rem;font-weight:700;padding:4px 10px;border-radius:99px;background:rgba(109,74,255,.1);color:#4a2fd1;white-space:nowrap;text-decoration:none}
+@media (max-width:640px){.rp-baris{grid-template-columns:70px minmax(0,1fr)}.rp-baris>.lencana,.rp-baris>.rp-tindak{grid-column:2;justify-self:start}}`;
+  document.head.append(gaya);
+
+  const pendekT = (t) => new Date(t + "T00:00:00").toLocaleDateString("ms-MY", { day: "numeric", month: "short" });
+  const sama = (r, j) => r.kelas === j.kelas && masa(r.masa_mula) === masa(j.masa_mula);
+
+  /* ---------- 1. RPH Mingguan: belum / sudah dijana ---------- */
+  const asalMinggu = LALUAN.minggu;
+  LALUAN.minggu = async (...a) => {
+    const r = await asalMinggu(...a);
+    const jadualKad = $("#app .jadual-minggu")?.closest(".kad"); if (!jadualKad) return r;
+    const m = +(param().m || mingguSemasa()), dari = tarikhMinggu(m), hingga = tarikhHari(m, 6);
+    const rph = semak(await sb.from("rph").select("id,tarikh,masa_mula,kelas,subjek_nama,tajuk,status").eq("user_id", S.user.id)
+      .gte("tarikh", dari).lte("tarikh", hingga).order("tarikh").order("masa_mula"));
+    const belum = [];
+    for (const h of hariSekolah()) {
+      const t = tarikhHari(m, h); if (cutiPada(t)) continue;
+      S.jadual.filter((j) => j.hari === h).sort((x, y) => masa(x.masa_mula).localeCompare(masa(y.masa_mula)))
+        .forEach((j) => { if (!rph.some((x) => x.tarikh === t && sama(x, j))) belum.push({ j, t, h }); });
+    }
+    const jumlah = belum.length + rph.length, peratus = jumlah ? Math.round((rph.length / jumlah) * 100) : 0;
+    const sah = rph.filter((x) => x.status === "disahkan").length;
+    const barisBelum = belum.map(({ j, t, h }) => `<li class="rp-baris belum" data-baru="${j.id}" data-t="${t}">
+      <div><b>${masa(j.masa_mula)}</b><span class="kecil">${HARI[h]} · ${pendekT(t)}</span></div>
+      <div class="rp-tajuk"><b>${esc(j.subjek_nama)}</b><span class="kecil">${esc(j.kelas)}</span></div>
+      <span class="lencana">Belum dijana</span><span class="rp-tindak kecil">Tulis →</span></li>`).join("");
+    const barisSudah = rph.map((x) => `<li class="rp-baris" data-buka="${x.id}">
+      <div><b>${masa(x.masa_mula)}</b><span class="kecil">${HARI[new Date(x.tarikh + "T00:00:00").getDay()]} · ${pendekT(x.tarikh)}</span></div>
+      <div class="rp-tajuk"><b>${esc(x.subjek_nama)} · ${esc(x.kelas)}</b><span class="kecil">${esc(x.tajuk || "Tiada tajuk")}</span></div>
+      <span class="lencana ${x.status}">${STATUS_LABEL[x.status]}</span><span class="rp-tindak kecil">Buka →</span></li>`).join("");
+    jadualKad.insertAdjacentHTML("beforebegin", `<div class="kad">
+      <div class="rp-kemajuan"><div><b>${rph.length}/${jumlah}</b> <span class="kecil">RPH dijana · ${sah} disahkan</span></div><div class="rp-bar"><i style="width:${peratus}%"></i></div><b>${peratus}%</b></div>
+      <div class="rp-kepala"><i></i>Belum dijana <em>${belum.length}</em></div>
+      ${belum.length ? `<ul class="rp-senarai">${barisBelum}</ul>` : `<div class="rp-kosong">${S.jadual.length ? `Semua RPH Minggu ${m} telah dijana. 👍` : `Belum ada jadual. <a href="#jadual">Isi jadual waktu →</a>`}</div>`}
+      <div class="rp-kepala"><i class="ok"></i>Sudah dijana <em>${rph.length}</em></div>
+      ${rph.length ? `<ul class="rp-senarai">${barisSudah}</ul>` : `<div class="rp-kosong">Belum ada RPH minggu ini. Tekan <b>⚡ Jana RPH minggu ini</b>.</div>`}</div>`);
+    $$(".rp-baris[data-buka]").forEach((d) => (d.onclick = () => (location.hash = `#rph?id=${d.dataset.buka}`)));
+    $$(".rp-baris[data-baru]").forEach((d) => (d.onclick = () => (location.hash = `#rph?jadual=${d.dataset.baru}&t=${d.dataset.t}`)));
+    return r;
+  };
+
+  /* ---------- 2. Arkib RPH ---------- */
+  async function semuaRph() {
+    const out = [], dari = S.sesi?.mula || `${TAHUN}-01-01`;
+    for (let i = 0; ; i += 1000) {
+      const d = semak(await sb.from("rph").select("id,tarikh,minggu,masa_mula,kelas,subjek_nama,tajuk,status").eq("user_id", S.user.id)
+        .gte("tarikh", dari).order("tarikh", { ascending: false }).order("masa_mula").range(i, i + 999));
+      out.push(...d); if (d.length < 1000) break;
+    }
+    return out;
+  }
+  LALUAN.arkib = async () => {
+    const p = param(), q = (p.q || "").toLowerCase(), st = p.s || "semua", sub = p.sub || "";
+    const semua = await semuaRph();
+    semua.forEach((x) => (x.mg = x.minggu || mingguKe(x.tarikh) || 0));
+    const subjek = [...new Set(semua.map((x) => x.subjek_nama).filter(Boolean))].sort();
+    const papar = semua.filter((x) => (st === "semua" || x.status === st) && (!sub || x.subjek_nama === sub) &&
+      (!q || [x.tajuk, x.kelas, x.subjek_nama].join(" ").toLowerCase().includes(q)));
+    const kump = new Map(); papar.forEach((x) => (kump.get(x.mg) || kump.set(x.mg, []).get(x.mg)).push(x));
+    const bil = (s) => semua.filter((x) => x.status === s).length;
+    const ke = (o) => { const n = { ...p, ...o }; Object.keys(n).forEach((k) => !n[k] && delete n[k]); location.hash = "#arkib" + (Object.keys(n).length ? "?" + new URLSearchParams(n) : ""); };
+    app().innerHTML = `<div class="baris ruang"><div><h1>Arkib RPH</h1><p class="kecil">${semua.length} RPH sesi ${TAHUN}, dikumpul ikut minggu.</p></div></div>
+      <div class="rp-alat"><input id="rpCari" placeholder="Cari tajuk, kelas atau subjek…" value="${esc(p.q || "")}">
+        <select id="rpSub"><option value="">Semua subjek</option>${subjek.map((s) => `<option ${s === sub ? "selected" : ""}>${esc(s)}</option>`).join("")}</select></div>
+      <div class="tab">${[["semua", `Semua (${semua.length})`], ...["draf", "dihantar", "pindaan", "disahkan"].map((s) => [s, `${STATUS_LABEL[s]} (${bil(s)})`])]
+        .map(([k, l]) => `<button class="${k === st ? "aktif" : ""}" data-s="${k}">${l}</button>`).join("")}</div>
+      ${kump.size ? [...kump].map(([mg, rs]) => `<div class="rp-minggu"><h3>Minggu ${mg || "-"} <span class="kecil">${pendekT(rs[rs.length - 1].tarikh)} – ${pendekT(rs[0].tarikh)} · ${rs.length} RPH</span></h3>
+          <div class="baris"><a class="btn kecil garis" href="#minggu?m=${mg}">Buka minggu</a><button class="btn kecil garis" data-cetak="${rs.map((x) => x.id).join(",")}">🖨️ Cetak</button></div></div>
+        <ul class="rp-senarai">${[...rs].reverse().map((x) => `<li class="rp-baris" data-buka="${x.id}">
+          <div><b>${pendekT(x.tarikh)}</b><span class="kecil">${HARI[new Date(x.tarikh + "T00:00:00").getDay()]} · ${masa(x.masa_mula)}</span></div>
+          <div class="rp-tajuk"><b>${esc(x.tajuk || "Tiada tajuk")}</b><span class="kecil">${esc(x.subjek_nama)} · ${esc(x.kelas)}</span></div>
+          <span class="lencana ${x.status}">${STATUS_LABEL[x.status]}</span><span class="rp-tindak kecil">Buka →</span></li>`).join("")}</ul>`).join("")
+        : `<div class="kad"><div class="rp-kosong">${semua.length ? "Tiada RPH sepadan dengan carian." : `Belum ada RPH. <a href="#minggu">Jana RPH minggu ini →</a>`}</div></div>`}`;
+    $("#rpCari").onchange = (e) => ke({ q: e.target.value.trim() });
+    $("#rpSub").onchange = (e) => ke({ sub: e.target.value });
+    $$(".tab button[data-s]").forEach((b) => (b.onclick = () => ke({ s: b.dataset.s === "semua" ? "" : b.dataset.s })));
+    $$(".rp-baris[data-buka]").forEach((d) => (d.onclick = () => (location.hash = `#rph?id=${d.dataset.buka}`)));
+    $$("[data-cetak]").forEach((b) => (b.onclick = () => cuba(async () => {
+      const r = semak(await sb.from("rph").select("*").in("id", b.dataset.cetak.split(",")).order("tarikh").order("masa_mula"));
+      cetak(r);
+    }, b)));
+  };
+
+  /* ---------- 3. Menu sisi: Arkib + label minggu ---------- */
+  const IKON_ARKIB = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9"/><path d="M10 13h4"/></svg>';
+  const IKON_KAL = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 3v3M16 3v3"/></svg>';
+  function labelMinggu() {
+    if (!S.sesi) return "";
+    const hariIni = iso(new Date());
+    if (hariIni < S.sesi.mula) return `Sesi ${TAHUN} · mula ${pendekT(S.sesi.mula)}`;
+    const c = cutiPada(hariIni); const m = mingguSemasa();
+    if (c && c.hingga > hariIni) return `${c.nama}`;
+    return `Minggu ${m} · ${pendekT(tarikhMinggu(m))}–${pendekT(tarikhHari(m, 6))}`;
+  }
+  const asalNav = binaNav;
+  binaNav = function (...a) {
+    const r = asalNav.apply(this, a);
+    const h = location.hash.slice(1).split("?")[0];
+    const mg = $('#sisi a.sisi-item[href="#minggu"]');
+    if (mg && !$('#sisi a[href="#arkib"]'))
+      mg.insertAdjacentHTML("afterend", `<a href="#arkib" class="sisi-item ${h === "arkib" ? "aktif" : ""}" title="Arkib RPH">${IKON_ARKIB}<span>Arkib RPH</span></a>`);
+    const label = labelMinggu();
+    if (label) {
+      $("#sisi .sisi-minggu")?.remove();
+      const selepas = $("#sisi .sisi-sekolah") || $("#sisi .sisi-kepala");
+      selepas?.insertAdjacentHTML("afterend", `<a href="#takwim" class="sisi-minggu" title="${esc(label)}">${IKON_KAL}<span>${esc(label)}</span></a>`);
+      $("#bar .bar-minggu")?.remove();
+      $("#bar")?.insertAdjacentHTML("beforeend", `<a href="#takwim" class="bar-minggu">${esc(label.replace(/ ·.*$/, ""))}</a>`);
+    }
+    return r;
+  };
+})();
