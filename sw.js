@@ -1,6 +1,6 @@
 // Vyrvo RPH service worker — cache cangkerang aplikasi
-const CACHE = "vyrvo-rph-v31";
-const ASET = ["./", "index.html", "style.css", "app.js", "minggu.js", "jadual-ai.js", "sekolah.js", "utama.js", "maklumat.js", "drive.js", "kelas.js", "takwim.js", "takwim-papar.js", "rph-plus.js", "label-subjek.js", "templat.js", "dskp-lihat.js", "superadmin.html", "superadmin.js", "superadmin.css", "icon.svg", "manifest.webmanifest"];
+const CACHE = "vyrvo-rph-v32";
+const ASET = ["./", "index.html", "style.css", "app.js", "minggu.js", "jadual-ai.js", "sekolah.js", "utama.js", "maklumat.js", "drive.js", "kelas.js", "takwim.js", "takwim-papar.js", "rph-plus.js", "pilihan.js", "label-subjek.js", "templat.js", "dskp-lihat.js", "superadmin.html", "superadmin.js", "superadmin.css", "icon.svg", "manifest.webmanifest"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASET))); self.skipWaiting(); });
 self.addEventListener("activate", (e) => {
   e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x !== CACHE).map((x) => caches.delete(x)))));
