@@ -50,13 +50,38 @@
   const labelUntuk = (nama) => PETA_L[kunciL(nama)] || null;
   const adaArab = (s) => /[؀-ۿ]/.test(s || "");
 
+  /* ---------- Label tambahan & format tarikh ikut bahasa ---------- */
+  const bahasaL = (L) => !L ? null : /CONTENT STANDARD/i.test(L.sk || "") ? "en" : /معيار/.test(L.sk || "") ? "ar" : /ستندرد/.test(L.sk || "") ? "jawi"
+    : /[一-鿿]/.test(L.sk || "") ? "zh" : /[஀-௿]/.test(L.sk || "") ? "ta" : null;
+  const EKSTRA = {
+    en: { murid: "PUPILS", induksi: "SET INDUCTION", langkah: "STEP", penutup: "CLOSURE", pak21: "21ST CENTURY LEARNING", ulasan: "REVIEWER'S COMMENTS",
+      capai: (a, b) => `${a}/${b} pupils achieved the objective. `, tidak: "Lesson not conducted:", sedia: "Prepared by:", semak: "Checked by:", sah: "VERIFIED", tajuk: "DAILY LESSON PLAN" },
+    ar: { murid: "عدد التلاميذ", induksi: "التمهيد", langkah: "الخطوة", penutup: "الخاتمة", pak21: "تعلم القرن الحادي والعشرين", ulasan: "ملاحظات المشرف",
+      capai: (a, b) => `${a}/${b} تلميذًا حققوا الهدف. `, tidak: "لم يتم تنفيذ الدرس:", sedia: "إعداد:", semak: "مراجعة:", sah: "تم الاعتماد", tajuk: "خطة التدريس اليومية" },
+    jawi: { murid: "موريد", induksi: "سيت اينداکسي", langkah: "لڠکه", penutup: "ڤنوتوڤ", pak21: "ڤق21", ulasan: "اولسن ڤڽمق",
+      capai: (a, b) => `${a}/${b} موريد منچاڤاي اوبجيکتيف. `, tidak: "ڤدڤ تيدق دلقساناکن:", sedia: "دسدياکن اوليه:", semak: "دسمق اوليه:", sah: "دصحکن", tajuk: "رنچڠن ڤڠاجرن هارين" },
+    zh: { murid: "学生人数 Murid", induksi: "引起动机 Set Induksi", langkah: "步骤", penutup: "总结 Penutup", pak21: "21世纪教学 PAK21", ulasan: "审查评语 Ulasan",
+      capai: (a, b) => `${a}/${b} 名学生达到目标。`, tidak: "教学未进行：", sedia: "编写者 Disediakan oleh:", semak: "审查者 Disemak oleh:", sah: "已确认", tajuk: "每日教学计划 RPH" },
+    ta: { murid: "மாணவர் எண்ணிக்கை", induksi: "பீடிகை", langkah: "படி", penutup: "முடிவு", pak21: "21-ஆம் நூற்றாண்டு கற்றல்", ulasan: "மதிப்பாய்வாளர் கருத்து",
+      capai: (a, b) => `${a}/${b} மாணவர்கள் நோக்கத்தை அடைந்தனர். `, tidak: "கற்றல் கற்பித்தல் நடைபெறவில்லை:", sedia: "தயாரித்தவர்:", semak: "சரிபார்த்தவர்:", sah: "உறுதிப்படுத்தப்பட்டது", tajuk: "நாள் பாடத்திட்டம்" },
+  };
+  const HARI_J = ["احد", "اثنين", "ثلاث", "رابو", "خميس", "جمعة", "سبتو"];
+  const BULAN_J = ["جانواري", "فيبرواري", "مچ", "اڤريل", "مي", "جون", "جولاي", "اوݢوس", "سيڤتيمبر", "اوکتوبر", "نوۏيمبر", "ديسيمبر"];
+  function tarikhIkut(b, t) {
+    const d = new Date(t + "T00:00:00");
+    if (b === "jawi") return `${HARI_J[d.getDay()]}، ${d.getDate()} ${BULAN_J[d.getMonth()]} ${d.getFullYear()}`;
+    const loc = { en: "en-GB", ar: "ar-u-nu-latn", zh: "zh-CN", ta: "ta-IN" }[b];
+    return loc ? d.toLocaleDateString(loc, { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : tarikhBM(t);
+  }
+  const NAMA_SUBJEK = { "Bahasa Inggeris": "English", "Bahasa Arab": "اللغة العربية", "Pendidikan Islam": "ڤنديديقن اسلام" };
+
   /* ---------- Bina satu halaman RPH ---------- */
   function binaHalaman(r, t, sek, guru) {
-    const M = t.medan, arab = subjekArab(r), rtl = arab && t.rtl_penuh, L = t.label_bahasa ? labelUntuk(r.subjek_nama) : null;
-    const lb = (k, bm) => { const x = k === "_th" ? `${L.tarikh} / ${L.hari || ""}` : L?.[k]; if (!x || x.toUpperCase() === bm.toUpperCase()) return bm; if (/[A-Za-z]/.test(x) && /[^\x00-\x7F]/.test(x)) return esc(x);
+    const M = t.medan, arab = subjekArab(r), rtl = arab && t.rtl_penuh, L = t.label_bahasa ? labelUntuk(r.subjek_nama) : null, B = bahasaL(L), X = EKSTRA[B] || null;
+    const lb = (k, bm) => { const x = k === "_th" ? `${L.tarikh} / ${L.hari || ""}` : L?.[k] || X?.[k]; if (!x || x.toUpperCase() === bm.toUpperCase()) return bm; if (/[A-Za-z]/.test(x) && /[^\x00-\x7F]/.test(x)) return esc(x);
       return `<span${adaArab(x) ? ' class="arab" dir="rtl"' : ""}>${esc(x)}</span>`; };
     const sel = (v, html) => `<td colspan="3"${arab || adaArab(v) ? ' dir="auto"' : ""}${adaArab(v) ? ' class="arab"' : ""}>${html}</td>`;
-    const baris = (k, label, v, html = nl(v || "-")) => (M[k] ? `<tr><th>${lb(k === "induksi" || k === "penutup" ? "_" : k, label)}</th>${sel(v, html)}</tr>` : "");
+    const baris = (k, label, v, html = nl(v || "-")) => (M[k] ? `<tr><th>${lb(k, label)}</th>${sel(v, html)}</tr>` : "");
     const pasang = (a, b) => {
       const s = [a, b].filter((x) => M[x[0]]);
       if (!s.length) return "";
@@ -64,15 +89,16 @@
       return `<tr><th>${s[0][1]}</th><td>${s[0][2]}</td><th style="width:14%">${s[1][1]}</th><td>${s[1][2]}</td></tr>`;
     };
     const minggu = r.minggu ?? mingguKe(r.tarikh);
-    const refleksi = r.tidak_dilaksanakan ? `<b>PdP tidak dilaksanakan:</b> ${esc(r.sebab_tidak || "")}` :
-      `${r.murid_capai != null ? `${r.murid_capai}/${r.bilangan_murid ?? (r.murid_capai + (r.murid_tidak_capai || 0))} murid mencapai objektif. ` : ""}${nl(r.refleksi || "")}`;
+    const jumMurid = r.bilangan_murid ?? ((r.murid_capai || 0) + (r.murid_tidak_capai || 0));
+    const refleksi = r.tidak_dilaksanakan ? `<b>${X?.tidak || "PdP tidak dilaksanakan:"}</b> ${esc(r.sebab_tidak || "")}` :
+      `${r.murid_capai != null ? (X ? X.capai(r.murid_capai, jumMurid) : `${r.murid_capai}/${jumMurid} murid mencapai objektif. `) : ""}${nl(r.refleksi || "")}`;
     return `<div class="halaman rph-cetak${rtl ? " rtl-penuh" : ""}"${rtl ? ' dir="rtl"' : ""}>
     ${M.logo || M.nama_sekolah || t.tajuk ? `<div class="kepala">${M.logo && sek?.logo_url ? `<img src="${esc(sek.logo_url)}" alt="">` : ""}<div>
-      <h2>${esc(t.tajuk)}</h2>${M.nama_sekolah ? `<div>${esc(sek?.nama || guru.tetapan?.nama_sekolah || "")}</div>` : ""}</div></div>` : ""}
+      <h2>${esc(X && t.tajuk === "RANCANGAN PENGAJARAN HARIAN (RPH)" ? X.tajuk : t.tajuk)}</h2>${M.nama_sekolah ? `<div>${esc(sek?.nama || guru.tetapan?.nama_sekolah || "")}</div>` : ""}</div></div>` : ""}
     <table>
-      <tr><th>${L?.tarikh ? lb("_th", "Tarikh / Hari") : "Tarikh / Hari"}</th><td${M.minggu ? "" : ' colspan="3"'}>${tarikhBM(r.tarikh)}</td>${M.minggu ? `<th style="width:14%">${lb("minggu", "Minggu")}</th><td>${minggu ?? "-"}</td>` : ""}</tr>
+      <tr><th>${L?.tarikh ? lb("_th", "Tarikh / Hari") : "Tarikh / Hari"}</th><td${M.minggu ? "" : ' colspan="3"'}>${esc(tarikhIkut(B, r.tarikh))}</td>${M.minggu ? `<th style="width:14%">${lb("minggu", "Minggu")}</th><td>${minggu ?? "-"}</td>` : ""}</tr>
       <tr><th>${lb("masa", "Masa")}</th><td>${masa(r.masa_mula)} – ${masa(r.masa_tamat)}</td><th style="width:14%">${lb("kelas", "Kelas")}</th><td>${esc(r.kelas)}</td></tr>
-      <tr><th>${lb("subjek", "Mata pelajaran")}</th><td${M.murid ? "" : ' colspan="3"'}>${esc(r.subjek_nama)}</td>${M.murid ? `<th>Murid</th><td>${r.bilangan_murid ?? "-"}</td>` : ""}</tr>
+      <tr><th>${lb("subjek", "Mata pelajaran")}</th><td${M.murid ? "" : ' colspan="3"'}>${esc(X && NAMA_SUBJEK[r.subjek_nama] ? NAMA_SUBJEK[r.subjek_nama] : r.subjek_nama)}</td>${M.murid ? `<th>${lb("murid", "Murid")}</th><td>${r.bilangan_murid ?? "-"}</td>` : ""}</tr>
       ${baris("tema", "Tema / Unit", r.tema, esc(r.tema || "-"))}
       ${baris("tajuk", "Tajuk", r.tajuk, esc(r.tajuk || "-"))}
       ${baris("sk", "Standard Kandungan", r.sk_teks)}
@@ -80,17 +106,17 @@
       ${baris("objektif", "Objektif", r.objektif)}
       ${baris("kriteria", "Kriteria Kejayaan", r.kriteria_kejayaan)}
       ${baris("induksi", "Set Induksi", r.set_induksi)}
-      ${M.aktiviti ? (r.aktiviti || []).map((a) => `<tr><th>${esc(a.langkah)}</th>${sel(a.isi, `${nl(a.isi)}${a.catatan ? `<br><i>${esc(a.catatan)}</i>` : ""}`)}</tr>`).join("") : ""}
+      ${M.aktiviti ? (r.aktiviti || []).map((a) => `<tr><th>${X && /^Langkah\s*\d+$/i.test(a.langkah || "") ? `${lb("langkah", "Langkah")} ${a.langkah.replace(/\D/g, "")}` : esc(a.langkah)}</th>${sel(a.isi, `${nl(a.isi)}${a.catatan ? `<br><i>${esc(a.catatan)}</i>` : ""}`)}</tr>`).join("") : ""}
       ${baris("penutup", "Penutup", r.penutup)}
       ${M.bbm ? `<tr><th>${lb("bbm", "BBM")}</th><td colspan="3">${senaraiCetak(r.bbm)}</td></tr>` : ""}
       ${pasang(["emk", lb("emk", "EMK"), senaraiCetak(r.emk)], ["nilai", lb("nilai", "Nilai"), senaraiCetak(r.nilai)])}
-      ${pasang(["kbat", lb("kbat", "KBAT / i-Think"), senaraiCetak(r.kbat)], ["pak21", "PAK21", senaraiCetak(r.pak21)])}
+      ${pasang(["kbat", lb("kbat", "KBAT / i-Think"), senaraiCetak(r.kbat)], ["pak21", lb("pak21", "PAK21"), senaraiCetak(r.pak21)])}
       ${pasang(["pentaksiran", lb("pentaksiran", "Pentaksiran"), senaraiCetak(r.pentaksiran)], ["tp", lb("tp", "TP"), r.tp_sasaran?.length ? r.tp_sasaran.map((x) => "TP" + x).join(", ") : "-"])}
       ${M.refleksi ? `<tr><th>${lb("refleksi", "Refleksi")}</th>${sel(r.refleksi, `${refleksi}${r.tindakan_susulan ? `<br><b>${L?.susulan ? esc(L.susulan) : "Tindakan susulan"}:</b> ${nl(r.tindakan_susulan)}` : ""}`)}</tr>` : ""}
-      ${M.ulasan && r.ulasan_penyemak ? `<tr><th>Ulasan penyemak</th><td colspan="3">${nl(r.ulasan_penyemak)}</td></tr>` : ""}
+      ${M.ulasan && r.ulasan_penyemak ? `<tr><th>${lb("ulasan", "Ulasan penyemak")}</th><td colspan="3">${nl(r.ulasan_penyemak)}</td></tr>` : ""}
     </table>
-    ${M.tandatangan ? `<div class="tandatangan"><div>Disediakan oleh:<br><br>…………………………<br>${esc(guru.nama || "")}<br>${esc(guru.jawatan || "")}</div>
-      <div>Disemak oleh:<br>${r.status === "disahkan" ? `<b>✔ DISAHKAN ${r.disemak_pada ? new Date(r.disemak_pada).toLocaleDateString("ms-MY") : ""}</b><br>` : "<br>"}…………………………<br>${esc(sek?.nama_gb || "Guru Besar / Pengetua / PK")}</div></div>` : ""}
+    ${M.tandatangan ? `<div class="tandatangan"><div>${X?.sedia || "Disediakan oleh:"}<br><br>……………………………<br>${esc(guru.nama || "")}<br>${esc(guru.jawatan || "")}</div>
+      <div>${X?.semak || "Disemak oleh:"}<br>${r.status === "disahkan" ? `<b>✔ ${X?.sah || "DISAHKAN"} ${r.disemak_pada ? new Date(r.disemak_pada).toLocaleDateString("ms-MY") : ""}</b><br>` : "<br>"}……………………………<br>${esc(sek?.nama_gb || "Guru Besar / Pengetua / PK")}</div></div>` : ""}
     ${M.kaki ? `<div class="kaki">Dijana oleh Vyrvo RPH</div>` : ""}
   </div>`;
   }
@@ -122,19 +148,24 @@
       objektif: "في نهاية الدرس، يستطيع التلاميذ أن يذكروا خمسة من أفراد الأسرة بشكل صحيح.",
       kriteria_kejayaan: "يذكر التلميذ ثلاثة أفراد على الأقل من أسرته.",
       set_induksi: "يعرض المعلم صورة أسرة ويسأل التلاميذ: من هذا؟",
-      aktiviti: [{ langkah: "Langkah 1", isi: "يستمع التلاميذ إلى المفردات ويكرّرونها: أب، أم، أخ، أخت." }, { langkah: "Langkah 2", isi: "Murid berpasangan memperkenalkan ahli keluarga menggunakan ayat: هذا أبي." }],
-      penutup: "يلخّص التلاميذ المفردات الجديدة مع المعلم.", bbm: ["Kad gambar"], emk: ["Bahasa"], nilai: ["Kasih sayang"], kbat: ["Peta Pokok"], pak21: ["Think-Pair-Share"],
-      pentaksiran: ["Lisan"], tp_sasaran: [2], murid_capai: 30, refleksi: "30 murid dapat menyebut ahli keluarga dengan betul.", status: "dihantar" },
+      aktiviti: [{ langkah: "Langkah 1", isi: "يستمع التلاميذ إلى المفردات ويكرّرونها: أب، أم، أخ، أخت." }, { langkah: "Langkah 2", isi: "يعرّف التلاميذ أفراد أسرهم في أزواج باستخدام الجملة: هذا أبي." }],
+      penutup: "يلخّص التلاميذ المفردات الجديدة مع المعلم.", bbm: ["بطاقات الصور"], emk: ["اللغة"], nilai: ["المحبة"], kbat: ["خريطة الشجرة"], pak21: ["Think-Pair-Share"],
+      pentaksiran: ["شفهي"], tp_sasaran: [2], murid_capai: 30, refleksi: "استطاع التلاميذ أن يذكروا أفراد الأسرة بشكل صحيح.", status: "dihantar" },
   };
 
   CONTOH.pi = { ...CONTOH.ba, subjek_nama: "Pendidikan Islam", tema: "عقيدة", tajuk: "ريمان كڤد الله",
     sk_teks: "١.١ مڠتاهوي دان ممهمي رکون إيمان.", sp_teks: "١.١.١ مڽبوت رکون إيمان دڠن بتول.",
-    objektif: "ڤد اخير ڤمبلاجرن، موريد داڤت مڽبوت انم رکون إيمان دڠن بتول.", kriteria_kejayaan: "موريد بوليه مڽبوت سکورڠ-کورڠڽ تيڢ رکون إيمان.",
-    set_induksi: "ڢورو برسوال جواب تنتڠ ڤنچيڤتاءن الله.", aktiviti: [{ langkah: "Langkah 1", isi: "موريد مندڠر ڤنرڠن ڢورو دان مڠولڠ رکون إيمان." }],
-    penutup: "موريد مروموسکن ايسي ڤلاجرن.", refleksi: "28 موريد داڤت مڽبوت رکون إيمان." };
+    objektif: "ڤد اخير ڤمبلاجرن، موريد داڤت مڽبوت انم رکون إيمان دڠن بتول.", kriteria_kejayaan: "موريد بوليه مڽبوت سکورڠ-کورڠڽ تيݢ رکون إيمان.",
+    set_induksi: "ݢورو برسوال جواب تنتڠ ڤنچيڤتاءن الله.", aktiviti: [{ langkah: "Langkah 1", isi: "موريد مندڠر ڤنرڠن ݢورو دان مڠولڠ رکون إيمان." }],
+    penutup: "موريد مروموسکن ايسي ڤلاجرن.", refleksi: "موريد داڤت مڽبوت رکون إيمان دڠن بتول.",
+    bbm: ["کاد ݢمبر"], emk: ["نيلاي مورني"], nilai: ["برايمان"], kbat: ["ڤتا ڤوکوق"], pentaksiran: ["ليسن"] };
   CONTOH.bi = { ...CONTOH.bm, subjek_nama: "Bahasa Inggeris", tema: "World of Self, Family and Friends", tajuk: "My Healthy Lifestyle",
     sk_teks: "2.1 Communicate simple information intelligibly.", sp_teks: "2.1.1 Give simple personal information using basic statements.",
-    objektif: "By the end of the lesson, pupils will be able to say three healthy habits correctly.", kriteria_kejayaan: "Pupils can say at least three healthy habits." };
+    objektif: "By the end of the lesson, pupils will be able to say three healthy habits correctly.", kriteria_kejayaan: "Pupils can say at least three healthy habits.",
+    set_induksi: "Teacher shows a short video about balanced meals and asks pupils questions.",
+    aktiviti: [{ langkah: "Langkah 1", isi: "Pupils read a text about healthy lifestyles together." }, { langkah: "Langkah 2", isi: "Pupils discuss in groups and note the main points (Circle Map)." }],
+    penutup: "Pupils summarise the lesson and the teacher gives praise.", bbm: ["Video", "Textbook"], emk: ["Creativity"], nilai: ["Cleanliness"],
+    refleksi: "28 pupils mastered the objective. 4 pupils were given guidance.", tindakan_susulan: "Reinforcement exercise in the next lesson." };
 
   /* ---------- Sekolah → tab Templat RPH ---------- */
   const asalSekolah = LALUAN.sekolah;
