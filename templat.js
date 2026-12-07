@@ -54,7 +54,7 @@
   function binaHalaman(r, t, sek, guru) {
     const M = t.medan, arab = subjekArab(r), rtl = arab && t.rtl_penuh, L = t.label_bahasa ? labelUntuk(r.subjek_nama) : null;
     const lb = (k, bm) => { const x = k === "_th" ? `${L.tarikh} / ${L.hari || ""}` : L?.[k]; if (!x || x.toUpperCase() === bm.toUpperCase()) return bm; if (/[A-Za-z]/.test(x) && /[^\x00-\x7F]/.test(x)) return esc(x);
-      return `<span${adaArab(x) ? ' class="arab" dir="rtl"' : ""}>${esc(x)}</span><br><small style="font-weight:400">${bm}</small>`; };
+      return `<span${adaArab(x) ? ' class="arab" dir="rtl"' : ""}>${esc(x)}</span>`; };
     const sel = (v, html) => `<td colspan="3"${arab || adaArab(v) ? ' dir="auto"' : ""}${adaArab(v) ? ' class="arab"' : ""}>${html}</td>`;
     const baris = (k, label, v, html = nl(v || "-")) => (M[k] ? `<tr><th>${lb(k === "induksi" || k === "penutup" ? "_" : k, label)}</th>${sel(v, html)}</tr>` : "");
     const pasang = (a, b) => {
@@ -159,7 +159,7 @@
         ${BAHAGIAN.map(([nama, s]) => `<div class="tp-kumpulan"><h3>${nama}</h3>${s.map(([k, l, wajib]) =>
           `<label class="tp-suis${wajib ? " wajib" : ""}"><span>${l}${wajib ? " (wajib)" : ""}</span><input type="checkbox" data-m="${k}" ${t.medan[k] ? "checked" : ""} ${wajib ? "disabled" : ""}></label>`).join("")}</div>`).join("")}
         <div class="tp-kumpulan"><h3>Bahasa label</h3>
-          <label class="tp-suis"><span>Label ikut bahasa subjek (cth. Arab, Jawi, Inggeris, Cina, Tamil) dengan terjemahan BM</span><input type="checkbox" id="tpLabel" ${t.label_bahasa ? "checked" : ""}></label></div>
+          <label class="tp-suis"><span>Label ikut bahasa subjek (cth. Arab, Jawi, Inggeris, Cina, Tamil)</span><input type="checkbox" id="tpLabel" ${t.label_bahasa ? "checked" : ""}></label></div>
         <div class="tp-kumpulan"><h3>Bahasa Arab & Pendidikan Islam (Jawi)</h3>
           <p class="kecil" style="margin:0 0 6px">Teks tulisan Arab/Jawi sentiasa ditulis kanan-ke-kiri dalam ruangannya, manakala susun atur borang bermula dari kiri.</p>
           <label class="tp-suis"><span>Terbalikkan susun atur borang (kanan-ke-kiri penuh)</span><input type="checkbox" id="tpRtl" ${t.rtl_penuh ? "checked" : ""}></label></div>
