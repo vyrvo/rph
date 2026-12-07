@@ -1,0 +1,200 @@
+/* Vyrvo RPH — Level guru (gamifikasi)
+ * Level 1 Rookie      : lalai
+ * Level 2 Challenger  : Maklumat Guru lengkap + ada jadual waktu
+ * Level 3 Pro         : N minggu persekolahan terakhir, semua RPH dihantar tidak lewat (sebelum/pada tarikh PdP)
+ * Level 4 Elite       : Pro + sekurang-kurangnya X RPH bergred 5 bintang dalam sesi
+ * Level 5 Legend      : Elite + purata gred sesi >= Y
+ * Level boleh turun (dikira semula setiap kali). Admin sekolah ubah N/X/Y di Sekolah → Level guru.
+ * Lencana di hero Utama; papan level guru di Semakan RPH (penyemak/admin).
+ * Dimuatkan selepas utama.js, gred.js.
+ */
+"use strict";
+(() => {
+  const LEVEL = [
+    null,
+    { n: 1, nama: "Rookie", ikon: "🌱", warna: "#9aa0b8", syarat: "Lengkapkan Maklumat Guru dan jadual waktu" },
+    { n: 2, nama: "Challenger", ikon: "🎯", warna: "#2ed3a2", syarat: "Maklumat Guru dan jadual waktu lengkap" },
+    { n: 3, nama: "Pro", ikon: "⏱️", warna: "#4aa3ff", syarat: "RPH dihantar tidak lewat beberapa minggu berturut-turut" },
+    { n: 4, nama: "Elite", ikon: "⭐", warna: "#f5a524", syarat: "Banyak RPH mendapat 5 bintang" },
+    { n: 5, nama: "Legend", ikon: "🏆", warna: "#a78bfa", syarat: "Purata gred tinggi sepanjang sesi" },
+  ];
+  const LALAI = { minggu_tepat: 4, rph5: 10, purata: 4.5 };
+  const tetapan = () => ({ ...LALAI, ...(S.sekolah?.tetapan_level || {}) });
+
+  const gaya = document.createElement("style");
+  gaya.textContent = `
+.lv-lencana{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:10px 12px;margin-bottom:12px;cursor:pointer;color:#fff;text-align:left;width:100%;font:inherit}
+.lv-lencana:hover{background:rgba(255,255,255,.12)}
+.lv-ikon{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:1.25rem;background:var(--lv,#9aa0b8);box-shadow:0 0 0 3px rgba(255,255,255,.15)}
+.lv-teks{flex:1;min-width:0}.lv-teks small{display:block;font-size:.7rem;color:#cfd3ef;letter-spacing:.04em}
+.lv-teks b{font-size:.98rem}
+.lv-bar{height:6px;border-radius:99px;background:rgba(255,255,255,.15);margin:6px 0 3px;overflow:hidden}.lv-bar i{display:block;height:100%;border-radius:99px;background:var(--lv,#9aa0b8)}
+.lv-nota{font-size:.7rem;color:#cfd3ef}
+.lv-dlg{border:0;border-radius:18px;padding:22px;width:min(620px,calc(100vw - 28px));max-height:calc(100vh - 28px);overflow:auto;box-shadow:0 24px 60px rgba(17,22,51,.3)}
+.lv-dlg::backdrop{background:rgba(17,22,51,.45)}
+.lv-tangga{display:grid;gap:8px;margin-top:12px}
+.lv-anak{display:flex;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--garis,#E3E5EF);border-radius:12px}
+.lv-anak.capai{background:#f6fbf9}.lv-anak.kini{border:2px solid var(--lv);background:#fff}
+.lv-anak .lv-ikon{width:34px;height:34px;font-size:1.05rem;box-shadow:none}
+.lv-anak.belum .lv-ikon{filter:grayscale(1);opacity:.5}
+.lv-anak b{display:block}.lv-anak small{color:var(--kelabu)}
+.lv-semak{list-style:none;padding:0;margin:8px 0 0;font-size:.85rem}.lv-semak li{padding:3px 0}
+.lv-cip{display:inline-flex;align-items:center;gap:6px;font-size:.78rem;font-weight:700;padding:3px 10px;border-radius:99px;color:#111633;background:color-mix(in srgb,var(--lv) 22%,#fff)}
+.lv-papan{width:100%;border-collapse:collapse;font-size:.88rem}.lv-papan th,.lv-papan td{padding:8px 6px;border-bottom:1px solid var(--garis,#E3E5EF);text-align:left}
+.lv-papan th{font-size:.75rem;color:var(--kelabu)}
+.lv-ringkas{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}
+.lv-tahniah{position:fixed;left:50%;top:22%;transform:translate(-50%,0) scale(.8);z-index:99;background:#111633;color:#fff;border-radius:20px;padding:22px 28px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.35);opacity:0;transition:.35s}
+.lv-tahniah.tunjuk{opacity:1;transform:translate(-50%,0) scale(1)}.lv-tahniah div{font-size:2.6rem}`;
+  document.head.append(gaya);
+
+  /* ---------- Kiraan ---------- */
+  async function ambilRph(pertapis) {
+    const out = [], dari = S.sesi?.mula || `${TAHUN}-01-01`;
+    for (let i = 0; ; i += 1000) {
+      const d = semak(await pertapis(sb.from("rph").select("user_id,tarikh,status,dihantar_pada,gred").gte("tarikh", dari)).order("tarikh").range(i, i + 999));
+      out.push(...d); if (d.length < 1000) break;
+    }
+    return out;
+  }
+  const lengkap = (mk) => !!(mk && mk.no_kp && mk.jantina && mk.opsyen);
+  function kira(rph, mk, adaJadual) {
+    const t = tetapan(), hariIni = iso(new Date());
+    const st = { maklumat: lengkap(mk), jadual: adaJadual, tepat: 0, rph5: 0, purata: 0, bilGred: 0 };
+    // minggu tepat masa berturut (minggu lengkap terakhir)
+    const mNow = S.sesi && hariIni >= S.sesi.mula ? mingguSemasa() : 0;
+    const tepat = (x) => x.status !== "draf" && x.dihantar_pada && x.dihantar_pada.slice(0, 10) <= x.tarikh;
+    for (let m = mNow - 1; m >= 1; m--) {
+      const a = tarikhMinggu(m), b = tarikhHari(m, 6);
+      const r = rph.filter((x) => x.tarikh >= a && x.tarikh <= b);
+      if (!r.length || !r.every(tepat)) break;
+      st.tepat++;
+    }
+    const g = rph.filter((x) => x.gred);
+    st.bilGred = g.length; st.rph5 = g.filter((x) => x.gred === 5).length;
+    st.purata = g.length ? g.reduce((s, x) => s + x.gred, 0) / g.length : 0;
+    let lv = 1;
+    if (st.maklumat && st.jadual) lv = 2;
+    if (lv === 2 && st.tepat >= t.minggu_tepat) lv = 3;
+    if (lv === 3 && st.rph5 >= t.rph5) lv = 4;
+    if (lv === 4 && st.purata >= t.purata) lv = 5;
+    // kemajuan ke level seterusnya
+    let maju = 1, nota = "Level tertinggi dicapai 🎉";
+    if (lv === 1) { const n = (st.maklumat ? 1 : 0) + (st.jadual ? 1 : 0); maju = n / 2; nota = !st.maklumat ? "Lengkapkan Maklumat Guru ke Level 2" : "Masukkan jadual waktu ke Level 2"; }
+    else if (lv === 2) { maju = st.tepat / t.minggu_tepat; nota = `${st.tepat}/${t.minggu_tepat} minggu hantar RPH tidak lewat ke Level 3`; }
+    else if (lv === 3) { maju = st.rph5 / t.rph5; nota = `${st.rph5}/${t.rph5} RPH 5 bintang ke Level 4`; }
+    else if (lv === 4) { maju = Math.min(1, st.purata / t.purata); nota = `Purata ${st.purata.toFixed(1)}/${t.purata} bintang ke Level 5`; }
+    return { lv, st, maju: Math.max(0, Math.min(1, maju)), nota };
+  }
+  async function kiraSaya() {
+    const [rph, mk] = await Promise.all([
+      ambilRph((q) => q.eq("user_id", S.user.id)),
+      sb.from("maklumat_guru").select("*").eq("user_id", S.user.id).maybeSingle().then((x) => x.data),
+    ]);
+    return kira(rph, mk, S.jadual.length > 0);
+  }
+
+  /* ---------- Paparan ---------- */
+  function senaraiSyarat(h) {
+    const t = tetapan(), s = h.st, ok = (b) => (b ? "✅" : "⬜");
+    return `<ul class="lv-semak">
+      <li>${ok(s.maklumat)} Maklumat Guru lengkap (No. KP, jantina, opsyen)</li>
+      <li>${ok(s.jadual)} Jadual waktu diisi</li>
+      <li>${ok(s.tepat >= t.minggu_tepat)} ${t.minggu_tepat} minggu berturut RPH dihantar tidak lewat <span class="kecil">(kini ${s.tepat})</span></li>
+      <li>${ok(s.rph5 >= t.rph5)} ${t.rph5} RPH mendapat 5 bintang <span class="kecil">(kini ${s.rph5})</span></li>
+      <li>${ok(s.purata >= t.purata && s.bilGred)} Purata gred ${t.purata} bintang ke atas <span class="kecil">(kini ${s.purata ? s.purata.toFixed(1) : "-"})</span></li></ul>
+      <p class="kecil" style="margin-top:8px">"Tidak lewat" = RPH dihantar untuk semakan sebelum atau pada hari PdP. Level dikira semula setiap hari dan boleh turun.</p>`;
+  }
+  function bukaTangga(h) {
+    let d = $("#lvDlg");
+    if (!d) { d = document.createElement("dialog"); d.id = "lvDlg"; d.className = "lv-dlg"; document.body.append(d); }
+    d.style.setProperty("--lv", LEVEL[h.lv].warna);
+    d.innerHTML = `<div class="baris ruang"><h2 style="margin:0">Level guru</h2><button class="btn kecil garis" id="lvTutup">✕</button></div>
+      <div class="lv-tangga">${LEVEL.slice(1).reverse().map((L) => `<div class="lv-anak ${L.n === h.lv ? "kini" : L.n < h.lv ? "capai" : "belum"}" style="--lv:${L.warna}">
+        <span class="lv-ikon">${L.ikon}</span><div><b>Level ${L.n} · ${L.nama}${L.n === h.lv ? " (anda)" : ""}</b><small>${L.syarat}</small></div></div>`).join("")}</div>
+      <h3 style="margin:16px 0 0">Kemajuan anda</h3>${senaraiSyarat(h)}`;
+    $("#lvTutup", d).onclick = () => d.close();
+    d.showModal();
+  }
+  function tahniah(lv) {
+    const L = LEVEL[lv], el = document.createElement("div");
+    el.className = "lv-tahniah"; el.innerHTML = `<div>${L.ikon}</div><b>Tahniah!</b><br>Anda kini Level ${lv} · ${L.nama}`;
+    document.body.append(el); requestAnimationFrame(() => el.classList.add("tunjuk"));
+    setTimeout(() => { el.classList.remove("tunjuk"); setTimeout(() => el.remove(), 400); }, 3200);
+  }
+
+  const asalUtama = LALUAN.utama;
+  LALUAN.utama = async (...a) => {
+    const r0 = await asalUtama(...a);
+    const tempat = $("#app .ut-kemajuan"); if (!tempat) return r0;
+    try {
+      const h = await kiraSaya(), L = LEVEL[h.lv];
+      tempat.insertAdjacentHTML("afterbegin", `<button type="button" class="lv-lencana" id="lvLencana" style="--lv:${L.warna}">
+        <span class="lv-ikon">${L.ikon}</span><span class="lv-teks"><small>LEVEL ${h.lv}</small><b>${L.nama}</b>
+        <span class="lv-bar"><i style="width:${Math.round(h.maju * 100)}%"></i></span><span class="lv-nota">${esc(h.nota)}</span></span></button>`);
+      $("#lvLencana").onclick = () => bukaTangga(h);
+      const k = "vyrvo-level-" + S.user.id;
+      let lama = 0; try { lama = +localStorage.getItem(k) || 0; localStorage.setItem(k, h.lv); } catch { /* */ }
+      if (lama && h.lv > lama) tahniah(h.lv);
+    } catch (e) { console.warn("level", e); }
+    return r0;
+  };
+
+  /* ---------- Papan level (Semakan RPH) ---------- */
+  const asalSemakan = LALUAN.semakan;
+  LALUAN.semakan = async (...a) => {
+    const r0 = await asalSemakan(...a);
+    if (!["penyemak", "admin_sekolah"].includes(S.profil?.peranan) || !S.profil.sekolah_id) return r0;
+    const [guru, rph, mk, jd] = await Promise.all([
+      sb.from("profil").select("id,nama").eq("sekolah_id", S.profil.sekolah_id).then((x) => x.data || []),
+      ambilRph((q) => q.eq("sekolah_id", S.profil.sekolah_id)),
+      sb.from("maklumat_guru").select("*").eq("sekolah_id", S.profil.sekolah_id).then((x) => x.data || []),
+      sb.from("jadual").select("user_id").then((x) => (x.error ? null : x.data || [])),
+    ]);
+    const adaJ = new Set((jd || []).map((x) => x.user_id));
+    const jdSah = jd && [...adaJ].some((u) => u !== S.user.id);
+    const baris = guru.map((g) => ({ g, h: kira(rph.filter((x) => x.user_id === g.id), mk.find((x) => x.user_id === g.id), jdSah ? adaJ.has(g.id) : (g.id === S.user.id ? S.jadual.length > 0 : rph.some((x) => x.user_id === g.id))) }))
+      .sort((x, y) => y.h.lv - x.h.lv || y.h.st.purata - x.h.st.purata);
+    const bil = [0, 0, 0, 0, 0, 0]; baris.forEach((b) => bil[b.h.lv]++);
+    app().insertAdjacentHTML("beforeend", `<div class="kad"><div class="baris ruang"><h2>Papan level guru</h2>
+      ${S.profil.peranan === "admin_sekolah" ? `<a class="btn kecil garis" href="#sekolah?t=level">⚙ Tetapan level</a>` : ""}</div>
+      <div class="lv-ringkas">${LEVEL.slice(1).reverse().map((L) => `<span class="lv-cip" style="--lv:${L.warna}">${L.ikon} ${L.nama} · ${bil[L.n]}</span>`).join("")}</div>
+      <table class="lv-papan"><thead><tr><th>Guru</th><th>Level</th><th>Minggu tepat</th><th>RPH ★5</th><th>Purata</th><th>Seterusnya</th></tr></thead><tbody>
+      ${baris.map(({ g, h }) => `<tr><td>${esc(g.nama)}</td><td><span class="lv-cip" style="--lv:${LEVEL[h.lv].warna}">${LEVEL[h.lv].ikon} ${h.lv} · ${LEVEL[h.lv].nama}</span></td>
+        <td>${h.st.tepat}</td><td>${h.st.rph5}</td><td>${h.st.bilGred ? h.st.purata.toFixed(1) : "-"}</td><td class="kecil">${esc(h.nota)}</td></tr>`).join("")}
+      </tbody></table></div>`);
+    return r0;
+  };
+
+  /* ---------- Sekolah → Level guru (tetapan) ---------- */
+  const asalSekolah = LALUAN.sekolah;
+  LALUAN.sekolah = async (...a) => {
+    const r0 = await asalSekolah(...a);
+    const menu = $(".sek-menu");
+    if (!menu || S.profil?.peranan !== "admin_sekolah") return r0;
+    const pautan = document.createElement("a");
+    pautan.href = "#sekolah?t=level";
+    pautan.innerHTML = `<span style="font-size:15px">🏆</span><span>Level guru</span>`;
+    menu.append(pautan);
+    if (param().t !== "level") return r0;
+    menu.querySelectorAll("a").forEach((x) => x.classList.toggle("aktif", x === pautan));
+    pautan.scrollIntoView({ block: "nearest", inline: "nearest" });
+    const t = tetapan();
+    $(".sek-isi").innerHTML = `<div class="kad"><h2>Tetapan level guru</h2>
+      <p class="kecil">Level dikira automatik setiap hari dan boleh naik atau turun. Ubah syarat ikut keperluan sekolah.</p>
+      <div class="lv-tangga">
+        <div class="lv-anak" style="--lv:${LEVEL[1].warna}"><span class="lv-ikon">${LEVEL[1].ikon}</span><div><b>Level 1 · Rookie</b><small>Semua guru bermula di sini</small></div></div>
+        <div class="lv-anak" style="--lv:${LEVEL[2].warna}"><span class="lv-ikon">${LEVEL[2].ikon}</span><div><b>Level 2 · Challenger</b><small>Maklumat Guru lengkap (No. KP, jantina, opsyen) dan jadual waktu diisi</small></div></div>
+        <div class="lv-anak" style="--lv:${LEVEL[3].warna}"><span class="lv-ikon">${LEVEL[3].ikon}</span><div style="flex:1"><b>Level 3 · Pro</b><small>Bilangan minggu berturut RPH dihantar tidak lewat</small></div><input id="lvM" type="number" min="1" max="20" value="${t.minggu_tepat}" style="width:80px;margin:0"></div>
+        <div class="lv-anak" style="--lv:${LEVEL[4].warna}"><span class="lv-ikon">${LEVEL[4].ikon}</span><div style="flex:1"><b>Level 4 · Elite</b><small>Bilangan RPH mendapat 5 bintang dalam sesi</small></div><input id="lvR" type="number" min="1" max="500" value="${t.rph5}" style="width:80px;margin:0"></div>
+        <div class="lv-anak" style="--lv:${LEVEL[5].warna}"><span class="lv-ikon">${LEVEL[5].ikon}</span><div style="flex:1"><b>Level 5 · Legend</b><small>Purata gred minimum sepanjang sesi</small></div><input id="lvP" type="number" min="1" max="5" step="0.1" value="${t.purata}" style="width:80px;margin:0"></div>
+      </div>
+      <p class="baris" style="margin-top:14px"><button class="btn" id="bLvSimpan">Simpan tetapan</button><button class="btn garis" id="bLvLalai">Tetapkan semula</button><a class="btn garis" href="#semakan">Lihat papan level</a></p></div>`;
+    $("#bLvLalai").onclick = () => { $("#lvM").value = LALAI.minggu_tepat; $("#lvR").value = LALAI.rph5; $("#lvP").value = LALAI.purata; };
+    $("#bLvSimpan").onclick = (e) => cuba(async () => {
+      const v = { minggu_tepat: Math.max(1, +$("#lvM").value || 4), rph5: Math.max(1, +$("#lvR").value || 10), purata: Math.min(5, Math.max(1, +$("#lvP").value || 4.5)) };
+      S.sekolah = semak(await sb.from("sekolah").update({ tetapan_level: v }).eq("id", S.sekolah.id).select().single());
+      toast("Tetapan level disimpan");
+    }, e.target);
+    return r0;
+  };
+})();
