@@ -28,6 +28,33 @@
 <div id="cetak" class="cetak-sahaja"></div>
 <footer class="kaki-dok no-print">Vyrvo RPH — eRPH untuk guru Malaysia · <a href="privasi.html">Dasar Privasi</a> · <a href="terma.html">Terma Perkhidmatan</a></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script>
+/* Elak aplikasi tersekat "Memuatkan" apabila kunci sesi Supabase dipegang oleh tab lain yang dibekukan
+   (biasa di Chrome Android dengan banyak tab). Tunggu 4 saat, kemudian ambil alih kunci. */
+(() => {
+  if (!window.supabase?.createClient) return;
+  const kunci = async (nama, _tamat, fn) => {
+    if (!navigator.locks?.request) return await fn();
+    const ac = new AbortController(), t = setTimeout(() => ac.abort(), 4000);
+    try {
+      return await navigator.locks.request(nama, { mode: "exclusive", signal: ac.signal }, async () => { clearTimeout(t); return await fn(); });
+    } catch (e) {
+      clearTimeout(t);
+      if (e?.name !== "AbortError") throw e;
+      console.warn("Kunci sesi tersekat, diambil alih:", nama);
+      return await navigator.locks.request(nama, { steal: true }, async () => await fn());
+    }
+  };
+  const asal = supabase.createClient;
+  supabase.createClient = (u, k, o = {}) => asal(u, k, { ...o, auth: { lock: kunci, ...(o.auth || {}) } });
+  // Jika masih tersekat selepas 12 saat, beri butang muat semula
+  setTimeout(() => {
+    const m = document.querySelector("#app > .muat:only-child");
+    if (!m || (typeof S !== "undefined" && S.profil) || document.body.classList.contains("mod-masuk")) return;
+    m.insertAdjacentHTML("afterend", '<p style="text-align:center;color:#6b7090">Mengambil masa terlalu lama?<br><button class="btn" style="margin-top:10px" onclick="location.replace(location.pathname)">Muat semula</button></p>');
+  }, 12000);
+})();
+</script>
 <script src="app.js"></script>
 <script src="jadual-ai.js"></script>
 <script src="sekolah.js"></script>
