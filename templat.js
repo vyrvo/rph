@@ -42,16 +42,21 @@
   const LALAI = Object.fromEntries(BAHAGIAN.flatMap(([, s]) => s.map(([k]) => [k, true])));
   const templat = (sumber) => {
     const t = sumber || S.sekolah?.templat_rph || {};
-    return { tajuk: t.tajuk || "RANCANGAN PENGAJARAN HARIAN (RPH)", rtl_penuh: !!t.rtl_penuh, medan: { ...LALAI, ...(t.medan || {}), asas: true } };
+    return { tajuk: t.tajuk || "RANCANGAN PENGAJARAN HARIAN (RPH)", rtl_penuh: !!t.rtl_penuh, label_bahasa: t.label_bahasa !== false, medan: { ...LALAI, ...(t.medan || {}), asas: true } };
   };
   const subjekArab = (r) => /arab|islam|jawi|quran|عرب|اسلام|ڤنديديقن/i.test(`${r.subjek_nama || ""}`);
+  const kunciL = (s) => String(s || "").toUpperCase().replace(/\s+/g, " ").trim();
+  const PETA_L = typeof LABEL_SUBJEK === "object" ? Object.fromEntries(Object.entries(LABEL_SUBJEK).map(([k, v]) => [kunciL(k), v])) : {};
+  const labelUntuk = (nama) => PETA_L[kunciL(nama)] || null;
   const adaArab = (s) => /[؀-ۿ]/.test(s || "");
 
   /* ---------- Bina satu halaman RPH ---------- */
   function binaHalaman(r, t, sek, guru) {
-    const M = t.medan, arab = subjekArab(r), rtl = arab && t.rtl_penuh;
+    const M = t.medan, arab = subjekArab(r), rtl = arab && t.rtl_penuh, L = t.label_bahasa ? labelUntuk(r.subjek_nama) : null;
+    const lb = (k, bm) => { const x = k === "_th" ? `${L.tarikh} / ${L.hari || ""}` : L?.[k]; if (!x || x.toUpperCase() === bm.toUpperCase()) return bm; if (/[A-Za-z]/.test(x) && /[^\x00-\x7F]/.test(x)) return esc(x);
+      return `<span${adaArab(x) ? ' class="arab" dir="rtl"' : ""}>${esc(x)}</span><br><small style="font-weight:400">${bm}</small>`; };
     const sel = (v, html) => `<td colspan="3"${arab || adaArab(v) ? ' dir="auto"' : ""}${adaArab(v) ? ' class="arab"' : ""}>${html}</td>`;
-    const baris = (k, label, v, html = nl(v || "-")) => (M[k] ? `<tr><th>${label}</th>${sel(v, html)}</tr>` : "");
+    const baris = (k, label, v, html = nl(v || "-")) => (M[k] ? `<tr><th>${lb(k === "induksi" || k === "penutup" ? "_" : k, label)}</th>${sel(v, html)}</tr>` : "");
     const pasang = (a, b) => {
       const s = [a, b].filter((x) => M[x[0]]);
       if (!s.length) return "";
@@ -65,9 +70,9 @@
     ${M.logo || M.nama_sekolah || t.tajuk ? `<div class="kepala">${M.logo && sek?.logo_url ? `<img src="${esc(sek.logo_url)}" alt="">` : ""}<div>
       <h2>${esc(t.tajuk)}</h2>${M.nama_sekolah ? `<div>${esc(sek?.nama || guru.tetapan?.nama_sekolah || "")}</div>` : ""}</div></div>` : ""}
     <table>
-      <tr><th>Tarikh / Hari</th><td${M.minggu ? "" : ' colspan="3"'}>${tarikhBM(r.tarikh)}</td>${M.minggu ? `<th style="width:14%">Minggu</th><td>${minggu ?? "-"}</td>` : ""}</tr>
-      <tr><th>Masa</th><td>${masa(r.masa_mula)} – ${masa(r.masa_tamat)}</td><th style="width:14%">Kelas</th><td>${esc(r.kelas)}</td></tr>
-      <tr><th>Mata pelajaran</th><td${M.murid ? "" : ' colspan="3"'}>${esc(r.subjek_nama)}</td>${M.murid ? `<th>Murid</th><td>${r.bilangan_murid ?? "-"}</td>` : ""}</tr>
+      <tr><th>${L?.tarikh ? lb("_th", "Tarikh / Hari") : "Tarikh / Hari"}</th><td${M.minggu ? "" : ' colspan="3"'}>${tarikhBM(r.tarikh)}</td>${M.minggu ? `<th style="width:14%">${lb("minggu", "Minggu")}</th><td>${minggu ?? "-"}</td>` : ""}</tr>
+      <tr><th>${lb("masa", "Masa")}</th><td>${masa(r.masa_mula)} – ${masa(r.masa_tamat)}</td><th style="width:14%">${lb("kelas", "Kelas")}</th><td>${esc(r.kelas)}</td></tr>
+      <tr><th>${lb("subjek", "Mata pelajaran")}</th><td${M.murid ? "" : ' colspan="3"'}>${esc(r.subjek_nama)}</td>${M.murid ? `<th>Murid</th><td>${r.bilangan_murid ?? "-"}</td>` : ""}</tr>
       ${baris("tema", "Tema / Unit", r.tema, esc(r.tema || "-"))}
       ${baris("tajuk", "Tajuk", r.tajuk, esc(r.tajuk || "-"))}
       ${baris("sk", "Standard Kandungan", r.sk_teks)}
@@ -77,11 +82,11 @@
       ${baris("induksi", "Set Induksi", r.set_induksi)}
       ${M.aktiviti ? (r.aktiviti || []).map((a) => `<tr><th>${esc(a.langkah)}</th>${sel(a.isi, `${nl(a.isi)}${a.catatan ? `<br><i>${esc(a.catatan)}</i>` : ""}`)}</tr>`).join("") : ""}
       ${baris("penutup", "Penutup", r.penutup)}
-      ${M.bbm ? `<tr><th>BBM</th><td colspan="3">${senaraiCetak(r.bbm)}</td></tr>` : ""}
-      ${pasang(["emk", "EMK", senaraiCetak(r.emk)], ["nilai", "Nilai", senaraiCetak(r.nilai)])}
-      ${pasang(["kbat", "KBAT / i-Think", senaraiCetak(r.kbat)], ["pak21", "PAK21", senaraiCetak(r.pak21)])}
-      ${pasang(["pentaksiran", "Pentaksiran", senaraiCetak(r.pentaksiran)], ["tp", "TP", r.tp_sasaran?.length ? r.tp_sasaran.map((x) => "TP" + x).join(", ") : "-"])}
-      ${M.refleksi ? `<tr><th>Refleksi</th>${sel(r.refleksi, `${refleksi}${r.tindakan_susulan ? `<br><b>Tindakan susulan:</b> ${nl(r.tindakan_susulan)}` : ""}`)}</tr>` : ""}
+      ${M.bbm ? `<tr><th>${lb("bbm", "BBM")}</th><td colspan="3">${senaraiCetak(r.bbm)}</td></tr>` : ""}
+      ${pasang(["emk", lb("emk", "EMK"), senaraiCetak(r.emk)], ["nilai", lb("nilai", "Nilai"), senaraiCetak(r.nilai)])}
+      ${pasang(["kbat", lb("kbat", "KBAT / i-Think"), senaraiCetak(r.kbat)], ["pak21", "PAK21", senaraiCetak(r.pak21)])}
+      ${pasang(["pentaksiran", lb("pentaksiran", "Pentaksiran"), senaraiCetak(r.pentaksiran)], ["tp", lb("tp", "TP"), r.tp_sasaran?.length ? r.tp_sasaran.map((x) => "TP" + x).join(", ") : "-"])}
+      ${M.refleksi ? `<tr><th>${lb("refleksi", "Refleksi")}</th>${sel(r.refleksi, `${refleksi}${r.tindakan_susulan ? `<br><b>${L?.susulan ? esc(L.susulan) : "Tindakan susulan"}:</b> ${nl(r.tindakan_susulan)}` : ""}`)}</tr>` : ""}
       ${M.ulasan && r.ulasan_penyemak ? `<tr><th>Ulasan penyemak</th><td colspan="3">${nl(r.ulasan_penyemak)}</td></tr>` : ""}
     </table>
     ${M.tandatangan ? `<div class="tandatangan"><div>Disediakan oleh:<br><br>…………………………<br>${esc(guru.nama || "")}<br>${esc(guru.jawatan || "")}</div>
@@ -122,6 +127,15 @@
       pentaksiran: ["Lisan"], tp_sasaran: [2], murid_capai: 30, refleksi: "30 murid dapat menyebut ahli keluarga dengan betul.", status: "dihantar" },
   };
 
+  CONTOH.pi = { ...CONTOH.ba, subjek_nama: "Pendidikan Islam", tema: "عقيدة", tajuk: "ريمان كڤد الله",
+    sk_teks: "١.١ مڠتاهوي دان ممهمي رکون إيمان.", sp_teks: "١.١.١ مڽبوت رکون إيمان دڠن بتول.",
+    objektif: "ڤد اخير ڤمبلاجرن، موريد داڤت مڽبوت انم رکون إيمان دڠن بتول.", kriteria_kejayaan: "موريد بوليه مڽبوت سکورڠ-کورڠڽ تيڢ رکون إيمان.",
+    set_induksi: "ڢورو برسوال جواب تنتڠ ڤنچيڤتاءن الله.", aktiviti: [{ langkah: "Langkah 1", isi: "موريد مندڠر ڤنرڠن ڢورو دان مڠولڠ رکون إيمان." }],
+    penutup: "موريد مروموسکن ايسي ڤلاجرن.", refleksi: "28 موريد داڤت مڽبوت رکون إيمان." };
+  CONTOH.bi = { ...CONTOH.bm, subjek_nama: "Bahasa Inggeris", tema: "World of Self, Family and Friends", tajuk: "My Healthy Lifestyle",
+    sk_teks: "2.1 Communicate simple information intelligibly.", sp_teks: "2.1.1 Give simple personal information using basic statements.",
+    objektif: "By the end of the lesson, pupils will be able to say three healthy habits correctly.", kriteria_kejayaan: "Pupils can say at least three healthy habits." };
+
   /* ---------- Sekolah → tab Templat RPH ---------- */
   const asalSekolah = LALUAN.sekolah;
   LALUAN.sekolah = async (...a) => {
@@ -144,20 +158,22 @@
         <label>Tajuk dokumen</label><input id="tpTajuk" value="${esc(t.tajuk)}">
         ${BAHAGIAN.map(([nama, s]) => `<div class="tp-kumpulan"><h3>${nama}</h3>${s.map(([k, l, wajib]) =>
           `<label class="tp-suis${wajib ? " wajib" : ""}"><span>${l}${wajib ? " (wajib)" : ""}</span><input type="checkbox" data-m="${k}" ${t.medan[k] ? "checked" : ""} ${wajib ? "disabled" : ""}></label>`).join("")}</div>`).join("")}
+        <div class="tp-kumpulan"><h3>Bahasa label</h3>
+          <label class="tp-suis"><span>Label ikut bahasa subjek (cth. Arab, Jawi, Inggeris, Cina, Tamil) dengan terjemahan BM</span><input type="checkbox" id="tpLabel" ${t.label_bahasa ? "checked" : ""}></label></div>
         <div class="tp-kumpulan"><h3>Bahasa Arab & Pendidikan Islam (Jawi)</h3>
           <p class="kecil" style="margin:0 0 6px">Teks tulisan Arab/Jawi sentiasa ditulis kanan-ke-kiri dalam ruangannya, manakala susun atur borang bermula dari kiri.</p>
           <label class="tp-suis"><span>Terbalikkan susun atur borang (kanan-ke-kiri penuh)</span><input type="checkbox" id="tpRtl" ${t.rtl_penuh ? "checked" : ""}></label></div>
         <p class="baris" style="margin-top:14px"><button class="btn" id="bTpSimpan">Simpan templat</button><button class="btn garis" id="bTpLalai">Tetapkan semula</button></p></div>
       <div class="tp-pratonton"><div class="tp-alat"><b>Pratonton</b>
-        <select id="tpContoh"><option value="bm">Contoh: Bahasa Melayu</option><option value="ba">Contoh: Bahasa Arab</option></select></div>
+        <select id="tpContoh"><option value="bm">Contoh: Bahasa Melayu</option><option value="ba">Contoh: Bahasa Arab</option><option value="pi">Contoh: Pendidikan Islam (Jawi)</option><option value="bi">Contoh: Bahasa Inggeris</option></select></div>
         <div class="tp-kertas" id="tpKertas"></div></div></div>`;
 
-    const baca = () => ({ tajuk: $("#tpTajuk").value.trim() || "RANCANGAN PENGAJARAN HARIAN (RPH)", rtl_penuh: $("#tpRtl").checked,
+    const baca = () => ({ tajuk: $("#tpTajuk").value.trim() || "RANCANGAN PENGAJARAN HARIAN (RPH)", rtl_penuh: $("#tpRtl").checked, label_bahasa: $("#tpLabel").checked,
       medan: Object.fromEntries($$("[data-m]").map((c) => [c.dataset.m, c.checked])) });
     const lukis = () => { $("#tpKertas").innerHTML = binaHalaman(CONTOH[$("#tpContoh").value], templat(baca()), S.sekolah, S.profil); };
     $$(".tp-susun input, #tpContoh").forEach((i) => (i.oninput = i.onchange = lukis));
     lukis();
-    $("#bTpLalai").onclick = () => { $$("[data-m]").forEach((c) => (c.checked = true)); $("#tpRtl").checked = false; $("#tpTajuk").value = "RANCANGAN PENGAJARAN HARIAN (RPH)"; lukis(); };
+    $("#bTpLalai").onclick = () => { $$("[data-m]").forEach((c) => (c.checked = true)); $("#tpRtl").checked = false; $("#tpLabel").checked = true; $("#tpTajuk").value = "RANCANGAN PENGAJARAN HARIAN (RPH)"; lukis(); };
     $("#bTpSimpan").onclick = (e) => cuba(async () => {
       S.sekolah = semak(await sb.from("sekolah").update({ templat_rph: baca() }).eq("id", S.sekolah.id).select().single());
       toast("Templat RPH disimpan");
