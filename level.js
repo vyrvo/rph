@@ -18,6 +18,14 @@
     { n: 4, nama: "Elite", ikon: "⭐", warna: "#f5a524", syarat: "Banyak RPH mendapat 5 bintang" },
     { n: 5, nama: "Legend", ikon: "🏆", warna: "#a78bfa", syarat: "Purata gred tinggi sepanjang sesi" },
   ];
+  const W={1:["#8a90a8","#c9cddc"],2:["#13a57d","#7fe8c8"],3:["#2f7fd6","#9cc9ff"],4:["#d98a0b","#ffd27a"],5:["#7652e0","#cbb8ff"]};
+  function lencanaSVG(n,s=44){const[a,b]=W[n];const id="lg"+n+Math.random().toString(36).slice(2,6);
+  const perisai="M24 3 L42 9 V22 C42 34 34 42 24 46 C14 42 6 34 6 22 V9 Z";
+  const bintang=(k)=>Array.from({length:k},(_,i)=>{const x=24+(i-(k-1)/2)*5.4;return `<path transform="translate(${x} 35.5) scale(.75)" d="M0 -3.4l1.05 2.13 2.35.34-1.7 1.66.4 2.34L0 1.97l-2.1 1.1.4-2.34-1.7-1.66 2.35-.34z" fill="#fff"/>`}).join("");
+  const mahkota=n===5?`<path d="M14 6l4 5 6-7 6 7 4-5v7H14z" fill="#ffd27a" stroke="#fff" stroke-width="1"/>`:"";
+  const daun=(sisi)=>Array.from({length:5},(_,i)=>{const t=i/4,y=40-t*26,x=24+sisi*(22.5-t*t*3);return `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="1.6" ry="3.4" transform="rotate(${sisi*(35-t*30)} ${x.toFixed(1)} ${y.toFixed(1)})" fill="${n===5?"#ffd27a":b}"/>`}).join("");
+  const sayap=n>=4?daun(-1)+daun(1):"";
+  return `<svg viewBox="-3 0 54 48" width="${s}" height="${s}" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${b}"/><stop offset="1" stop-color="${a}"/></linearGradient></defs>${sayap}<path d="${perisai}" fill="url(#${id})" stroke="#fff" stroke-width="2"/><path d="M24 8 L37 12.5 V22 C37 30.5 31.5 36.5 24 40" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.5"/>${mahkota}<text x="24" y="${n>=2?28:30}" text-anchor="middle" font-family="Sora,Arial,sans-serif" font-weight="800" font-size="17" fill="#fff">${n}</text>${n>=2?bintang(n-1):""}</svg>`;}
   const LALAI = { minggu_tepat: 4, rph5: 10, purata: 4.5 };
   const tetapan = () => ({ ...LALAI, ...(S.sekolah?.tetapan_level || {}) });
 
@@ -25,7 +33,7 @@
   gaya.textContent = `
 .lv-lencana{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:10px 12px;margin-bottom:12px;cursor:pointer;color:#fff;text-align:left;width:100%;font:inherit}
 .lv-lencana:hover{background:rgba(255,255,255,.12)}
-.lv-ikon{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:1.25rem;background:var(--lv,#9aa0b8);box-shadow:0 0 0 3px rgba(255,255,255,.15)}
+.lv-ikon{flex:none;display:grid;place-items:center;filter:drop-shadow(0 2px 4px rgba(0,0,0,.25))}.lv-ikon svg,.lv-cip svg{display:block}
 .lv-teks{flex:1;min-width:0}.lv-teks small{display:block;font-size:.7rem;color:#cfd3ef;letter-spacing:.04em}
 .lv-teks b{font-size:.98rem}
 .lv-bar{height:6px;border-radius:99px;background:rgba(255,255,255,.15);margin:6px 0 3px;overflow:hidden}.lv-bar i{display:block;height:100%;border-radius:99px;background:var(--lv,#9aa0b8)}
@@ -35,7 +43,7 @@
 .lv-tangga{display:grid;gap:8px;margin-top:12px}
 .lv-anak{display:flex;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--garis,#E3E5EF);border-radius:12px}
 .lv-anak.capai{background:#f6fbf9}.lv-anak.kini{border:2px solid var(--lv);background:#fff}
-.lv-anak .lv-ikon{width:34px;height:34px;font-size:1.05rem;box-shadow:none}
+
 .lv-anak.belum .lv-ikon{filter:grayscale(1);opacity:.5}
 .lv-anak b{display:block}.lv-anak small{color:var(--kelabu)}
 .lv-semak{list-style:none;padding:0;margin:8px 0 0;font-size:.85rem}.lv-semak li{padding:3px 0}
@@ -110,14 +118,14 @@
     d.style.setProperty("--lv", LEVEL[h.lv].warna);
     d.innerHTML = `<div class="baris ruang"><h2 style="margin:0">Level guru</h2><button class="btn kecil garis" id="lvTutup">✕</button></div>
       <div class="lv-tangga">${LEVEL.slice(1).reverse().map((L) => `<div class="lv-anak ${L.n === h.lv ? "kini" : L.n < h.lv ? "capai" : "belum"}" style="--lv:${L.warna}">
-        <span class="lv-ikon">${L.ikon}</span><div><b>Level ${L.n} · ${L.nama}${L.n === h.lv ? " (anda)" : ""}</b><small>${L.syarat}</small></div></div>`).join("")}</div>
+        <span class="lv-ikon">${lencanaSVG(L.n, 38)}</span><div><b>Level ${L.n} · ${L.nama}${L.n === h.lv ? " (anda)" : ""}</b><small>${L.syarat}</small></div></div>`).join("")}</div>
       <h3 style="margin:16px 0 0">Kemajuan anda</h3>${senaraiSyarat(h)}`;
     $("#lvTutup", d).onclick = () => d.close();
     d.showModal();
   }
   function tahniah(lv) {
     const L = LEVEL[lv], el = document.createElement("div");
-    el.className = "lv-tahniah"; el.innerHTML = `<div>${L.ikon}</div><b>Tahniah!</b><br>Anda kini Level ${lv} · ${L.nama}`;
+    el.className = "lv-tahniah"; el.innerHTML = `<div>${lencanaSVG(lv, 90)}</div><b>Tahniah!</b><br>Anda kini Level ${lv} · ${L.nama}`;
     document.body.append(el); requestAnimationFrame(() => el.classList.add("tunjuk"));
     setTimeout(() => { el.classList.remove("tunjuk"); setTimeout(() => el.remove(), 400); }, 3200);
   }
@@ -129,7 +137,7 @@
     try {
       const h = await kiraSaya(), L = LEVEL[h.lv];
       tempat.insertAdjacentHTML("afterbegin", `<button type="button" class="lv-lencana" id="lvLencana" style="--lv:${L.warna}">
-        <span class="lv-ikon">${L.ikon}</span><span class="lv-teks"><small>LEVEL ${h.lv}</small><b>${L.nama}</b>
+        <span class="lv-ikon">${lencanaSVG(h.lv, 46)}</span><span class="lv-teks"><small>LEVEL ${h.lv}</small><b>${L.nama}</b>
         <span class="lv-bar"><i style="width:${Math.round(h.maju * 100)}%"></i></span><span class="lv-nota">${esc(h.nota)}</span></span></button>`);
       $("#lvLencana").onclick = () => bukaTangga(h);
       const k = "vyrvo-level-" + S.user.id;
@@ -157,9 +165,9 @@
     const bil = [0, 0, 0, 0, 0, 0]; baris.forEach((b) => bil[b.h.lv]++);
     app().insertAdjacentHTML("beforeend", `<div class="kad"><div class="baris ruang"><h2>Papan level guru</h2>
       ${S.profil.peranan === "admin_sekolah" ? `<a class="btn kecil garis" href="#sekolah?t=level">⚙ Tetapan level</a>` : ""}</div>
-      <div class="lv-ringkas">${LEVEL.slice(1).reverse().map((L) => `<span class="lv-cip" style="--lv:${L.warna}">${L.ikon} ${L.nama} · ${bil[L.n]}</span>`).join("")}</div>
+      <div class="lv-ringkas">${LEVEL.slice(1).reverse().map((L) => `<span class="lv-cip" style="--lv:${L.warna}">${lencanaSVG(L.n, 20)} ${L.nama} · ${bil[L.n]}</span>`).join("")}</div>
       <table class="lv-papan"><thead><tr><th>Guru</th><th>Level</th><th>Minggu tepat</th><th>RPH ★5</th><th>Purata</th><th>Seterusnya</th></tr></thead><tbody>
-      ${baris.map(({ g, h }) => `<tr><td>${esc(g.nama)}</td><td><span class="lv-cip" style="--lv:${LEVEL[h.lv].warna}">${LEVEL[h.lv].ikon} ${h.lv} · ${LEVEL[h.lv].nama}</span></td>
+      ${baris.map(({ g, h }) => `<tr><td>${esc(g.nama)}</td><td><span class="lv-cip" style="--lv:${LEVEL[h.lv].warna}">${lencanaSVG(h.lv, 20)} ${h.lv} · ${LEVEL[h.lv].nama}</span></td>
         <td>${h.st.tepat}</td><td>${h.st.rph5}</td><td>${h.st.bilGred ? h.st.purata.toFixed(1) : "-"}</td><td class="kecil">${esc(h.nota)}</td></tr>`).join("")}
       </tbody></table></div>`);
     return r0;
@@ -182,11 +190,11 @@
     $(".sek-isi").innerHTML = `<div class="kad"><h2>Tetapan level guru</h2>
       <p class="kecil">Level dikira automatik setiap hari dan boleh naik atau turun. Ubah syarat ikut keperluan sekolah.</p>
       <div class="lv-tangga">
-        <div class="lv-anak" style="--lv:${LEVEL[1].warna}"><span class="lv-ikon">${LEVEL[1].ikon}</span><div><b>Level 1 · Rookie</b><small>Semua guru bermula di sini</small></div></div>
-        <div class="lv-anak" style="--lv:${LEVEL[2].warna}"><span class="lv-ikon">${LEVEL[2].ikon}</span><div><b>Level 2 · Challenger</b><small>Maklumat Guru lengkap (No. KP, jantina, opsyen) dan jadual waktu diisi</small></div></div>
-        <div class="lv-anak" style="--lv:${LEVEL[3].warna}"><span class="lv-ikon">${LEVEL[3].ikon}</span><div style="flex:1"><b>Level 3 · Pro</b><small>Bilangan minggu berturut RPH dihantar tidak lewat</small></div><input id="lvM" type="number" min="1" max="20" value="${t.minggu_tepat}" style="width:80px;margin:0"></div>
-        <div class="lv-anak" style="--lv:${LEVEL[4].warna}"><span class="lv-ikon">${LEVEL[4].ikon}</span><div style="flex:1"><b>Level 4 · Elite</b><small>Bilangan RPH mendapat 5 bintang dalam sesi</small></div><input id="lvR" type="number" min="1" max="500" value="${t.rph5}" style="width:80px;margin:0"></div>
-        <div class="lv-anak" style="--lv:${LEVEL[5].warna}"><span class="lv-ikon">${LEVEL[5].ikon}</span><div style="flex:1"><b>Level 5 · Legend</b><small>Purata gred minimum sepanjang sesi</small></div><input id="lvP" type="number" min="1" max="5" step="0.1" value="${t.purata}" style="width:80px;margin:0"></div>
+        <div class="lv-anak" style="--lv:${LEVEL[1].warna}"><span class="lv-ikon">${lencanaSVG(1, 38)}</span><div><b>Level 1 · Rookie</b><small>Semua guru bermula di sini</small></div></div>
+        <div class="lv-anak" style="--lv:${LEVEL[2].warna}"><span class="lv-ikon">${lencanaSVG(2, 38)}</span><div><b>Level 2 · Challenger</b><small>Maklumat Guru lengkap (No. KP, jantina, opsyen) dan jadual waktu diisi</small></div></div>
+        <div class="lv-anak" style="--lv:${LEVEL[3].warna}"><span class="lv-ikon">${lencanaSVG(3, 38)}</span><div style="flex:1"><b>Level 3 · Pro</b><small>Bilangan minggu berturut RPH dihantar tidak lewat</small></div><input id="lvM" type="number" min="1" max="20" value="${t.minggu_tepat}" style="width:80px;margin:0"></div>
+        <div class="lv-anak" style="--lv:${LEVEL[4].warna}"><span class="lv-ikon">${lencanaSVG(4, 38)}</span><div style="flex:1"><b>Level 4 · Elite</b><small>Bilangan RPH mendapat 5 bintang dalam sesi</small></div><input id="lvR" type="number" min="1" max="500" value="${t.rph5}" style="width:80px;margin:0"></div>
+        <div class="lv-anak" style="--lv:${LEVEL[5].warna}"><span class="lv-ikon">${lencanaSVG(5, 38)}</span><div style="flex:1"><b>Level 5 · Legend</b><small>Purata gred minimum sepanjang sesi</small></div><input id="lvP" type="number" min="1" max="5" step="0.1" value="${t.purata}" style="width:80px;margin:0"></div>
       </div>
       <p class="baris" style="margin-top:14px"><button class="btn" id="bLvSimpan">Simpan tetapan</button><button class="btn garis" id="bLvLalai">Tetapkan semula</button><a class="btn garis" href="#semakan">Lihat papan level</a></p></div>`;
     $("#bLvLalai").onclick = () => { $("#lvM").value = LALAI.minggu_tepat; $("#lvR").value = LALAI.rph5; $("#lvP").value = LALAI.purata; };
