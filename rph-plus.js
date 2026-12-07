@@ -8,6 +8,8 @@
 (() => {
   const gaya = document.createElement("style");
   gaya.textContent = `
+.baris:has(>#pilihM){flex-wrap:nowrap;align-items:center;gap:6px}
+#pilihM{width:auto;min-width:0;max-width:240px;margin:0}
 .rp-kemajuan{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .rp-bar{flex:1;min-width:160px;height:8px;border-radius:99px;background:var(--garis,#E3E5EF);overflow:hidden}
 .rp-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--ungu,#6d4aff),var(--hijau,#2ed3a2));border-radius:99px}
