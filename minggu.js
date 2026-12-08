@@ -51,6 +51,17 @@
     return tambahHari(s[s.length - 1], (m - s.length) * 7);
   };
 
+  // Hari di luar sesi persekolahan (cth. Ahad 3 Jan 2027 bagi Kumpulan A bila sesi mula Isnin 4 Jan) dianggap tiada PdP
+  const asalCuti = cutiPada;
+  cutiPada = function (d) {
+    if (S.sesi && d) {
+      if (d < S.sesi.mula) return { nama: "Sebelum sesi bermula", dari: d, hingga: d };
+      const tamat = kumpulan() === "A" ? S.sesi.tamat_a : S.sesi.tamat_b;
+      if (tamat && d > tamat) return { nama: "Cuti akhir tahun", dari: d, hingga: d };
+    }
+    return asalCuti(d);
+  };
+
   // Label dropdown minggu: tunjukkan julat tarikh (cth. "Minggu 9 (1–5 Mac)")
   const tkh = (d, opt) => new Date(d + "T00:00:00").toLocaleDateString("ms-MY", opt);
   new MutationObserver(() => {
@@ -60,7 +71,7 @@
     const hari = hariSekolah(), mulaKe = kumpulan() === "A" ? 0 : 1;
     [...sel.options].forEach((o) => {
       const m = +o.value; if (!m) return;
-      const a = tarikhMinggu(m), b = tambahHari(a, (hari[hari.length - 1] - mulaKe + 7) % 7);
+      const a0 = tarikhMinggu(m), a = S.sesi && a0 < S.sesi.mula ? S.sesi.mula : a0, b = tambahHari(a0, (hari[hari.length - 1] - mulaKe + 7) % 7);
       const sama = a.slice(5, 7) === b.slice(5, 7);
       o.textContent = `Minggu ${m} (${sama ? tkh(a, { day: "numeric" }) : tkh(a, { day: "numeric", month: "short" })}–${tkh(b, { day: "numeric", month: "short" })})`;
     });
