@@ -19,7 +19,7 @@ window.GAYA_RPH = (() => {
     amiri: ["Amiri", "Amiri,'Traditional Arabic',serif", "Amiri:wght@400;700"], scheherazade: ["Scheherazade New", "'Scheherazade New','Traditional Arabic',serif", "Scheherazade+New:wght@400;700"] };
   const SAIZ = { s: ["Kecil", "9pt"], m: ["Sederhana", "10pt"], l: ["Besar", "11.5pt"] };
   const LALAI = { tema: "klasik", warna: "#4b33c9", fon: "arial", fon_arab: "naskh", saiz: "m", jadual: "grid", kepala_jadual: "lembut", garis: "nipis", label: "kiri", jarak: "biasa",
-    header: { susun: "lalai", img1: "", img2: "", banner: "", nama: true, baris2: "", tajuk: true, moto: "", latar: "putih", latar_warna: "#111633", garis_bawah: "nipis", saiz: "kecil" } };
+    header: { susun: "lalai", img1: "", img2: "", banner: "", nama: true, baris2: "", tajuk: true, moto: "", latar: "putih", latar_warna: "#111633", garis_bawah: "nipis", saiz: "kecil", banner_tinggi: "130", banner_pos: "50" } };
   const gabung = (g) => ({ ...LALAI, ...(g || {}), header: { ...LALAI.header, ...(g?.header || {}) } });
 
   /* ---------- Fon (dimuat bila perlu) ---------- */
@@ -51,7 +51,8 @@ window.GAYA_RPH = (() => {
 .rph-cetak.gx .gh-a{display:flex;align-items:center;gap:12px}
 .rph-cetak.gx .gh-a>.gh-teks{flex:1}
 .rph-cetak.gx .gh img.gh-logo{height:var(--gl);width:auto;max-width:30%;object-fit:contain}
-.rph-cetak.gx .gh img.gh-banner{display:block;width:100%;height:auto;max-height:180px;object-fit:contain;margin:0 auto}
+.rph-cetak.gx .gh img.gh-banner{display:block;width:100%;height:var(--bt,130px);object-fit:cover;object-position:50% var(--bp,50%);margin:0 auto;border-radius:4px}
+.rph-cetak.gx .gh img.gh-banner.asli{height:auto;object-fit:contain}
 .rph-cetak.gx .gh-teks div{line-height:1.3}
 .rph-cetak.gx .gh-nama{font-weight:700;font-size:calc(var(--gt) * .95)}
 .rph-cetak.gx .gh-tajuk{font-weight:800;font-size:var(--gt);margin:2px 0;letter-spacing:.02em}
@@ -101,7 +102,7 @@ window.GAYA_RPH = (() => {
     let isi = "";
     if (h.susun === "A") isi = `<div class="gh-a">${img(h.img1) || (h.img2 ? '<span style="width:var(--gl)"></span>' : "")}${teks}${img(h.img2) || (h.img1 ? '<span style="width:var(--gl)"></span>' : "")}</div>`;
     else if (h.susun === "B") isi = `${h.img1 ? `<div>${img(h.img1)}</div>` : ""}${teks}`;
-    else if (h.susun === "C") isi = `${h.banner ? `<img class="gh-banner" src="${h.banner}" alt="">` : ""}${h.tajuk ? `<div class="gh-teks" style="margin-top:6px"><div class="gh-tajuk">${esc(tajuk)}</div></div>` : ""}`;
+    else if (h.susun === "C") isi = `${h.banner ? `<img class="gh-banner${h.banner_tinggi === "asli" ? " asli" : ""}" src="${h.banner}" alt="" style="--bt:${+h.banner_tinggi || 130}px;--bp:${+h.banner_pos}%">` : ""}${h.tajuk ? `<div class="gh-teks" style="margin-top:6px"><div class="gh-tajuk">${esc(tajuk)}</div></div>` : ""}`;
     else isi = teks;
     return `<div class="kepala gh gb-${h.garis_bawah}" style="background:${bg};color:${fg}${h.susun === "C" && h.latar === "putih" ? ";padding:0 0 8px" : ""}">${isi}</div>`;
   }
@@ -139,7 +140,10 @@ window.GAYA_RPH = (() => {
       ${h.susun === "lalai" ? `<p class="kecil" style="margin:0">Header asal guna logo & nama sekolah dari bahagian "Kepala" di atas. Pilih susun atur lain untuk header tersuai.</p>` : `
       ${h.susun === "A" ? slotGambar("img1", "Logo kiri (cth. logo sekolah)") + slotGambar("img2", "Logo kanan (cth. logo KPM)") : ""}
       ${h.susun === "B" ? slotGambar("img1", "Logo tengah") : ""}
-      ${h.susun === "C" ? slotGambar("banner", "Banner penuh (cadangan 1600×300 px)") : ""}
+      ${h.susun === "C" ? slotGambar("banner", "Banner penuh (nisbah lebar 5:1, cth. 1600×320 px)") + `<div class="gy-pilih">
+        <label>Tinggi banner<select id="ghBT">${pilihan({ 90: "Rendah (90 px)", 110: "Sederhana rendah (110 px)", 130: "Sederhana (130 px)", 160: "Tinggi (160 px)", asli: "Ikut gambar asal" }, String(h.banner_tinggi))}</select></label>
+        <label>Bahagian dipapar<select id="ghBP">${pilihan({ 0: "Atas", 25: "Atas-tengah", 50: "Tengah", 75: "Bawah-tengah", 100: "Bawah" }, String(h.banner_pos))}</select></label></div>
+      <p class="kecil" style="margin:4px 0 6px">Gambar dipotong atas/bawah secara automatik supaya sesuai. Pilih bahagian yang mahu dikekalkan.</p>` : ""}
       ${h.susun !== "C" ? `<label class="tp-suis"><span>Nama sekolah (automatik)</span><input type="checkbox" id="ghNama" ${h.nama ? "checked" : ""}></label>
       <label style="font-size:.8rem;color:var(--kelabu);margin-top:6px;display:block">Baris 2 (alamat / kod sekolah)<input id="ghB2" value="${esc(h.baris2)}" placeholder="cth. Jalan Bulan Sabit, 98000 Miri · YBA1234"></label>` : ""}
       <label class="tp-suis"><span>Tajuk dokumen</span><input type="checkbox" id="ghTajuk" ${h.tajuk ? "checked" : ""}></label>
@@ -157,7 +161,7 @@ window.GAYA_RPH = (() => {
     G = { ...G, fon: v("gyFon", G.fon), fon_arab: v("gyFonA", G.fon_arab), saiz: v("gySaiz", G.saiz), jarak: v("gyJarak", G.jarak), jadual: v("gyJadual", G.jadual),
       kepala_jadual: v("gyKj", G.kepala_jadual), garis: v("gyGaris", G.garis), label: v("gyLabel", G.label), warna: v("gyWarna", G.warna),
       header: { ...h, nama: v("ghNama", h.nama), baris2: v("ghB2", h.baris2), tajuk: v("ghTajuk", h.tajuk), moto: v("ghMoto", h.moto), latar: v("ghLatar", h.latar),
-        latar_warna: v("ghLatarW", h.latar_warna), garis_bawah: v("ghGaris", h.garis_bawah), saiz: v("ghSaiz", h.saiz) } };
+        latar_warna: v("ghLatarW", h.latar_warna), garis_bawah: v("ghGaris", h.garis_bawah), saiz: v("ghSaiz", h.saiz), banner_tinggi: v("ghBT", h.banner_tinggi), banner_pos: v("ghBP", h.banner_pos) } };
     return G;
   }
   // Kecilkan gambar dalam pelayar → data URL (PNG kekal lut sinar untuk logo, JPEG untuk banner)
@@ -165,13 +169,13 @@ window.GAYA_RPH = (() => {
     return new Promise((ok, gagal) => {
       const im = new Image(), u = URL.createObjectURL(fail);
       im.onload = () => {
-        const maxW = banner ? 1600 : 400, maxH = banner ? 400 : 240, k = Math.min(1, maxW / im.width, maxH / im.height);
+        const maxW = banner ? 1600 : 400, maxH = banner ? 1100 : 240, k = Math.min(1, maxW / im.width, maxH / im.height);
         const c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
         const x = c.getContext("2d"); if (banner) { x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); } x.drawImage(im, 0, 0, c.width, c.height);
         URL.revokeObjectURL(u);
         let d = c.toDataURL(banner ? "image/jpeg" : "image/png", 0.85);
         if (!banner && d.length > 160000) d = c.toDataURL("image/webp", 0.9);
-        d.length > 420000 ? gagal(new Error("Gambar terlalu besar selepas dikecilkan")) : ok(d);
+        d.length > 700000 ? gagal(new Error("Gambar terlalu besar selepas dikecilkan")) : ok(d);
       };
       im.onerror = () => gagal(new Error("Fail bukan gambar yang sah"));
       im.src = u;
