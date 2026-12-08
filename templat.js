@@ -7,6 +7,7 @@
  */
 "use strict";
 (() => {
+  if (!window.GAYA_RPH) { const sk = document.createElement("script"); sk.src = "gaya-rph.js"; document.head.append(sk); }
   const fon = document.createElement("link");
   fon.rel = "stylesheet"; fon.href = "https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;600&display=swap";
   document.head.append(fon);
@@ -42,7 +43,7 @@
   const LALAI = Object.fromEntries(BAHAGIAN.flatMap(([, s]) => s.map(([k]) => [k, true])));
   const templat = (sumber) => {
     const t = sumber || S.sekolah?.templat_rph || {};
-    return { tajuk: t.tajuk || "RANCANGAN PENGAJARAN HARIAN (RPH)", rtl_penuh: !!t.rtl_penuh, label_bahasa: t.label_bahasa !== false, medan: { ...LALAI, ...(t.medan || {}), asas: true } };
+    return { tajuk: t.tajuk || "RANCANGAN PENGAJARAN HARIAN (RPH)", rtl_penuh: !!t.rtl_penuh, label_bahasa: t.label_bahasa !== false, gaya: t.gaya || null, medan: { ...LALAI, ...(t.medan || {}), asas: true } };
   };
   const subjekArab = (r) => /arab|islam|jawi|quran|عرب|اسلام|ڤنديديقن/i.test(`${r.subjek_nama || ""}`);
   const kunciL = (s) => String(s || "").toUpperCase().replace(/\s+/g, " ").trim();
@@ -66,14 +67,13 @@
       capai: (a, b) => `${a}/${b} மாணவர்கள் நோக்கத்தை அடைந்தனர். `, tidak: "கற்றல் கற்பித்தல் நடைபெறவில்லை:", sedia: "தயாரித்தவர்:", semak: "சரிபார்த்தவர்:", sah: "உறுதிப்படுத்தப்பட்டது", tajuk: "நாள் பாடத்திட்டம்" },
   };
   const HARI_J = ["احد", "اثنين", "ثلاث", "رابو", "خميس", "جمعة", "سبتو"];
-  const BULAN_J = ["جانواري", "فيبرواري", "مچ", "اڤريل", "مي", "جون", "جولاي", "اوݢوس", "سيڤتيمبر", "اوکتوبر", "نوۏيمبر", "ديسيمبر"];
+  const BULAN_J = ["جانواري", "فيبرواري", "مac", "اڤريل", "مي", "جون", "جولاي", "اوݢوس", "سيڤتيمبر", "اوکتوبر", "نوۏيمبر", "ديسيمبر"].map((b, i) => (i === 2 ? "مچ" : b));
   function tarikhIkut(b, t) {
     const d = new Date(t + "T00:00:00");
     if (b === "jawi") return `${HARI_J[d.getDay()]}، ${d.getDate()} ${BULAN_J[d.getMonth()]} ${d.getFullYear()}`;
     const loc = { en: "en-GB", ar: "ar-u-nu-latn", zh: "zh-CN", ta: "ta-IN" }[b];
     return loc ? d.toLocaleDateString(loc, { weekday: "long", day: "numeric", month: "long", year: "numeric" }) : tarikhBM(t);
   }
-  const NAMA_SUBJEK = { "Bahasa Inggeris": "English", "Bahasa Arab": "اللغة العربية", "Pendidikan Islam": "ڤنديديقن اسلام" };
 
   /* ---------- Bina satu halaman RPH ---------- */
   function binaHalaman(r, t, sek, guru) {
@@ -89,16 +89,17 @@
       return `<tr><th>${s[0][1]}</th><td>${s[0][2]}</td><th style="width:14%">${s[1][1]}</th><td>${s[1][2]}</td></tr>`;
     };
     const minggu = r.minggu ?? mingguKe(r.tarikh);
-    const jumMurid = r.bilangan_murid ?? ((r.murid_capai || 0) + (r.murid_tidak_capai || 0));
     const refleksi = r.tidak_dilaksanakan ? `<b>${X?.tidak || "PdP tidak dilaksanakan:"}</b> ${esc(r.sebab_tidak || "")}` :
-      `${r.murid_capai != null ? (X ? X.capai(r.murid_capai, jumMurid) : `${r.murid_capai}/${jumMurid} murid mencapai objektif. `) : ""}${nl(r.refleksi || "")}`;
-    return `<div class="halaman rph-cetak${rtl ? " rtl-penuh" : ""}"${rtl ? ' dir="rtl"' : ""}>
-    ${M.logo || M.nama_sekolah || t.tajuk ? `<div class="kepala">${M.logo && sek?.logo_url ? `<img src="${esc(sek.logo_url)}" alt="">` : ""}<div>
+      `${r.murid_capai != null ? (X ? X.capai(r.murid_capai, r.bilangan_murid ?? (r.murid_capai + (r.murid_tidak_capai || 0))) : `${r.murid_capai}/${r.bilangan_murid ?? (r.murid_capai + (r.murid_tidak_capai || 0))} murid mencapai objektif. `) : ""}${nl(r.refleksi || "")}`;
+    const tajukDok = X && t.tajuk === "RANCANGAN PENGAJARAN HARIAN (RPH)" ? X.tajuk : t.tajuk;
+    const GY = window.GAYA_RPH, ga = GY ? GY.atribut(t.gaya) : { kelas: "", gaya: "" }, hd = GY ? GY.header(t.gaya, sek, guru, tajukDok) : null;
+    return `<div class="halaman rph-cetak${rtl ? " rtl-penuh" : ""}${ga.kelas}" style="${ga.gaya}"${rtl ? ' dir="rtl"' : ""}>
+    ${hd !== null ? hd : M.logo || M.nama_sekolah || t.tajuk ? `<div class="kepala">${M.logo && sek?.logo_url ? `<img src="${esc(sek.logo_url)}" alt="">` : ""}<div>
       <h2>${esc(X && t.tajuk === "RANCANGAN PENGAJARAN HARIAN (RPH)" ? X.tajuk : t.tajuk)}</h2>${M.nama_sekolah ? `<div>${esc(sek?.nama || guru.tetapan?.nama_sekolah || "")}</div>` : ""}</div></div>` : ""}
     <table>
       <tr><th>${L?.tarikh ? lb("_th", "Tarikh / Hari") : "Tarikh / Hari"}</th><td${M.minggu ? "" : ' colspan="3"'}>${esc(tarikhIkut(B, r.tarikh))}</td>${M.minggu ? `<th style="width:14%">${lb("minggu", "Minggu")}</th><td>${minggu ?? "-"}</td>` : ""}</tr>
       <tr><th>${lb("masa", "Masa")}</th><td>${masa(r.masa_mula)} – ${masa(r.masa_tamat)}</td><th style="width:14%">${lb("kelas", "Kelas")}</th><td>${esc(r.kelas)}</td></tr>
-      <tr><th>${lb("subjek", "Mata pelajaran")}</th><td${M.murid ? "" : ' colspan="3"'}>${esc(X && NAMA_SUBJEK[r.subjek_nama] ? NAMA_SUBJEK[r.subjek_nama] : r.subjek_nama)}</td>${M.murid ? `<th>${lb("murid", "Murid")}</th><td>${r.bilangan_murid ?? "-"}</td>` : ""}</tr>
+      <tr><th>${lb("subjek", "Mata pelajaran")}</th><td${M.murid ? "" : ' colspan="3"'}>${esc(({ "Bahasa Inggeris": "English", "Bahasa Arab": "اللغة العربية", "Pendidikan Islam": "ڤنديديقن اسلام" })[r.subjek_nama] && X ? ({ "Bahasa Inggeris": "English", "Bahasa Arab": "اللغة العربية", "Pendidikan Islam": "ڤنديديقن اسلام" })[r.subjek_nama] : r.subjek_nama)}</td>${M.murid ? `<th>${lb("murid", "Murid")}</th><td>${r.bilangan_murid ?? "-"}</td>` : ""}</tr>
       ${baris("tema", "Tema / Unit", r.tema, esc(r.tema || "-"))}
       ${baris("tajuk", "Tajuk", r.tajuk, esc(r.tajuk || "-"))}
       ${baris("sk", "Standard Kandungan", r.sk_teks)}
@@ -194,17 +195,21 @@
         <div class="tp-kumpulan"><h3>Bahasa Arab & Pendidikan Islam (Jawi)</h3>
           <p class="kecil" style="margin:0 0 6px">Teks tulisan Arab/Jawi sentiasa ditulis kanan-ke-kiri dalam ruangannya, manakala susun atur borang bermula dari kiri.</p>
           <label class="tp-suis"><span>Terbalikkan susun atur borang (kanan-ke-kiri penuh)</span><input type="checkbox" id="tpRtl" ${t.rtl_penuh ? "checked" : ""}></label></div>
+        <div id="gyPanel">${window.GAYA_RPH ? GAYA_RPH.ui(t.gaya) : ""}</div>
         <p class="baris" style="margin-top:14px"><button class="btn" id="bTpSimpan">Simpan templat</button><button class="btn garis" id="bTpLalai">Tetapkan semula</button></p></div>
       <div class="tp-pratonton"><div class="tp-alat"><b>Pratonton</b>
         <select id="tpContoh"><option value="bm">Contoh: Bahasa Melayu</option><option value="ba">Contoh: Bahasa Arab</option><option value="pi">Contoh: Pendidikan Islam (Jawi)</option><option value="bi">Contoh: Bahasa Inggeris</option></select></div>
         <div class="tp-kertas" id="tpKertas"></div></div></div>`;
 
-    const baca = () => ({ tajuk: $("#tpTajuk").value.trim() || "RANCANGAN PENGAJARAN HARIAN (RPH)", rtl_penuh: $("#tpRtl").checked, label_bahasa: $("#tpLabel").checked,
+    const baca = () => ({ tajuk: $("#tpTajuk").value.trim() || "RANCANGAN PENGAJARAN HARIAN (RPH)", rtl_penuh: $("#tpRtl").checked, label_bahasa: $("#tpLabel").checked, gaya: window.GAYA_RPH ? GAYA_RPH.baca() : (t.gaya || null),
       medan: Object.fromEntries($$("[data-m]").map((c) => [c.dataset.m, c.checked])) });
     const lukis = () => { $("#tpKertas").innerHTML = binaHalaman(CONTOH[$("#tpContoh").value], templat(baca()), S.sekolah, S.profil); };
     $$(".tp-susun input, #tpContoh").forEach((i) => (i.oninput = i.onchange = lukis));
+    const panel = $("#gyPanel");
+    const lukisSemula = () => { panel.innerHTML = GAYA_RPH.ui(GAYA_RPH.semasa()); GAYA_RPH.ikat(panel, lukis, lukisSemula); lukis(); };
+    if (window.GAYA_RPH) GAYA_RPH.ikat(panel, lukis, lukisSemula);
     lukis();
-    $("#bTpLalai").onclick = () => { $$("[data-m]").forEach((c) => (c.checked = true)); $("#tpRtl").checked = false; $("#tpLabel").checked = true; $("#tpTajuk").value = "RANCANGAN PENGAJARAN HARIAN (RPH)"; lukis(); };
+    $("#bTpLalai").onclick = () => { if (window.GAYA_RPH) { panel.innerHTML = GAYA_RPH.ui(null); GAYA_RPH.ikat(panel, lukis, lukisSemula); } $$("[data-m]").forEach((c) => (c.checked = true)); $("#tpRtl").checked = false; $("#tpLabel").checked = true; $("#tpTajuk").value = "RANCANGAN PENGAJARAN HARIAN (RPH)"; lukis(); };
     $("#bTpSimpan").onclick = (e) => cuba(async () => {
       S.sekolah = semak(await sb.from("sekolah").update({ templat_rph: baca() }).eq("id", S.sekolah.id).select().single());
       toast("Templat RPH disimpan");
