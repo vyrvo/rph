@@ -19,7 +19,7 @@ window.GAYA_RPH = (() => {
     amiri: ["Amiri", "Amiri,'Traditional Arabic',serif", "Amiri:wght@400;700"], scheherazade: ["Scheherazade New", "'Scheherazade New','Traditional Arabic',serif", "Scheherazade+New:wght@400;700"] };
   const SAIZ = { s: ["Kecil", "9pt"], m: ["Sederhana", "10pt"], l: ["Besar", "11.5pt"] };
   const LALAI = { tema: "klasik", warna: "#4b33c9", fon: "arial", fon_arab: "naskh", saiz: "m", jadual: "grid", kepala_jadual: "lembut", garis: "nipis", label: "kiri", jarak: "biasa",
-    header: { susun: "lalai", img1: "", img2: "", banner: "", nama: true, baris2: "", tajuk: true, moto: "", latar: "putih", latar_warna: "#111633", garis_bawah: "nipis", saiz: "kecil", banner_tinggi: "130", banner_pos: "50" } };
+    header: { susun: "lalai", img1: "", img2: "", banner: "", nama: true, baris2: "", tajuk: true, moto: "", latar: "putih", latar_warna: "#111633", garis_bawah: "nipis", saiz: "kecil", banner_tinggi: "90", banner_pos: "50" } };
   const gabung = (g) => ({ ...LALAI, ...(g || {}), header: { ...LALAI.header, ...(g?.header || {}) } });
 
   /* ---------- Fon (dimuat bila perlu) ---------- */
@@ -51,7 +51,7 @@ window.GAYA_RPH = (() => {
 .rph-cetak.gx .gh-a{display:flex;align-items:center;gap:12px}
 .rph-cetak.gx .gh-a>.gh-teks{flex:1}
 .rph-cetak.gx .gh img.gh-logo{height:var(--gl);width:auto;max-width:30%;object-fit:contain}
-.rph-cetak.gx .gh img.gh-banner{display:block;width:100%;height:var(--bt,130px);object-fit:cover;object-position:50% var(--bp,50%);margin:0 auto;border-radius:4px}
+.rph-cetak.gx .gh img.gh-banner{display:block;width:100%;height:var(--bt,90px);object-fit:cover;object-position:50% var(--bp,50%);margin:0 auto;border-radius:4px}
 .rph-cetak.gx .gh img.gh-banner.asli{height:auto;object-fit:contain}
 .rph-cetak.gx .gh-teks div{line-height:1.3}
 .rph-cetak.gx .gh-nama{font-weight:700;font-size:calc(var(--gt) * .95)}
@@ -102,7 +102,7 @@ window.GAYA_RPH = (() => {
     let isi = "";
     if (h.susun === "A") isi = `<div class="gh-a">${img(h.img1) || (h.img2 ? '<span style="width:var(--gl)"></span>' : "")}${teks}${img(h.img2) || (h.img1 ? '<span style="width:var(--gl)"></span>' : "")}</div>`;
     else if (h.susun === "B") isi = `${h.img1 ? `<div>${img(h.img1)}</div>` : ""}${teks}`;
-    else if (h.susun === "C") isi = `${h.banner ? `<img class="gh-banner${h.banner_tinggi === "asli" ? " asli" : ""}" src="${h.banner}" alt="" style="--bt:${+h.banner_tinggi || 130}px;--bp:${+h.banner_pos}%">` : ""}${h.tajuk ? `<div class="gh-teks" style="margin-top:6px"><div class="gh-tajuk">${esc(tajuk)}</div></div>` : ""}`;
+    else if (h.susun === "C") isi = `${h.banner ? `<img class="gh-banner${h.banner_tinggi === "asli" ? " asli" : ""}" src="${h.banner}" alt="" style="--bt:${+h.banner_tinggi || 90}px;--bp:${+h.banner_pos}%">` : ""}${h.tajuk ? `<div class="gh-teks" style="margin-top:6px"><div class="gh-tajuk">${esc(tajuk)}</div></div>` : ""}`;
     else isi = teks;
     return `<div class="kepala gh gb-${h.garis_bawah}" style="background:${bg};color:${fg}${h.susun === "C" && h.latar === "putih" ? ";padding:0 0 8px" : ""}">${isi}</div>`;
   }
@@ -140,8 +140,8 @@ window.GAYA_RPH = (() => {
       ${h.susun === "lalai" ? `<p class="kecil" style="margin:0">Header asal guna logo & nama sekolah dari bahagian "Kepala" di atas. Pilih susun atur lain untuk header tersuai.</p>` : `
       ${h.susun === "A" ? slotGambar("img1", "Logo kiri (cth. logo sekolah)") + slotGambar("img2", "Logo kanan (cth. logo KPM)") : ""}
       ${h.susun === "B" ? slotGambar("img1", "Logo tengah") : ""}
-      ${h.susun === "C" ? slotGambar("banner", "Banner penuh (nisbah lebar 5:1, cth. 1600×320 px)") + `<div class="gy-pilih">
-        <label>Tinggi banner<select id="ghBT">${pilihan({ 90: "Rendah (90 px)", 110: "Sederhana rendah (110 px)", 130: "Sederhana (130 px)", 160: "Tinggi (160 px)", asli: "Ikut gambar asal" }, String(h.banner_tinggi))}</select></label>
+      ${h.susun === "C" ? slotGambar("banner", "Banner penuh (saiz cadangan 1600×190 px)") + `<div class="gy-pilih">
+        <label>Tinggi banner<select id="ghBT">${pilihan({ 90: "Rendah (90 px) · disyorkan", 110: "Sederhana rendah (110 px)", 130: "Sederhana (130 px)", 160: "Tinggi (160 px)", asli: "Ikut gambar asal" }, String(h.banner_tinggi))}</select></label>
         <label>Bahagian dipapar<select id="ghBP">${pilihan({ 0: "Atas", 25: "Atas-tengah", 50: "Tengah", 75: "Bawah-tengah", 100: "Bawah" }, String(h.banner_pos))}</select></label></div>
       <p class="kecil" style="margin:4px 0 6px">Gambar dipotong atas/bawah secara automatik supaya sesuai. Pilih bahagian yang mahu dikekalkan.</p>` : ""}
       ${h.susun !== "C" ? `<label class="tp-suis"><span>Nama sekolah (automatik)</span><input type="checkbox" id="ghNama" ${h.nama ? "checked" : ""}></label>
