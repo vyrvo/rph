@@ -13,6 +13,30 @@
   const getar = (p = 12) => { try { navigator.vibrate?.(p); } catch { /* */ } };
   const halaman = () => location.hash.slice(1).split("?")[0] || "utama";
 
+  /* ---------- Teks dwibahasa untuk unsur mudah alih ---------- */
+  const EN = {
+    "Lagi": "More", "Navigasi": "Navigation", "Tulis RPH hari ini": "Write today's lesson plan",
+    "← leret untuk tukar minggu →": "← swipe to change week →", "Draf belum disimpan dijumpai": "Unsaved draft found", "Pulihkan": "Restore", "Draf dipulihkan": "Draft restored", "Tutup": "Close",
+    "📤 Kongsi": "📤 Share", "Taip dengan suara": "Type by voice", "Mikrofon tidak dapat digunakan": "Microphone unavailable",
+    "Kembali dalam talian": "Back online", "📴 Tiada internet — perubahan disimpan dalam telefon sebagai draf": "📴 No internet — changes are saved on this phone as a draft",
+    "Pasang Vyrvo RPH": "Install Vyrvo RPH", "Pasang": "Install", "Buka terus dari skrin utama telefon, seperti aplikasi": "Open straight from your home screen, like an app",
+    "Tekan ikon Kongsi ⬆️ kemudian “Add to Home Screen”": "Tap the Share icon ⬆️ then “Add to Home Screen”", "Vyrvo RPH dipasang 🎉": "Vyrvo RPH installed 🎉",
+    "Versi baharu tersedia ✨": "New version available ✨", "Muat semula untuk guna ciri terkini": "Reload to get the latest features",
+    "Tema: auto / gelap / cerah": "Theme: auto / dark / light", "Tema: ikut telefon": "Theme: follow phone", "Tema: gelap": "Theme: dark", "Tema: cerah": "Theme: light",
+    "Minggu": "Week", "Jadual": "Timetable", "Muat semula": "Reload", "← leret untuk tukar week →": "← swipe to change week →",
+  };
+  if (window.I18N?.bahasa?.() === "en") {
+    const tukar = (n) => { const v = n.nodeValue?.trim(); if (v && EN[v]) n.nodeValue = n.nodeValue.replace(v, EN[v]); };
+    const atr = (el) => ["title", "aria-label"].forEach((a) => { const v = el.getAttribute?.(a); if (v && EN[v]) el.setAttribute(a, EN[v]); });
+    const proses = (akar) => {
+      if (akar.nodeType === 3) return tukar(akar);
+      if (akar.nodeType !== 1 || akar.closest("textarea,input,#cetak,.tp-kertas")) return;
+      atr(akar); akar.querySelectorAll("[title],[aria-label]").forEach(atr);
+      const w = document.createTreeWalker(akar, NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) tukar(n);
+    };
+    new MutationObserver((ms) => ms.forEach((m) => m.type === "characterData" ? tukar(m.target) : m.addedNodes.forEach(proses))).observe(document.body, { childList: true, subtree: true, characterData: true });
+  }
+
   const css = document.createElement("style");
   css.textContent = `
 /* ---- Navigasi bawah & butang terapung ---- */
@@ -313,6 +337,9 @@ body.gelap .gy-tema button,body.gelap .gy-susun button{background:#1d2350;color:
       document.body.append(s); s.querySelector(".btn").onclick = () => location.reload();
     });
   }
+
+  /* Jika halaman sudah dipapar sebelum skrip ini dimuatkan, papar semula supaya ciri mudah alih terpakai */
+  if (document.body.classList.contains("ada-sisi") && typeof laluan === "function") laluan();
 
   /* ---------- Tutup skrin pembuka ---------- */
   const pembuka = document.getElementById("pembuka");
