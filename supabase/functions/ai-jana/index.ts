@@ -50,18 +50,14 @@ Tulis refleksi PdP ringkas (3-4 ayat) dan tindakan susulan. JSON: {"refleksi": "
 Agihkan SK ke minggu persekolahan secara logik (minggu ulangkaji/pentaksiran di hujung penggal).
 JSON: {"minggu":[{"minggu":1,"tema":"...","tajuk":"...","sk_kod":["1.1"],"catatan":"..."}]}`;
   }
-  const model5e = d.model === "5e" ? `
-MODEL PdP: INKUIRI 5E. Aktiviti WAJIB tepat 5 langkah mengikut fasa ini, dengan nilai "langkah" seperti berikut
-(subjek Bahasa Inggeris guna label English sahaja: Engage, Explore, Explain, Elaborate, Evaluate):
-1. "Penglibatan (Engage)" — rangsang minat, soalan pencetus/situasi, cungkil pengetahuan sedia ada.
-2. "Penerokaan (Explore)" — murid menyiasat/memerhati/berbincang dalam kumpulan (PAK21), guru fasilitator.
-3. "Penerangan (Explain)" — murid bentang dapatan, guru memperjelas konsep & istilah.
-4. "Pengembangan (Elaborate)" — aplikasi konsep dalam situasi baharu (KBAT).
-5. "Penilaian (Evaluate)" — semak kefahaman (kuiz/lembaran kerja/soal jawab) berdasarkan kriteria kejayaan.
+  const fasa = Array.isArray(d.model_fasa) ? (d.model_fasa as unknown[]).filter((f) => Array.isArray(f)).slice(0, 12) as string[][] : [];
+  const modelArahan = fasa.length ? `
+MODEL PdP: ${String(d.model_nama ?? d.model ?? "").slice(0, 80)}. Aktiviti WAJIB tepat ${fasa.length} langkah mengikut fasa berikut, dengan nilai "langkah" SAMA seperti label ini:
+${fasa.map((f, i) => `${i + 1}. "${String(f[0]).slice(0, 80)}" — ${String(f[1] ?? "").slice(0, 200)}`).join("\n")}
 Agihkan masa setiap fasa dalam "catatan" (cth. "±10 minit · BBM: ... · PAK21: ..."), jumlah sama dengan masa PdP.
-"set_induksi" = ringkasan fasa Penglibatan; "penutup" = rumusan selepas Penilaian.
+"set_induksi" = permulaan pelajaran yang selaras fasa pertama; "penutup" = rumusan selepas fasa terakhir.
 ` : "";
-  return `${konteks}${model5e}
+  return `${konteks}${modelArahan}
 Hasilkan RPH lengkap. JSON:
 {"objektif":"...","kriteria_kejayaan":"...","set_induksi":"...",
  "aktiviti":[{"langkah":"Langkah 1","isi":"...","catatan":"(BBM/PAK21/KBAT)"}],
@@ -109,7 +105,7 @@ Deno.serve(async (req) => {
       headers: { "x-api-key": kunci, "anthropic-version": "2023-06-01", "content-type": "application/json" },
       body: JSON.stringify({
         model: MODEL,
-        max_tokens: mod === "rpt" || mod === "jadual" ? 4000 : 2200,
+        max_tokens: mod === "rpt" || mod === "jadual" ? 4000 : 3000,
         system: mod === "jadual" ? SISTEM_JADUAL : SISTEM,
         messages: [{ role: "user", content: kandungan }],
       }),
