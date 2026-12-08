@@ -28,6 +28,20 @@ Abaikan REHAT, PERHIMPUNAN, aktiviti kokurikulum dan slot kosong. Gabungkan wakt
 Jika jadual ialah jadual induk sekolah, ambil HANYA slot guru yang dinyatakan. Jika jadual ialah jadual kelas, nama kelas diambil daripada tajuk.
 Jangan reka data yang tiada dalam fail. Balas HANYA JSON sah tanpa teks lain.`;
 
+const SISTEM_ORIENTASI = `Anda membaca rancangan / tentatif program orientasi minggu pertama persekolahan sekolah Malaysia (gambar atau PDF),
+termasuk Program Transisi Tahun Satu (PTTS) 2.0 (Fasa Penyesuaian & Fasa Kesediaan) jika ada.
+Tukar kepada senarai aktiviti mengikut hari program (Hari 1, Hari 2, ...). Jika dokumen memberi tarikh, padankan dengan senarai "Hari n = tarikh" yang diberi.
+Masa dalam format 24 jam HH:MM. Ringkaskan huraian aktiviti dalam 1-2 ayat. Jika aktiviti sama untuk beberapa hari, ulang bagi setiap hari.
+Jangan reka aktiviti yang tiada dalam dokumen. Balas HANYA JSON sah tanpa teks lain.`;
+
+function arahanOrientasi(d: Record<string, unknown>) {
+  return `Kumpulan murid: ${d.jenis ?? "-"}\nHari persekolahan: ${d.hari_sekolah ?? "-"}\nTarikh hari program: ${d.tarikh_hari || "(tidak diberi)"}
+JSON:
+{"ringkasan":"(1 ayat tentang rancangan)",
+ "hari":[{"hari_ke":1,"tarikh":"YYYY-MM-DD atau null","fasa":"(cth. Fasa Penyesuaian / Fasa Kesediaan / null)",
+   "aktiviti":[{"mula":"07:30","tamat":"08:30","tajuk":"...","huraian":"...","objektif":"(jika ada, mula dengan 'Murid dapat ...')","catatan":"(PIC/lokasi/bahan jika ada)"}]}]}`;
+}
+
 function arahanJadual(d: Record<string, unknown>) {
   return `Hari persekolahan: ${d.hari_sekolah ?? "Isnin-Jumaat"} (nombor hari: 0=Ahad, 1=Isnin, 2=Selasa, 3=Rabu, 4=Khamis, 5=Jumaat, 6=Sabtu).
 Guru: ${d.nama_guru || "(jadual peribadi guru ini — ambil semua slot mengajar)"}
@@ -83,12 +97,12 @@ Deno.serve(async (req) => {
     }
 
     const body = await req.json();
-    const mod = ["rph", "refleksi", "rpt", "jadual"].includes(body.mod) ? body.mod : "rph";
+    const mod = ["rph", "refleksi", "rpt", "jadual", "orientasi"].includes(body.mod) ? body.mod : "rph";
     const kunci = Deno.env.get("ANTHROPIC_API_KEY");
     if (!kunci) return json({ ralat: "AI belum dikonfigurasi (ANTHROPIC_API_KEY)." }, 500);
 
     let kandungan: unknown = arahan(mod, body);
-    if (mod === "jadual") {
+    if (mod === "jadual" || mod === "orientasi") {
       const f = body.fail as { jenis?: string; data?: string } | undefined;
       if (!f?.data || !f?.jenis) return json({ ralat: "Tiada fail dimuat naik." }, 400);
       if (f.data.length > 14_000_000) return json({ ralat: "Fail terlalu besar (had ~10MB)." }, 413);
@@ -98,15 +112,15 @@ Deno.serve(async (req) => {
         ? { type: "image", source: { type: "base64", media_type: f.jenis, data: f.data } }
         : null;
       if (!blok) return json({ ralat: "Format fail tidak disokong. Guna gambar (JPG/PNG) atau PDF." }, 415);
-      kandungan = [blok, { type: "text", text: arahanJadual(body) }];
+      kandungan = [blok, { type: "text", text: mod === "orientasi" ? arahanOrientasi(body) : arahanJadual(body) }];
     }
     const r = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: { "x-api-key": kunci, "anthropic-version": "2023-06-01", "content-type": "application/json" },
       body: JSON.stringify({
         model: MODEL,
-        max_tokens: mod === "rpt" || mod === "jadual" ? 4000 : 3000,
-        system: mod === "jadual" ? SISTEM_JADUAL : SISTEM,
+        max_tokens: mod === "orientasi" ? 8000 : mod === "rpt" || mod === "jadual" ? 4000 : 3000,
+        system: mod === "jadual" ? SISTEM_JADUAL : mod === "orientasi" ? SISTEM_ORIENTASI : SISTEM,
         messages: [{ role: "user", content: kandungan }],
       }),
     });
