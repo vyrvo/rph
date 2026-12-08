@@ -67,7 +67,7 @@
   async function ambilRph(pertapis) {
     const out = [], dari = S.sesi?.mula || `${TAHUN}-01-01`;
     for (let i = 0; ; i += 1000) {
-      const d = semak(await pertapis(sb.from("rph").select("user_id,tarikh,status,dihantar_pada,gred").gte("tarikh", dari)).order("tarikh").range(i, i + 999));
+      const d = semak(await pertapis(sb.from("rph").select("user_id,tarikh,status,dihantar_pada,gred,tema").gte("tarikh", dari)).order("tarikh").range(i, i + 999));
       out.push(...d); if (d.length < 1000) break;
     }
     return out;
@@ -81,7 +81,8 @@
     const tepat = (x) => x.status !== "draf" && x.dihantar_pada && x.dihantar_pada.slice(0, 10) <= x.tarikh;
     for (let m = mNow - 1; m >= 1; m--) {
       const a = tarikhMinggu(m), b = tarikhHari(m, 6);
-      const r = rph.filter((x) => x.tarikh >= a && x.tarikh <= b);
+      const r = rph.filter((x) => x.tarikh >= a && x.tarikh <= b && !/^Program (Minggu Pertama|Transisi)/.test(x.tema || ""));
+      if (!r.length && rph.some((x) => x.tarikh >= a && x.tarikh <= b)) continue;
       if (!r.length || !r.every(tepat)) break;
       st.tepat++;
     }
