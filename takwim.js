@@ -25,14 +25,20 @@ tr.tw-selepas .tw-lencana{background:#e3e5ef;color:#555b72}
   const takwim = () => (Array.isArray(S.sekolah?.takwim) ? S.sekolah.takwim : []).filter((u) => u.dari);
   const hariMinggu = (m) => [0, 1, 2, 3, 4, 5, 6].map((h) => tarikhHari(m, h));
   const ujianPada = (m) => { const h = hariMinggu(m); return takwim().find((u) => h.some((d) => d >= u.dari && d <= (u.hingga || u.dari))); };
-  function analisis(jm) {
+  // Minggu yang semua hari persekolahannya hari Program Minggu Pertama (SPI 5/2023) bagi kelas ini
+  const mingguProgram = (m, kelas, subjekId) => { const MP = window.MINGGU_PERTAMA; if (!MP) return false;
+    const p = MP.program(kelas, subjekId); if (!p.length) return false;
+    const h = hariSekolah().map((x) => tarikhHari(m, x)).filter((d) => S.sesi && d >= S.sesi.mula && !cutiPada(d));
+    return h.length > 0 && h.every((d) => p.includes(d)); };
+  function analisis(jm, kelas, subjekId) {
     const akhir = takwim().filter((u) => u.akhir).sort((a, b) => a.dari.localeCompare(b.dari))[0];
     let had = jm + 1;
     if (akhir) for (let m = 1; m <= jm; m++) if (hariMinggu(m).some((d) => d >= akhir.dari)) { had = m; break; }
     const status = {};
     for (let m = 1; m <= jm; m++) {
       const u = ujianPada(m);
-      if (u) status[m] = { jenis: "ujian", nama: u.nama || "Ujian" };
+      if (mingguProgram(m, kelas, subjekId)) status[m] = { jenis: "ujian", nama: MINGGU_PERTAMA.tahun1(kelas, subjekId) ? "Program Transisi Tahun 1" : "Program Minggu Pertama" };
+      else if (u) status[m] = { jenis: "ujian", nama: u.nama || "Ujian" };
       else if (m > had) status[m] = { jenis: "selepas", nama: "Selepas " + (akhir.nama || "ujian akhir") };
     }
     const guna = Array.from({ length: jm }, (_, i) => i + 1).filter((m) => !status[m] && m < had);
@@ -45,8 +51,11 @@ tr.tw-selepas .tw-lencana{background:#e3e5ef;color:#555b72}
   const asalRpt = LALUAN.rpt;
   LALUAN.rpt = async (...a) => {
     const r = await asalRpt(...a);
-    const btn = $("#bAIrpt"); if (!btn || !takwim().length) return r;
-    const jm = jumlahMinggu(), { status, guna, akhir } = analisis(jm);
+    const btn = $("#bAIrpt"); if (!btn) return r;
+    const [kelasT, subjekT] = ($(".tab button.aktif")?.dataset.k || "").split("|");
+    const subjekIdT = S.jadual.find((x) => x.kelas === kelasT && x.subjek_nama === subjekT)?.subjek_id;
+    const jm = jumlahMinggu(), { status, guna, akhir } = analisis(jm, kelasT, subjekIdT);
+    if (!takwim().length && !Object.keys(status).length) return r;
     const tanda = () => {
       const on = $("#twIkut")?.checked;
       $$("tr[data-m]").forEach((tr) => {
@@ -57,8 +66,8 @@ tr.tw-selepas .tw-lencana{background:#e3e5ef;color:#555b72}
       });
       btn.textContent = on ? `✨ Agih SK ke ${guna.length} minggu dengan AI` : `✨ Agih SK ke ${jm} minggu dengan AI`;
     };
-    btn.insertAdjacentHTML("afterend", `<label class="tw-pilihan" title="Ikut takwim ujian yang ditetapkan oleh sekolah"><input type="checkbox" id="twIkut" ${ikut() ? "checked" : ""}>
-      Langkau minggu ujian${akhir ? ` &amp; habiskan silibus sebelum <b>${esc(akhir.nama || "ujian akhir")}</b>` : ""}</label>`);
+    btn.insertAdjacentHTML("afterend", `<label class="tw-pilihan" title="Ikut takwim sekolah"><input type="checkbox" id="twIkut" ${ikut() ? "checked" : ""}>
+      Langkau minggu ${takwim().length ? "ujian" : ""}${takwim().length && Object.values(status).some((x) => /Program/.test(x.nama)) ? " &amp; " : ""}${Object.values(status).some((x) => /Program/.test(x.nama)) ? "program minggu pertama" : ""}${akhir ? ` &amp; habiskan silibus sebelum <b>${esc(akhir.nama || "ujian akhir")}</b>` : ""}</label>`);
     $("#twIkut").onchange = (e) => { try { localStorage.setItem(KUNCI, e.target.checked ? "1" : "0"); } catch { /* */ } tanda(); };
     tanda();
 
