@@ -17,7 +17,7 @@ Tulis dalam Bahasa Melayu baku (kecuali subjek Bahasa Inggeris: tulis dalam Engl
 Gunakan format objektif "Pada akhir PdP, murid dapat ..." dan kriteria kejayaan "Murid berjaya ...".
 Aktiviti mesti berpusatkan murid, selaras PAK21, ada KBAT, dan sesuai dengan masa yang diberi.
 Jika SK/SP tidak diberi, cadangkan berdasarkan pengetahuan DSKP anda dan tandakan "sp_perlu_semak": true.
-Balas HANYA JSON sah tanpa teks lain.`;
+Balas HANYA JSON sah tanpa teks lain. Dalam nilai teks, jangan guna tanda petik berganda — guna petik tunggal ' sebagai ganti.`;
 
 const SISTEM_JADUAL = `Anda membaca jadual waktu sekolah Malaysia (gambar atau PDF) dan menukarnya kepada data berstruktur.
 Teliti setiap sel: hari, masa mula & tamat (format 24 jam HH:MM), kelas dan mata pelajaran.
@@ -26,13 +26,13 @@ PJ/PJPK=Pendidikan Jasmani (dan Kesihatan), PK=Pendidikan Kesihatan, PSV=Pendidi
 RBT=Reka Bentuk dan Teknologi, TMK=Teknologi Maklumat dan Komunikasi, BA=Bahasa Arab, JAWI, PAFA, KAFA, PERHIMPUNAN, REHAT.
 Abaikan REHAT, PERHIMPUNAN, aktiviti kokurikulum dan slot kosong. Gabungkan waktu berturut-turut bagi kelas & subjek yang sama menjadi satu slot.
 Jika jadual ialah jadual induk sekolah, ambil HANYA slot guru yang dinyatakan. Jika jadual ialah jadual kelas, nama kelas diambil daripada tajuk.
-Jangan reka data yang tiada dalam fail. Balas HANYA JSON sah tanpa teks lain.`;
+Jangan reka data yang tiada dalam fail. Balas HANYA JSON sah tanpa teks lain. Dalam nilai teks, jangan guna tanda petik berganda — guna petik tunggal ' sebagai ganti.`;
 
 const SISTEM_ORIENTASI = `Anda membaca rancangan / tentatif program orientasi minggu pertama persekolahan sekolah Malaysia (gambar atau PDF),
 termasuk Program Transisi Tahun Satu (PTTS) 2.0 (Fasa Penyesuaian & Fasa Kesediaan) jika ada.
 Tukar kepada senarai aktiviti mengikut hari program (Hari 1, Hari 2, ...). Jika dokumen memberi tarikh, padankan dengan senarai "Hari n = tarikh" yang diberi.
 Masa dalam format 24 jam HH:MM. Ringkaskan huraian aktiviti dalam 1-2 ayat. Jika aktiviti sama untuk beberapa hari, ulang bagi setiap hari.
-Jangan reka aktiviti yang tiada dalam dokumen. Balas HANYA JSON sah tanpa teks lain.`;
+Jangan reka aktiviti yang tiada dalam dokumen. Balas HANYA JSON sah tanpa teks lain. Dalam nilai teks, jangan guna tanda petik berganda — guna petik tunggal ' sebagai ganti.`;
 
 function arahanOrientasi(d: Record<string, unknown>) {
   return `Kumpulan murid: ${d.jenis ?? "-"}\nHari persekolahan: ${d.hari_sekolah ?? "-"}\nTarikh hari program: ${d.tarikh_hari || "(tidak diberi)"}
@@ -114,22 +114,42 @@ Deno.serve(async (req) => {
       if (!blok) return json({ ralat: "Format fail tidak disokong. Guna gambar (JPG/PNG) atau PDF." }, 415);
       kandungan = [blok, { type: "text", text: mod === "orientasi" ? arahanOrientasi(body) : arahanJadual(body) }];
     }
-    const r = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: { "x-api-key": kunci, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({
-        model: MODEL,
-        max_tokens: mod === "orientasi" ? 8000 : mod === "rpt" || mod === "jadual" ? 4000 : 3000,
-        system: mod === "jadual" ? SISTEM_JADUAL : mod === "orientasi" ? SISTEM_ORIENTASI : SISTEM,
-        messages: [{ role: "user", content: kandungan }],
-      }),
-    });
-    const out = await r.json();
-    if (!r.ok) throw new Error(out?.error?.message ?? "AI gagal");
-    const teks: string = out.content?.map((c: { text?: string }) => c.text ?? "").join("") ?? "";
-    const m = teks.match(/\{[\s\S]*\}/);
-    if (!m) throw new Error("Jawapan AI tidak sah, cuba lagi.");
-    const hasil = JSON.parse(m[0]);
+    const sistem = mod === "jadual" ? SISTEM_JADUAL : mod === "orientasi" ? SISTEM_ORIENTASI : SISTEM;
+    const maks = mod === "orientasi" || mod === "jadual" ? 12000 : mod === "rpt" ? 6000 : 3000;
+    const panggil = async (mesej: unknown[]) => {
+      const r = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: { "x-api-key": kunci, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+        body: JSON.stringify({ model: MODEL, max_tokens: maks, system: sistem, messages: mesej }),
+      });
+      const out = await r.json();
+      if (!r.ok) throw new Error(out?.error?.message ?? "AI gagal");
+      return out;
+    };
+    const tafsir = (teks: string) => {
+      const mula = teks.indexOf("{"), akhir = teks.lastIndexOf("}");
+      if (mula < 0 || akhir <= mula) return null;
+      const j = teks.slice(mula, akhir + 1);
+      try { return JSON.parse(j); } catch { /* cuba bersihkan koma berlebihan */ }
+      try { return JSON.parse(j.replace(/,\s*([}\]])/g, "$1")); } catch { return null; }
+    };
+    const mesej: unknown[] = [{ role: "user", content: kandungan }];
+    let out = await panggil(mesej);
+    let teks: string = out.content?.map((c: { text?: string }) => c.text ?? "").join("") ?? "";
+    let hasil = tafsir(teks);
+    if (hasil == null && out.stop_reason !== "max_tokens") {
+      // Cuba sekali lagi: minta AI betulkan JSON sendiri
+      console.error("JSON rosak, cuba semula", mod, teks.slice(0, 200));
+      mesej.push({ role: "assistant", content: teks }, { role: "user", content: "JSON di atas tidak sah (cth. tanda petik dalam teks tidak di-escape atau koma tertinggal). Balas semula JSON yang sama, lengkap dan sah, tanpa teks lain." });
+      const out2 = await panggil(mesej);
+      teks = out2.content?.map((c: { text?: string }) => c.text ?? "").join("") ?? "";
+      hasil = tafsir(teks);
+      out = { ...out2, usage: { input_tokens: (out.usage?.input_tokens ?? 0) + (out2.usage?.input_tokens ?? 0), output_tokens: (out.usage?.output_tokens ?? 0) + (out2.usage?.output_tokens ?? 0) } };
+    }
+    if (hasil == null) {
+      console.error("AI tiada JSON", mod, out.stop_reason, teks.slice(0, 300));
+      throw new Error(out.stop_reason === "max_tokens" ? "Jawapan AI terlalu panjang. Cuba lagi atau kurangkan kandungan." : "Jawapan AI tidak sah, cuba lagi.");
+    }
 
     const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     await admin.from("ai_guna").insert({
