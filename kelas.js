@@ -75,6 +75,37 @@ select.kl-luar{background:#fff7dc;border-color:#ffd166}
   new MutationObserver(() => { if (!tunda) tunda = requestAnimationFrame(tukarSemua); })
     .observe(document.body, { childList: true, subtree: true });
 
+  /* ---------- Jadual: tapis subjek DSKP ikut kelas yang dipilih ---------- */
+  const PASANGAN_DLP = { "Matematik": "MATHEMATICS DLP", "MATEMATIK DPK": "MATHEMATICS DPK DLP", "Sains": "SCIENCE DLP", "SAINS DPK": "SCIENCE DPK DLP" };
+  const DLP_KE_BM = Object.fromEntries(Object.entries(PASANGAN_DLP).map(([a, b]) => [b, a]));
+  const kelasDlp = (k) => kumpulan().some((d) => (d.dlp || []).some((x) => kunci(x) === kunci(k)));
+  function tapisSubjek() {
+    const kelas = $("#jKelas")?.value?.trim() || "", sub = $("#jSub"); if (!sub) return;
+    const n = (kelas.match(/^(\d)/) || [])[1];
+    const menengah = S.sekolah?.peringkat === "menengah", dlp = kelasDlp(kelas);
+    const tahapOk = (t) => {
+      if (!n) return true;
+      if (n === "0") return /prasekolah/i.test(t);
+      const awalan = menengah ? /^tingkatan/i : /^tahun/i;
+      return awalan.test(t) && new RegExp(`\\b${n}\\b`).test(t);
+    };
+    let ada = 0;
+    sub.querySelectorAll("optgroup").forEach((g) => {
+      let nampak = 0;
+      g.querySelectorAll("option").forEach((o) => {
+        const s = S.subjek.find((x) => x.id === o.value);
+        const ok = !s || (tahapOk(s.tahap) && !(n && (dlp ? PASANGAN_DLP[s.nama] : DLP_KE_BM[s.nama])));
+        o.hidden = o.disabled = !ok; if (ok) nampak++;
+      });
+      g.hidden = !nampak; ada += nampak;
+    });
+    if (sub.selectedOptions[0]?.disabled) sub.value = "";
+    const nota = $("#jSubNota") || (() => { const p = document.createElement("div"); p.id = "jSubNota"; p.className = "kecil"; sub.after(p); return p; })();
+    nota.textContent = n ? `Dipaparkan ${ada} subjek DSKP untuk kelas ${kelas}${dlp ? " (kelas DLP)" : ""}.` : "";
+  }
+  document.addEventListener("change", (e) => { if (e.target.id === "jKelas") tapisSubjek(); });
+  document.addEventListener("input", (e) => { if (e.target.id === "jKelas") tapisSubjek(); });
+
   /* ---------- Sekolah → tab Kelas ---------- */
   const asalSekolah = LALUAN.sekolah;
   LALUAN.sekolah = async (...a) => {
