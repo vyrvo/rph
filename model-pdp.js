@@ -83,6 +83,15 @@
   const kesan = (aktiviti) => { const l = (aktiviti || []).map((a) => a.langkah || ""); if (!l.length) return null;
     return Object.keys(MODEL).find((k) => MODEL[k].fasa.length === l.length && MODEL[k].fasa.every((f, i) => l[i] === f[0] || l[i] === f[2])) || null; };
 
+  // Jana AI dalam editor: ganti pilihan elemen (BBM, EMK, ...) — jangan tambah kepada pilihan lama
+  if (typeof setChips === "function") {
+    const asalChips = setChips;
+    setChips = function (nama, nilai = []) {
+      $$(`[data-chips="${nama}"] .chip.pilih`).forEach((c) => c.classList.remove("pilih"));
+      return asalChips(nama, nilai);
+    };
+  }
+
   // Tambah model pada panggilan AI jana RPH (editor)
   if (typeof sb !== "undefined" && sb.functions?.invoke) {
     const asal = sb.functions.invoke.bind(sb.functions);
