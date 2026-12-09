@@ -15,7 +15,7 @@ const MODEL = Deno.env.get("AI_MODEL") ?? "claude-haiku-5-5";
 const OPENAI_MODEL = Deno.env.get("OPENAI_MODEL") ?? "gpt-5-mini";
 
 const SISTEM = `Anda pakar kurikulum KPM Malaysia (KSSR & KSSM) yang menulis Rancangan Pengajaran Harian (RPH) untuk guru.
-Tulis dalam Bahasa Melayu baku (kecuali subjek Bahasa Inggeris: tulis dalam English; Bahasa Arab: kandungan boleh dwibahasa).
+Tulis dalam Bahasa Melayu baku, KECUALI: subjek Bahasa Inggeris dan subjek DLP (cth. MATHEMATICS DLP, SCIENCE DLP) — tulis SEMUA teks (tema, tajuk, objektif, aktiviti, catatan) dalam English; Bahasa Arab: kandungan boleh dwibahasa.
 Gunakan format objektif "Pada akhir PdP, murid dapat ..." dan kriteria kejayaan "Murid berjaya ...".
 Aktiviti mesti berpusatkan murid, selaras PAK21, ada KBAT, dan sesuai dengan masa yang diberi.
 Jika SK/SP tidak diberi, cadangkan berdasarkan pengetahuan DSKP anda dan tandakan "sp_perlu_semak": true.
@@ -63,7 +63,7 @@ Tulis refleksi PdP ringkas (3-4 ayat) dan tindakan susulan. JSON: {"refleksi": "
   }
   if (mod === "rpt") {
     return `${konteks}\nBilangan minggu PdP: ${d.bilangan_minggu ?? 38}\nSenarai SK yang ada (kod: huraian):\n${d.senarai_sk ?? "-"}
-Agihkan SK ke minggu persekolahan secara logik (minggu ulangkaji/pentaksiran di hujung penggal). Satu objek bagi SETIAP minggu. Ringkas: tema & tajuk maksimum 8 perkataan, catatan maksimum 8 perkataan atau "" jika tiada.
+Agihkan SK ke minggu persekolahan secara logik (minggu ulangkaji/pentaksiran di hujung penggal). Satu objek bagi SETIAP minggu. Ringkas: tema & tajuk maksimum 8 perkataan, catatan maksimum 8 perkataan untuk guru (cth. "Ulangkaji", "Pentaksiran") atau "" jika tiada. Jangan letak sp_perlu_semak atau nama medan lain dalam catatan.
 JSON: {"minggu":[{"minggu":1,"tema":"...","tajuk":"...","sk_kod":["1.1"],"catatan":"..."}]}`;
   }
   const fasa = Array.isArray(d.model_fasa) ? (d.model_fasa as unknown[]).filter((f) => Array.isArray(f)).slice(0, 12) as string[][] : [];
@@ -71,7 +71,7 @@ JSON: {"minggu":[{"minggu":1,"tema":"...","tajuk":"...","sk_kod":["1.1"],"catata
 MODEL PdP: ${String(d.model_nama ?? d.model ?? "").slice(0, 80)}. Aktiviti WAJIB tepat ${fasa.length} langkah mengikut fasa berikut, dengan nilai "langkah" SAMA seperti label ini:
 ${fasa.map((f, i) => `${i + 1}. "${String(f[0]).slice(0, 80)}" — ${String(f[1] ?? "").slice(0, 200)}`).join("\n")}
 Akhiri "isi" setiap fasa dengan anggaran masa dalam kurungan, cth. "(±10 minit)"; jumlah sama dengan masa PdP. "catatan" biarkan "".
-"set_induksi" = permulaan pelajaran yang selaras fasa pertama; "penutup" = rumusan selepas fasa terakhir.
+${["5e", "7e"].includes(String(d.model)) ? `Model Inkuiri: fasa pertama menggantikan set induksi dan fasa terakhir menggantikan penutup — "set_induksi" dan "penutup" WAJIB "".` : `"set_induksi" = permulaan pelajaran yang selaras fasa pertama; "penutup" = rumusan selepas fasa terakhir.`}
 ` : "";
   return `${konteks}${modelArahan}
 Hasilkan RPH lengkap tetapi RINGKAS supaya muat SATU muka surat A4 apabila dicetak:
@@ -190,6 +190,19 @@ Deno.serve(async (req) => {
         const catatan = berfasa ? "" : String(akt.find((x) => x.catatan)?.catatan ?? "");
         h.aktiviti = [{ langkah: berfasa ? `Aktiviti (${String(body.model_nama ?? "").split(" (")[0]})` : "Aktiviti", isi, catatan }];
       }
+    }
+
+    // RPT: bersihkan catatan daripada nama medan dalaman (cth. "sp_perlu_semak: true")
+    if (mod === "rpt" && hasil && Array.isArray((hasil as Record<string, unknown>).minggu)) {
+      for (const m of (hasil as { minggu: Record<string, unknown>[] }).minggu) {
+        const c = String(m?.catatan ?? "");
+        if (/sp_perlu_semak|^\s*(true|false|null)\s*$|^\s*\w+_\w+\s*:/i.test(c)) m.catatan = c.replace(/[,;]?\s*\w+_\w+\s*:\s*(true|false|null)\s*/gi, "").trim().replace(/^(true|false|null)$/i, "");
+      }
+    }
+
+    // Model Inkuiri (5E/7E): tiada set induksi & penutup
+    if (mod === "rph" && hasil && ["5e", "7e"].includes(String(body.model))) {
+      (hasil as Record<string, unknown>).set_induksi = ""; (hasil as Record<string, unknown>).penutup = "";
     }
 
     // RPH: pendekkan senarai elemen (BBM, EMK, KBAT, PAK21, nilai, pentaksiran) supaya muat cetakan 1 muka surat — satu item sahaja
