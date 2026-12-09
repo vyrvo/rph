@@ -15,7 +15,7 @@ const MODEL = Deno.env.get("AI_MODEL") ?? "claude-haiku-5-5";
 const OPENAI_MODEL = Deno.env.get("OPENAI_MODEL") ?? "gpt-5-mini";
 
 const SISTEM = `Anda pakar kurikulum KPM Malaysia (KSSR & KSSM) yang menulis Rancangan Pengajaran Harian (RPH) untuk guru.
-Tulis dalam Bahasa Melayu baku, KECUALI: subjek Bahasa Inggeris dan subjek DLP (cth. MATHEMATICS DLP, SCIENCE DLP) — tulis SEMUA teks (tema, tajuk, objektif, aktiviti, catatan) dalam English; Bahasa Arab: kandungan boleh dwibahasa.
+Tulis dalam Bahasa Melayu baku, KECUALI: subjek Bahasa Inggeris dan subjek DLP (cth. MATHEMATICS DLP, SCIENCE DLP) — tulis SEMUA teks (tema, tajuk, objektif, aktiviti, catatan) dalam English; Bahasa Arab: kandungan boleh dwibahasa; Pendidikan Islam dan Jawi: tulis SEMUA teks dalam tulisan Jawi (huruf Arab), bukan Rumi — istilah Arab/ayat al-Quran kekal dalam tulisan Arab.
 Gunakan format objektif "Pada akhir PdP, murid dapat ..." dan kriteria kejayaan "Murid berjaya ..." (subjek English/DLP: "By the end of the lesson, pupils will be able to ..." dan "Pupils can ...").
 Aktiviti mesti berpusatkan murid, selaras PAK21, ada KBAT, dan sesuai dengan masa yang diberi.
 Jika SK/SP tidak diberi, cadangkan berdasarkan pengetahuan DSKP anda dan tandakan "sp_perlu_semak": true.
@@ -55,14 +55,21 @@ JSON:
  "catatan":"(nota ringkas jika ada bahagian yang kabur atau tidak dapat dibaca)"}`;
 }
 
+const JAWI = /pendidikan islam|ڤنديديقن اسلام|فنديديقن اسلام|\bjawi\b|tasmik|تسميع/i;
+const arahanJawi = (d: Record<string, unknown>) => JAWI.test(String(d.subjek ?? ""))
+  ? `\nTULISAN: Subjek ini Pendidikan Islam. Tulis SEMUA nilai teks dalam tulisan JAWI (huruf Arab, ejaan Jawi standard DBP), contoh "القرءان", "سورة الناس", "ڤد اخير ڤدڤ، موريد داڤت ...". JANGAN guna tulisan Rumi.`
+  : "";
+
 function arahan(mod: string, d: Record<string, unknown>) {
   const konteks = `Subjek: ${d.subjek}\nTahap: ${d.tahap ?? "-"}\nKelas: ${d.kelas ?? "-"}\nTema/Unit: ${d.tema ?? "-"}\nTajuk: ${d.tajuk ?? "-"}\nStandard Kandungan: ${d.sk ?? "-"}\nStandard Pembelajaran: ${d.sp ?? "-"}\nMasa: ${d.masa_minit ?? 60} minit\nBilangan murid: ${d.bilangan_murid ?? "-"}\nCatatan guru: ${d.catatan ?? "-"}`;
   if (mod === "refleksi") {
     return `${konteks}\nMurid capai objektif: ${d.murid_capai ?? "?"} / ${d.bilangan_murid ?? "?"}\nCatatan pelaksanaan: ${d.catatan_pelaksanaan ?? "-"}
+${arahanJawi(d)}
 Tulis refleksi PdP ringkas (3-4 ayat) dan tindakan susulan${/\bDLP\b|english|bahasa inggeris|mathematics|science/i.test(String(d.subjek ?? "")) ? " dalam English sahaja" : ""}. JSON: {"refleksi": "...", "tindakan_susulan": "..."}`;
   }
   if (mod === "rpt") {
     return `${konteks}\nBilangan minggu PdP: ${d.bilangan_minggu ?? 38}\nSenarai SK yang ada (kod: huraian):\n${d.senarai_sk ?? "-"}
+${arahanJawi(d)}
 Agihkan SK ke minggu persekolahan secara logik (minggu ulangkaji/pentaksiran di hujung penggal). Satu objek bagi SETIAP minggu. Ringkas: tema & tajuk maksimum 8 perkataan, catatan maksimum 8 perkataan untuk guru (cth. "Ulangkaji", "Pentaksiran") atau "" jika tiada. Jangan letak sp_perlu_semak atau nama medan lain dalam catatan.
 JSON: {"minggu":[{"minggu":1,"tema":"...","tajuk":"...","sk_kod":["1.1"],"catatan":"..."}]}`;
   }
@@ -77,7 +84,7 @@ ${["5e", "7e"].includes(String(d.model)) ? `Model Inkuiri: fasa pertama menggant
   const bahasa = english ? `
 BAHASA: Subjek ini diajar dalam English. Tulis SEMUA nilai teks dalam English sahaja (objektif, kriteria_kejayaan, set_induksi, aktiviti, catatan, penutup, bbm, emk, kbat, pak21, nilai, pentaksiran). Jangan guna Bahasa Melayu langsung.
 Format objektif: "By the end of the lesson, pupils will be able to ...". Format kriteria_kejayaan: "Pupils can ...".` : "";
-  return `${konteks}${modelArahan}${bahasa}
+  return `${konteks}${modelArahan}${bahasa}${arahanJawi(d)}
 Hasilkan RPH lengkap tetapi RINGKAS supaya muat SATU muka surat A4 apabila dicetak:
 - objektif & kriteria_kejayaan: maksimum 2 ayat pendek setiap satu.
 - set_induksi & penutup: 1-2 ayat pendek.
@@ -86,8 +93,8 @@ ${fasa.length ? `- aktiviti: tepat ${fasa.length} langkah; "isi" setiap langkah 
 JSON:
 {"objektif":"...","kriteria_kejayaan":"...","set_induksi":"...",
  "aktiviti":[{"langkah":"${fasa.length ? String(fasa[0][0]).replace(/"/g, "'") : "Aktiviti"}","isi":"...","catatan":"..."}],
- "penutup":"...","bbm":["..."],"emk":["..."],"kbat":["Menganalisis"],"pak21":["Think-Pair-Share"],
- "nilai":["..."],"pentaksiran":["Lembaran kerja"],"tp_sasaran":[3,4],
+ "penutup":"...","bbm":["..."],"emk":["..."],"kbat":["${english ? "Analysing" : "Menganalisis"}"],"pak21":["Think-Pair-Share"],
+ "nilai":["..."],"pentaksiran":["${english ? "Worksheet" : "Lembaran kerja"}"],"tp_sasaran":[3,4],
  "cadangan_sk":"(jika tiada)","cadangan_sp":"(jika tiada)","sp_perlu_semak":false}`;
 }
 
