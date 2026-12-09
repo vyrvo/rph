@@ -74,6 +74,7 @@
       ["Prototaip", "Bina model / prototaip ringkas.", "Prototype", "Build a simple model / prototype."],
       ["Uji & Tambah Baik", "Uji prototaip dan tambah baik.", "Test", "Test and improve the prototype."]] },
   };
+  const INKUIRI = ["5e", "7e"];
   const SENARAI = `<option value="biasa">Model: Biasa</option>${Object.entries(MODEL).map(([k, m]) => `<option value="${k}">Model: ${m.nama}</option>`).join("")}`;
   const kunci = (s) => "vyrvo-model-" + (s || "umum");
   const ingat = (subjekId) => { try { return localStorage.getItem(kunci(subjekId)) || "biasa"; } catch { return "biasa"; } };
@@ -209,9 +210,21 @@
       if (b) { b.hidden = !m; b.textContent = m ? `Isi rangka ${m.nama.split(" (")[0]}` : ""; }
       const n = $("#mpNota"); if (n) n.textContent = m ? `${m.nama}: ${fasa(k, en()).map((f) => f[0]).join(" → ")}. Jana AI akan ikut fasa ini.` : "";
     };
-    sel.onchange = () => { try { localStorage.setItem(kunci(pilihS?.value), sel.value); } catch { /* */ } kemas(); };
-    pilihS?.addEventListener("change", () => { sel.value = ingat(pilihS.value); kemas(); });
-    kemas();
+    // Model Inkuiri (5E/7E): Penglibatan/Engage menggantikan set induksi, Penilaian/Evaluate menggantikan penutup
+    const simpanan = {};
+    const inkuiri = () => {
+      const ya = INKUIRI.includes(sel.value);
+      ["set_induksi", "penutup"].forEach((n) => {
+        const ta = $(`[name="${n}"]`); if (!ta) return;
+        if (ya && !ta.disabled) { simpanan[n] = ta.value; ta.value = ""; }
+        if (!ya && ta.disabled && simpanan[n] != null && !ta.value) ta.value = simpanan[n];
+        ta.disabled = ya; ta.placeholder = ya ? "Tidak digunakan dalam model Inkuiri — fasa Penglibatan & Penilaian menggantikannya" : "";
+        ta.style.opacity = ya ? ".55" : "";
+      });
+    };
+    sel.onchange = () => { try { localStorage.setItem(kunci(pilihS?.value), sel.value); } catch { /* */ } kemas(); inkuiri(); };
+    pilihS?.addEventListener("change", () => { sel.value = ingat(pilihS.value); kemas(); inkuiri(); });
+    kemas(); inkuiri();
     return r0;
   };
 
