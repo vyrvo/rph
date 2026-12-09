@@ -9,7 +9,8 @@
 (() => {
   const BALDI = "rph-pdf";
   const LIB = [
-    "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js",
+    // html2canvas-pro: sokong color-mix()/oklch yang digunakan dalam gaya templat (html2canvas asal gagal)
+    "https://cdn.jsdelivr.net/npm/html2canvas-pro@1.5.11/dist/html2canvas-pro.min.js",
     "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js",
   ];
   let sedia = null;
@@ -163,7 +164,7 @@
       kotak.querySelector("#bTeksRph").onclick = () => kadIsi.classList.toggle("buka");
     } catch (e) {
       console.error("PDF RPH:", e);
-      kotak.remove();
+      kotak.innerHTML = `<p class="kecil">PDF tidak dapat disediakan: ${esc(e?.message || String(e))}</p>`;
     }
     return hasil;
   };
