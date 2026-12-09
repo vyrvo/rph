@@ -103,12 +103,13 @@
       const q = asalFrom(jadual);
       if (jadual === "rph") {
         const ins = q.insert.bind(q);
-        q.insert = (baris, ...o) => { const pilih = modelMinggu; if (!pilih) return ins(baris, ...o); modelMinggu = null;
+        // defaultToNull:false — lajur yang tiada pada sesetengah baris guna nilai lalai DB (cth. aktiviti = '[]'), bukan null
+        q.insert = (baris, o0, ...o) => { o0 = { defaultToNull: false, ...(o0 || {}) }; const pilih = modelMinggu; if (!pilih) return ins(baris, o0, ...o); modelMinggu = null;
           return ins((Array.isArray(baris) ? baris : [baris]).map((r) => {
           if (r.aktiviti?.length) return r;
           const k = pilih === "subjek" ? ingat(r.subjek_id) : pilih;
           return MODEL[k] ? { ...r, aktiviti: rangka(k, bahasaEn(r.subjek_nama)).map(({ panduan, ...a }) => a) } : r;
-        }), ...o); };
+        }), o0, ...o); };
       }
       return q;
     };
