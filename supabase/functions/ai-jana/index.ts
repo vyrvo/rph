@@ -16,7 +16,7 @@ const OPENAI_MODEL = Deno.env.get("OPENAI_MODEL") ?? "gpt-5-mini";
 
 const SISTEM = `Anda pakar kurikulum KPM Malaysia (KSSR & KSSM) yang menulis Rancangan Pengajaran Harian (RPH) untuk guru.
 Tulis dalam Bahasa Melayu baku, KECUALI: subjek Bahasa Inggeris dan subjek DLP (cth. MATHEMATICS DLP, SCIENCE DLP) — tulis SEMUA teks (tema, tajuk, objektif, aktiviti, catatan) dalam English; Bahasa Arab: kandungan boleh dwibahasa.
-Gunakan format objektif "Pada akhir PdP, murid dapat ..." dan kriteria kejayaan "Murid berjaya ...".
+Gunakan format objektif "Pada akhir PdP, murid dapat ..." dan kriteria kejayaan "Murid berjaya ..." (subjek English/DLP: "By the end of the lesson, pupils will be able to ..." dan "Pupils can ...").
 Aktiviti mesti berpusatkan murid, selaras PAK21, ada KBAT, dan sesuai dengan masa yang diberi.
 Jika SK/SP tidak diberi, cadangkan berdasarkan pengetahuan DSKP anda dan tandakan "sp_perlu_semak": true.
 Balas HANYA JSON sah tanpa teks lain. Dalam nilai teks, jangan guna tanda petik berganda — guna petik tunggal ' sebagai ganti.`;
@@ -59,7 +59,7 @@ function arahan(mod: string, d: Record<string, unknown>) {
   const konteks = `Subjek: ${d.subjek}\nTahap: ${d.tahap ?? "-"}\nKelas: ${d.kelas ?? "-"}\nTema/Unit: ${d.tema ?? "-"}\nTajuk: ${d.tajuk ?? "-"}\nStandard Kandungan: ${d.sk ?? "-"}\nStandard Pembelajaran: ${d.sp ?? "-"}\nMasa: ${d.masa_minit ?? 60} minit\nBilangan murid: ${d.bilangan_murid ?? "-"}\nCatatan guru: ${d.catatan ?? "-"}`;
   if (mod === "refleksi") {
     return `${konteks}\nMurid capai objektif: ${d.murid_capai ?? "?"} / ${d.bilangan_murid ?? "?"}\nCatatan pelaksanaan: ${d.catatan_pelaksanaan ?? "-"}
-Tulis refleksi PdP ringkas (3-4 ayat) dan tindakan susulan. JSON: {"refleksi": "...", "tindakan_susulan": "..."}`;
+Tulis refleksi PdP ringkas (3-4 ayat) dan tindakan susulan${/\bDLP\b|english|bahasa inggeris|mathematics|science/i.test(String(d.subjek ?? "")) ? " dalam English sahaja" : ""}. JSON: {"refleksi": "...", "tindakan_susulan": "..."}`;
   }
   if (mod === "rpt") {
     return `${konteks}\nBilangan minggu PdP: ${d.bilangan_minggu ?? 38}\nSenarai SK yang ada (kod: huraian):\n${d.senarai_sk ?? "-"}
@@ -73,7 +73,11 @@ ${fasa.map((f, i) => `${i + 1}. "${String(f[0]).slice(0, 80)}" — ${String(f[1]
 Akhiri "isi" setiap fasa dengan anggaran masa dalam kurungan, cth. "(±10 minit)"; jumlah sama dengan masa PdP. "catatan" biarkan "".
 ${["5e", "7e"].includes(String(d.model)) ? `Model Inkuiri: fasa pertama menggantikan set induksi dan fasa terakhir menggantikan penutup — "set_induksi" dan "penutup" WAJIB "".` : `"set_induksi" = permulaan pelajaran yang selaras fasa pertama; "penutup" = rumusan selepas fasa terakhir.`}
 ` : "";
-  return `${konteks}${modelArahan}
+  const english = /\bDLP\b|english|bahasa inggeris|mathematics|science/i.test(String(d.subjek ?? ""));
+  const bahasa = english ? `
+BAHASA: Subjek ini diajar dalam English. Tulis SEMUA nilai teks dalam English sahaja (objektif, kriteria_kejayaan, set_induksi, aktiviti, catatan, penutup, bbm, emk, kbat, pak21, nilai, pentaksiran). Jangan guna Bahasa Melayu langsung.
+Format objektif: "By the end of the lesson, pupils will be able to ...". Format kriteria_kejayaan: "Pupils can ...".` : "";
+  return `${konteks}${modelArahan}${bahasa}
 Hasilkan RPH lengkap tetapi RINGKAS supaya muat SATU muka surat A4 apabila dicetak:
 - objektif & kriteria_kejayaan: maksimum 2 ayat pendek setiap satu.
 - set_induksi & penutup: 1-2 ayat pendek.
