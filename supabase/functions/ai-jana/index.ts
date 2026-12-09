@@ -11,6 +11,8 @@ const json = (b: unknown, s = 200) =>
 
 const HAD = Number(Deno.env.get("AI_HAD_BULANAN") ?? "40");
 const MODEL = Deno.env.get("AI_MODEL") ?? "claude-haiku-5-5";
+// RPH / refleksi / RPT guna OpenAI jika OPENAI_API_KEY ada (lebih murah, JSON dijamin sah). Baca jadual & orientasi kekal Claude.
+const OPENAI_MODEL = Deno.env.get("OPENAI_MODEL") ?? "gpt-5-mini";
 
 const SISTEM = `Anda pakar kurikulum KPM Malaysia (KSSR & KSSM) yang menulis Rancangan Pengajaran Harian (RPH) untuk guru.
 Tulis dalam Bahasa Melayu baku (kecuali subjek Bahasa Inggeris: tulis dalam English; Bahasa Arab: kandungan boleh dwibahasa).
@@ -61,7 +63,7 @@ Tulis refleksi PdP ringkas (3-4 ayat) dan tindakan susulan. JSON: {"refleksi": "
   }
   if (mod === "rpt") {
     return `${konteks}\nBilangan minggu PdP: ${d.bilangan_minggu ?? 38}\nSenarai SK yang ada (kod: huraian):\n${d.senarai_sk ?? "-"}
-Agihkan SK ke minggu persekolahan secara logik (minggu ulangkaji/pentaksiran di hujung penggal).
+Agihkan SK ke minggu persekolahan secara logik (minggu ulangkaji/pentaksiran di hujung penggal). Satu objek bagi SETIAP minggu. Ringkas: tema & tajuk maksimum 8 perkataan, catatan maksimum 8 perkataan atau "" jika tiada.
 JSON: {"minggu":[{"minggu":1,"tema":"...","tajuk":"...","sk_kod":["1.1"],"catatan":"..."}]}`;
   }
   const fasa = Array.isArray(d.model_fasa) ? (d.model_fasa as unknown[]).filter((f) => Array.isArray(f)).slice(0, 12) as string[][] : [];
@@ -72,9 +74,14 @@ Agihkan masa setiap fasa dalam "catatan" (cth. "±10 minit · BBM: ... · PAK21:
 "set_induksi" = permulaan pelajaran yang selaras fasa pertama; "penutup" = rumusan selepas fasa terakhir.
 ` : "";
   return `${konteks}${modelArahan}
-Hasilkan RPH lengkap. JSON:
+Hasilkan RPH lengkap tetapi RINGKAS supaya muat SATU muka surat A4 apabila dicetak:
+- objektif & kriteria_kejayaan: maksimum 2 ayat pendek setiap satu.
+- set_induksi & penutup: 1-2 ayat pendek.
+${fasa.length ? `- aktiviti: tepat ${fasa.length} langkah; "isi" setiap langkah 1-2 ayat (maksimum 30 perkataan); "catatan" maksimum 8 perkataan.` : `- aktiviti: SATU langkah sahaja dengan "langkah":"Aktiviti"; "isi" 2-3 ayat ringkas (maksimum 50 perkataan) yang merangkum aktiviti utama murid; "catatan" maksimum 8 perkataan.`}
+- bbm, emk, kbat, pak21, nilai, pentaksiran: SATU item sahaja setiap satu (paling sesuai), item pendek.
+JSON:
 {"objektif":"...","kriteria_kejayaan":"...","set_induksi":"...",
- "aktiviti":[{"langkah":"Langkah 1","isi":"...","catatan":"(BBM/PAK21/KBAT)"}],
+ "aktiviti":[{"langkah":"${fasa.length ? String(fasa[0][0]).replace(/"/g, "'") : "Aktiviti"}","isi":"...","catatan":"..."}],
  "penutup":"...","bbm":["..."],"emk":["..."],"kbat":["Menganalisis"],"pak21":["Think-Pair-Share"],
  "nilai":["..."],"pentaksiran":["Lembaran kerja"],"tp_sasaran":[3,4],
  "cadangan_sk":"(jika tiada)","cadangan_sp":"(jika tiada)","sp_perlu_semak":false}`;
@@ -99,7 +106,7 @@ Deno.serve(async (req) => {
     const body = await req.json();
     const mod = ["rph", "refleksi", "rpt", "jadual", "orientasi"].includes(body.mod) ? body.mod : "rph";
     const kunci = Deno.env.get("ANTHROPIC_API_KEY");
-    if (!kunci) return json({ ralat: "AI belum dikonfigurasi (ANTHROPIC_API_KEY)." }, 500);
+    if (!kunci && !Deno.env.get("OPENAI_API_KEY")) return json({ ralat: "AI belum dikonfigurasi." }, 500);
 
     let kandungan: unknown = arahan(mod, body);
     if (mod === "jadual" || mod === "orientasi") {
@@ -115,11 +122,30 @@ Deno.serve(async (req) => {
       kandungan = [blok, { type: "text", text: mod === "orientasi" ? arahanOrientasi(body) : arahanJadual(body) }];
     }
     const sistem = mod === "jadual" ? SISTEM_JADUAL : mod === "orientasi" ? SISTEM_ORIENTASI : SISTEM;
-    const maks = mod === "orientasi" || mod === "jadual" ? 12000 : mod === "rpt" ? 6000 : 3000;
+    const maks = mod === "orientasi" || mod === "jadual" ? 12000 : mod === "rpt" ? 16000 : 3000;
+    const kunciOAI = Deno.env.get("OPENAI_API_KEY");
+    const guna_oai = !!kunciOAI && (mod === "rph" || mod === "refleksi" || mod === "rpt");
     const panggil = async (mesej: unknown[]) => {
+      if (guna_oai) {
+        const r = await fetch("https://api.openai.com/v1/chat/completions", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${kunciOAI}`, "content-type": "application/json" },
+          body: JSON.stringify({
+            model: OPENAI_MODEL, max_completion_tokens: maks + 4000,
+            ...(OPENAI_MODEL.startsWith("gpt-5") ? { reasoning_effort: "minimal" } : {}),
+            response_format: { type: "json_object" },
+            messages: [{ role: "system", content: sistem }, ...(mesej as { role: string; content: unknown }[]).map((m) => ({ role: m.role, content: m.content }))],
+          }),
+        });
+        const o = await r.json();
+        if (!r.ok) throw new Error(o?.error?.message ?? "AI gagal");
+        const c = o.choices?.[0];
+        return { content: [{ text: c?.message?.content ?? "" }], stop_reason: c?.finish_reason === "length" ? "max_tokens" : "end_turn",
+          usage: { input_tokens: o.usage?.prompt_tokens ?? null, output_tokens: o.usage?.completion_tokens ?? null } };
+      }
       const r = await fetch("https://api.anthropic.com/v1/messages", {
         method: "POST",
-        headers: { "x-api-key": kunci, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+        headers: { "x-api-key": kunci ?? "", "anthropic-version": "2023-06-01", "content-type": "application/json" },
         body: JSON.stringify({ model: MODEL, max_tokens: maks, system: sistem, messages: mesej }),
       });
       const out = await r.json();
@@ -149,6 +175,26 @@ Deno.serve(async (req) => {
     if (hasil == null) {
       console.error("AI tiada JSON", mod, out.stop_reason, teks.slice(0, 300));
       throw new Error(out.stop_reason === "max_tokens" ? "Jawapan AI terlalu panjang. Cuba lagi atau kurangkan kandungan." : "Jawapan AI tidak sah, cuba lagi.");
+    }
+
+    // RPH model Biasa (tiada fasa): gabungkan semua langkah menjadi satu "Aktiviti"
+    if (mod === "rph" && hasil && !(Array.isArray(body.model_fasa) && body.model_fasa.length)) {
+      const akt = Array.isArray((hasil as Record<string, unknown>).aktiviti) ? (hasil as { aktiviti: { isi?: string; catatan?: string }[] }).aktiviti : [];
+      if (akt.length > 1) {
+        (hasil as Record<string, unknown>).aktiviti = [{ langkah: "Aktiviti", isi: akt.map((x) => String(x.isi ?? "").trim()).filter(Boolean).join(" "), catatan: String(akt.find((x) => x.catatan)?.catatan ?? "") }];
+      } else if (akt.length === 1) akt[0] = { ...akt[0], langkah: "Aktiviti" } as never;
+    }
+
+    // RPH: pendekkan senarai elemen (BBM, EMK, KBAT, PAK21, nilai, pentaksiran) supaya muat cetakan 1 muka surat — satu item sahaja
+    if (mod === "rph" && hasil && typeof hasil === "object") {
+      for (const k of ["bbm", "emk", "kbat", "pak21", "nilai", "pentaksiran"]) {
+        const v = (hasil as Record<string, unknown>)[k];
+        const senarai = (Array.isArray(v) ? v : typeof v === "string" ? v.split(/[,;]/) : [])
+          .map((x) => String(x).replace(/\s*[(\[][^)\]]*[)\]]/g, "").replace(/\s+/g, " ").trim())
+          .filter(Boolean).map((x) => x.split(" ").slice(0, 5).join(" "));
+        (hasil as Record<string, unknown>)[k] = [...new Set(senarai.map((x) => x.toLowerCase()))].slice(0, 1)
+          .map((l) => senarai.find((x) => x.toLowerCase() === l));
+      }
     }
 
     const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
