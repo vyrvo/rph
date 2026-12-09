@@ -205,6 +205,25 @@
     try { s.value = localStorage.getItem("vyrvo-model-minggu") || "subjek"; } catch { /* */ }
     s.onchange = () => { try { localStorage.setItem("vyrvo-model-minggu", s.value); } catch { /* */ } };
     bJ.after(s);
+    // Isi semua draf minggu ini yang masih kosong dengan AI (draf sedia ada)
+    const m = +(new URLSearchParams(location.hash.split("?")[1] || "").get("m") || $("#pilihM")?.value || 0);
+    if (m) try {
+      const kosong = semak(await sb.from("rph").select("*").eq("user_id", S.user.id).eq("minggu", m).eq("status", "draf").is("objektif", null))
+        .filter((r) => !/^Program (Minggu Pertama|Transisi)/.test(r.tema || ""));
+      if (kosong.length) {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "btn"; b.id = "bIsiAI";
+        b.textContent = `✨ Isi ${kosong.length} RPH kosong dengan AI`;
+        s.after(b);
+        b.onclick = async () => {
+          if (!confirm(`AI akan mengisi ${kosong.length} RPH draf yang masih kosong minggu ini (dikira dalam kuota AI). Teruskan?`)) return;
+          b.disabled = true;
+          const pilih = s.value;
+          await isiAI(kosong, (r) => (pilih === "subjek" ? ingat(r.subjek_id) : pilih));
+          b.disabled = false;
+        };
+      }
+    } catch (e) { console.warn("Isi AI:", e); }
     bJ.addEventListener("click", () => { modelMinggu = s.value; setTimeout(() => { modelMinggu = null; }, 20000); }, true);
     return r0;
   };
