@@ -105,14 +105,47 @@
         const ins = q.insert.bind(q);
         // defaultToNull:false — lajur yang tiada pada sesetengah baris guna nilai lalai DB (cth. aktiviti = '[]'), bukan null
         q.insert = (baris, o0, ...o) => { o0 = { defaultToNull: false, ...(o0 || {}) }; const pilih = modelMinggu; if (!pilih) return ins(baris, o0, ...o); modelMinggu = null;
+          const kModel = (r) => (pilih === "subjek" ? ingat(r.subjek_id) : pilih);
           return ins((Array.isArray(baris) ? baris : [baris]).map((r) => {
           if (r.aktiviti?.length) return r;
-          const k = pilih === "subjek" ? ingat(r.subjek_id) : pilih;
+          const k = kModel(r);
           return MODEL[k] ? { ...r, aktiviti: rangka(k, bahasaEn(r.subjek_nama)).map(({ panduan, ...a }) => a) } : r;
-        }), o0, ...o); };
+        }), o0, ...o).select().then((res) => { if (!res.error && res.data?.length) setTimeout(() => isiAI(res.data, kModel), 300); return res; }); };
       }
       return q;
     };
+  }
+
+
+  // Selepas Jana RPH minggu ini: AI isi kandungan setiap draf baharu (satu demi satu, dikira dalam kuota AI)
+  async function isiAI(baris, kModel) {
+    const sasaran = baris.filter((r) => !r.objektif && !/^Program (Minggu Pertama|Transisi)/.test(r.tema || ""));
+    if (!sasaran.length) return;
+    let siap = 0;
+    const papar = () => toast(`✨ AI mengisi RPH ${siap}/${sasaran.length}… jangan tutup halaman`);
+    papar();
+    for (const r of sasaran) {
+      const s = S.subjek.find((x) => x.id === r.subjek_id), k = kModel(r), en = bahasaEn(s?.nama || r.subjek_nama);
+      const body = { mod: "rph", subjek: s?.nama || r.subjek_nama, tahap: s?.tahap, kelas: r.kelas, tema: r.tema, tajuk: r.tajuk,
+        sk: r.sk_teks, sp: r.sp_teks, masa_minit: minit(r.masa_mula, r.masa_tamat), bilangan_murid: r.bilangan_murid };
+      if (MODEL[k]) Object.assign(body, { model: k, model_nama: MODEL[k].nama, model_fasa: fasa(k, en) });
+      const { data, error } = await sb.functions.invoke("ai-jana", { body });
+      let ralat = data?.ralat;
+      if (error) { ralat = error.message; try { ralat = (await error.context.json()).ralat || ralat; } catch { /* */ } }
+      if (ralat) { toast(`AI berhenti selepas ${siap} RPH: ${ralat}`, true); break; }
+      const h = data.hasil || {};
+      const kemas = { objektif: h.objektif || null, kriteria_kejayaan: h.kriteria_kejayaan || null, set_induksi: h.set_induksi || null,
+        penutup: h.penutup || null, aktiviti: h.aktiviti || [], tp_sasaran: (h.tp_sasaran || []).map(Number).filter(Boolean) };
+      ["bbm", "emk", "kbat", "pak21", "nilai", "pentaksiran"].forEach((x) => (kemas[x] = Array.isArray(h[x]) ? h[x] : []));
+      if (!r.sk_teks && h.cadangan_sk) kemas.sk_teks = h.cadangan_sk;
+      if (!r.sp_teks && h.cadangan_sp) kemas.sp_teks = h.cadangan_sp;
+      const { error: e2 } = await sb.from("rph").update(kemas).eq("id", r.id);
+      if (e2) { toast(`Gagal simpan isi AI: ${e2.message}`, true); break; }
+      siap++; papar();
+      if (S.status) S.status.ai_bulan_ini = (S.status.ai_bulan_ini || 0) + 1;
+      if (data.baki <= 0 && siap < sasaran.length) { toast(`Kuota AI bulan ini habis selepas ${siap} RPH`, true); break; }
+    }
+    if (siap) { toast(`✨ AI siap mengisi ${siap} RPH`); if (location.hash.startsWith("#minggu")) LALUAN.minggu(); }
   }
 
   const gaya = document.createElement("style");
@@ -172,7 +205,7 @@
     try { s.value = localStorage.getItem("vyrvo-model-minggu") || "subjek"; } catch { /* */ }
     s.onchange = () => { try { localStorage.setItem("vyrvo-model-minggu", s.value); } catch { /* */ } };
     bJ.after(s);
-    bJ.addEventListener("click", () => { modelMinggu = s.value === "biasa" ? null : s.value; setTimeout(() => { modelMinggu = null; }, 20000); }, true);
+    bJ.addEventListener("click", () => { modelMinggu = s.value; setTimeout(() => { modelMinggu = null; }, 20000); }, true);
     return r0;
   };
 })();
