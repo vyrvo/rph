@@ -84,6 +84,22 @@
   }
   window.PDF_RPH = { janaSimpan, janaLatar };
 
+  // Cetakan subjek English/DLP: terjemah label baris aktiviti ("Aktiviti (Inkuiri 5E)" -> "ACTIVITY (Inquiry 5E)")
+  const cetakTemplat = cetak;
+  cetak = function (...a) {
+    const hasil = cetakTemplat.apply(this, a);
+    document.querySelectorAll("#cetak .halaman").forEach((h) => {
+      const th = [...h.querySelectorAll("th")];
+      if (!th.some((x) => /LEARNING OBJECTIVE/i.test(x.textContent))) return;
+      th.forEach((x) => {
+        const t = x.textContent.trim();
+        if (/^Aktiviti\b/i.test(t)) x.textContent = t.replace(/^Aktiviti/i, "ACTIVITY").replace(/Inkuiri/g, "Inquiry");
+        else if (/^Kriteria Kejayaan$/i.test(t)) x.textContent = "SUCCESS CRITERIA";
+      });
+    });
+    return hasil;
+  };
+
   // Pintas kemas kini status RPH: dihantar / disahkan → jana PDF selepas berjaya
   const fromAsal = sb.from.bind(sb);
   sb.from = (jadual) => {

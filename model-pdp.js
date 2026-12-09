@@ -78,7 +78,7 @@
   const SENARAI = `<option value="biasa">Model: Biasa</option>${Object.entries(MODEL).map(([k, m]) => `<option value="${k}">Model: ${m.nama}</option>`).join("")}`;
   const kunci = (s) => "vyrvo-model-" + (s || "umum");
   const ingat = (subjekId) => { try { return localStorage.getItem(kunci(subjekId)) || "biasa"; } catch { return "biasa"; } };
-  const bahasaEn = (nama) => /inggeris|english/i.test(nama || "");
+  const bahasaEn = (nama) => /inggeris|english|\bDLP\b|mathematics|science/i.test(nama || "");
   const fasa = (k, en) => (MODEL[k]?.fasa || []).map((f) => (en ? [f[2], f[3]] : [f[0], f[1]]));
   // Rangka diseragamkan: SATU blok "Aktiviti (model)" dengan setiap fasa sebagai baris "Fasa: "
   const rangka = (k, en) => { const f = fasa(k, en); if (!f.length) return [];
