@@ -79,8 +79,13 @@
   const ingat = (subjekId) => { try { return localStorage.getItem(kunci(subjekId)) || "biasa"; } catch { return "biasa"; } };
   const bahasaEn = (nama) => /inggeris|english/i.test(nama || "");
   const fasa = (k, en) => (MODEL[k]?.fasa || []).map((f) => (en ? [f[2], f[3]] : [f[0], f[1]]));
-  const rangka = (k, en) => fasa(k, en).map(([l, p]) => ({ langkah: l, isi: "", catatan: "", panduan: p }));
-  const kesan = (aktiviti) => { const l = (aktiviti || []).map((a) => a.langkah || ""); if (!l.length) return null;
+  // Rangka diseragamkan: SATU blok "Aktiviti (model)" dengan setiap fasa sebagai baris "Fasa: "
+  const rangka = (k, en) => { const f = fasa(k, en); if (!f.length) return [];
+    return [{ langkah: `Aktiviti (${MODEL[k].nama.split(" (")[0]})`, isi: f.map(([l]) => `${l}: `).join("\n"), catatan: "", panduan: f.map(([l, p]) => `${l}: ${p}`).join("\n") }]; };
+  const kesan = (aktiviti) => { const a = aktiviti || []; if (!a.length) return null;
+    const m = /^Aktiviti \((.+)\)$/.exec(a[0].langkah || "");
+    if (m) return Object.keys(MODEL).find((k) => MODEL[k].nama.split(" (")[0] === m[1]) || null;
+    const l = a.map((x) => x.langkah || "");
     return Object.keys(MODEL).find((k) => MODEL[k].fasa.length === l.length && MODEL[k].fasa.every((f, i) => l[i] === f[0] || l[i] === f[2])) || null; };
 
   // Jana AI dalam editor: ganti pilihan elemen (BBM, EMK, ...) — jangan tambah kepada pilihan lama

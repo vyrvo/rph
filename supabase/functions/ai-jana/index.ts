@@ -70,14 +70,14 @@ JSON: {"minggu":[{"minggu":1,"tema":"...","tajuk":"...","sk_kod":["1.1"],"catata
   const modelArahan = fasa.length ? `
 MODEL PdP: ${String(d.model_nama ?? d.model ?? "").slice(0, 80)}. Aktiviti WAJIB tepat ${fasa.length} langkah mengikut fasa berikut, dengan nilai "langkah" SAMA seperti label ini:
 ${fasa.map((f, i) => `${i + 1}. "${String(f[0]).slice(0, 80)}" — ${String(f[1] ?? "").slice(0, 200)}`).join("\n")}
-Agihkan masa setiap fasa dalam "catatan" (cth. "±10 minit · BBM: ... · PAK21: ..."), jumlah sama dengan masa PdP.
+Akhiri "isi" setiap fasa dengan anggaran masa dalam kurungan, cth. "(±10 minit)"; jumlah sama dengan masa PdP. "catatan" biarkan "".
 "set_induksi" = permulaan pelajaran yang selaras fasa pertama; "penutup" = rumusan selepas fasa terakhir.
 ` : "";
   return `${konteks}${modelArahan}
 Hasilkan RPH lengkap tetapi RINGKAS supaya muat SATU muka surat A4 apabila dicetak:
 - objektif & kriteria_kejayaan: maksimum 2 ayat pendek setiap satu.
 - set_induksi & penutup: 1-2 ayat pendek.
-${fasa.length ? `- aktiviti: tepat ${fasa.length} langkah; "isi" setiap langkah 1-2 ayat (maksimum 30 perkataan); "catatan" maksimum 8 perkataan.` : `- aktiviti: SATU langkah sahaja dengan "langkah":"Aktiviti"; "isi" 2-3 ayat ringkas (maksimum 50 perkataan) yang merangkum aktiviti utama murid; "catatan" maksimum 8 perkataan.`}
+${fasa.length ? `- aktiviti: tepat ${fasa.length} langkah; "isi" setiap langkah 1 ayat ringkas (maksimum 25 perkataan).` : `- aktiviti: SATU langkah sahaja dengan "langkah":"Aktiviti"; "isi" 2-3 ayat ringkas (maksimum 50 perkataan) yang merangkum aktiviti utama murid; "catatan" maksimum 8 perkataan.`}
 - bbm, emk, kbat, pak21, nilai, pentaksiran: SATU item sahaja setiap satu (paling sesuai), item pendek.
 JSON:
 {"objektif":"...","kriteria_kejayaan":"...","set_induksi":"...",
@@ -177,12 +177,19 @@ Deno.serve(async (req) => {
       throw new Error(out.stop_reason === "max_tokens" ? "Jawapan AI terlalu panjang. Cuba lagi atau kurangkan kandungan." : "Jawapan AI tidak sah, cuba lagi.");
     }
 
-    // RPH model Biasa (tiada fasa): gabungkan semua langkah menjadi satu "Aktiviti"
-    if (mod === "rph" && hasil && !(Array.isArray(body.model_fasa) && body.model_fasa.length)) {
-      const akt = Array.isArray((hasil as Record<string, unknown>).aktiviti) ? (hasil as { aktiviti: { isi?: string; catatan?: string }[] }).aktiviti : [];
-      if (akt.length > 1) {
-        (hasil as Record<string, unknown>).aktiviti = [{ langkah: "Aktiviti", isi: akt.map((x) => String(x.isi ?? "").trim()).filter(Boolean).join(" "), catatan: String(akt.find((x) => x.catatan)?.catatan ?? "") }];
-      } else if (akt.length === 1) akt[0] = { ...akt[0], langkah: "Aktiviti" } as never;
+    // RPH: semua model diseragamkan kepada SATU blok "Aktiviti".
+    // Model Biasa: gabung ayat. Model berfasa (5E dll.): setiap fasa satu baris "Fasa: isi" dalam blok yang sama.
+    if (mod === "rph" && hasil && typeof hasil === "object") {
+      const h = hasil as Record<string, unknown>;
+      const akt = (Array.isArray(h.aktiviti) ? h.aktiviti : []) as { langkah?: string; isi?: string; catatan?: string }[];
+      const berfasa = Array.isArray(body.model_fasa) && body.model_fasa.length > 0;
+      if (akt.length) {
+        const isi = berfasa
+          ? akt.map((x) => `${String(x.langkah ?? "").trim()}: ${String(x.isi ?? "").trim()}`.replace(/^:\s*/, "")).filter((t) => t.trim()).join("\n")
+          : akt.map((x) => String(x.isi ?? "").trim()).filter(Boolean).join(" ");
+        const catatan = berfasa ? "" : String(akt.find((x) => x.catatan)?.catatan ?? "");
+        h.aktiviti = [{ langkah: berfasa ? `Aktiviti (${String(body.model_nama ?? "").split(" (")[0]})` : "Aktiviti", isi, catatan }];
+      }
     }
 
     // RPH: pendekkan senarai elemen (BBM, EMK, KBAT, PAK21, nilai, pentaksiran) supaya muat cetakan 1 muka surat — satu item sahaja
