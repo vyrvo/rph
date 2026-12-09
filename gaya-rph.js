@@ -17,7 +17,7 @@ window.GAYA_RPH = (() => {
     sora: ["Sora", "Sora,Arial,sans-serif", "Sora:wght@400;600;700"] };
   const FON_A = { naskh: ["Noto Naskh Arabic", "'Noto Naskh Arabic','Traditional Arabic',serif", "Noto+Naskh+Arabic:wght@400;600"],
     amiri: ["Amiri", "Amiri,'Traditional Arabic',serif", "Amiri:wght@400;700"], scheherazade: ["Scheherazade New", "'Scheherazade New','Traditional Arabic',serif", "Scheherazade+New:wght@400;700"] };
-  const SAIZ = { s: ["Kecil", "9pt"], m: ["Sederhana", "10pt"], l: ["Besar", "11.5pt"] };
+  const SAIZ = { s: ["Kecil", "8pt"], m: ["Sederhana", "9pt"], l: ["Besar", "10.5pt"] };
   const LALAI = { tema: "klasik", warna: "#4b33c9", fon: "arial", fon_arab: "naskh", saiz: "m", jadual: "grid", kepala_jadual: "lembut", garis: "nipis", label: "kiri", jarak: "biasa",
     header: { susun: "lalai", img1: "", img2: "", banner: "", nama: true, baris2: "", tajuk: true, moto: "", latar: "putih", latar_warna: "#111633", garis_bawah: "nipis", saiz: "kecil", banner_tinggi: "90", banner_pos: "50" } };
   const gabung = (g) => ({ ...LALAI, ...(g || {}), header: { ...LALAI.header, ...(g?.header || {}) } });
@@ -89,7 +89,7 @@ window.GAYA_RPH = (() => {
     const [w, l] = warna(g), klasik = g.tema === "klasik";
     const kelas = ` gx jd-${g.jadual} kj-${g.kepala_jadual} lb-${g.label}`;
     const pad = { padat: "2px 5px", biasa: "4px 6px", lapang: "7px 9px" }[g.jarak] || "4px 6px";
-    const gaya = `--rw:${w};--rl:${l};--rb:${klasik ? "#000" : w};--rg:${g.garis === "tebal" ? "2px" : "1px"};--rf:${(FON[g.fon] || FON.arial)[1]};--rfa:${(FON_A[g.fon_arab] || FON_A.naskh)[1]};--rs:${(SAIZ[g.saiz] || SAIZ.m)[1]};--rp:${pad};--gl:${g.header.saiz === "besar" ? "74px" : "50px"};--gt:${g.header.saiz === "besar" ? "15pt" : "12.5pt"}`;
+    const gaya = `--rw:${w};--rl:${l};--rb:${klasik ? "#000" : w};--rg:${g.garis === "tebal" ? "2px" : "1px"};--rf:${(FON[g.fon] || FON.arial)[1]};--rfa:${(FON_A[g.fon_arab] || FON_A.naskh)[1]};--rs:${(SAIZ[g.saiz] || SAIZ.m)[1]};--rp:${pad};--gl:${g.header.saiz === "besar" ? "74px" : "50px"};--gt:${g.header.saiz === "besar" ? "13pt" : "11pt"}`;
     return { kelas, gaya };
   }
   // Pulangkan HTML header tersuai, atau null untuk header lalai templat.js
