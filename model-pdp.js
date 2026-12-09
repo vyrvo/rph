@@ -98,16 +98,23 @@
   }
 
   // Tambah model pada panggilan AI jana RPH (editor)
+  // Nota: sb.functions ialah getter yang memulangkan objek BAHARU setiap kali — balut getter itu sendiri.
   if (typeof sb !== "undefined" && sb.functions?.invoke) {
-    const asal = sb.functions.invoke.bind(sb.functions);
-    sb.functions.invoke = (nama, opsyen = {}) => {
-      const k = $("#modelPdp")?.value;
-      if (nama === "ai-jana" && opsyen.body && (opsyen.body.mod || "rph") === "rph" && k && MODEL[k]) {
-        const en = bahasaEn(opsyen.body.subjek);
-        opsyen.body = { ...opsyen.body, model: k, model_nama: MODEL[k].nama, model_fasa: fasa(k, en) };
-      }
-      return asal(nama, opsyen);
-    };
+    let pr = Object.getPrototypeOf(sb), d = null;
+    while (pr && !(d = Object.getOwnPropertyDescriptor(pr, "functions"))) pr = Object.getPrototypeOf(pr);
+    const dapat = d?.get ? () => d.get.call(sb) : (() => { const f = sb.functions; return () => f; })();
+    Object.defineProperty(sb, "functions", { configurable: true, get() {
+      const f = dapat(), asal = f.invoke.bind(f);
+      f.invoke = (nama, opsyen = {}) => {
+        const k = $("#modelPdp")?.value;
+        if (nama === "ai-jana" && opsyen.body && (opsyen.body.mod || "rph") === "rph" && !opsyen.body.model_fasa && k && MODEL[k]) {
+          const en = bahasaEn(opsyen.body.subjek);
+          opsyen.body = { ...opsyen.body, model: k, model_nama: MODEL[k].nama, model_fasa: fasa(k, en) };
+        }
+        return asal(nama, opsyen);
+      };
+      return f;
+    } });
   }
   // Jana RPH minggu ini: isi rangka model pada draf baharu
   let modelMinggu = null;
