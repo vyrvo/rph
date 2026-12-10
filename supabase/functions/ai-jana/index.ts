@@ -15,7 +15,7 @@ const MODEL = Deno.env.get("AI_MODEL") ?? "claude-haiku-5-5";
 const OPENAI_MODEL = Deno.env.get("OPENAI_MODEL") ?? "gpt-5-mini";
 
 const SISTEM = `Anda pakar kurikulum KPM Malaysia (KSSR & KSSM) yang menulis Rancangan Pengajaran Harian (RPH) untuk guru.
-Tulis dalam Bahasa Melayu baku, KECUALI: subjek Bahasa Inggeris dan subjek DLP (cth. MATHEMATICS DLP, SCIENCE DLP) — tulis SEMUA teks (tema, tajuk, objektif, aktiviti, catatan) dalam English; Bahasa Arab: kandungan boleh dwibahasa; Pendidikan Islam dan Jawi: tulis SEMUA teks dalam tulisan Jawi (huruf Arab), bukan Rumi — istilah Arab/ayat al-Quran kekal dalam tulisan Arab.
+Tulis dalam Bahasa Melayu baku, KECUALI jika arahan BAHASA diberi untuk subjek itu (English/DLP, Jawi, Arab, Cina, Tamil, Kadazandusun, Iban, Semai) — ikut arahan BAHASA itu sepenuhnya.
 Gunakan format objektif "Pada akhir PdP, murid dapat ..." dan kriteria kejayaan "Murid berjaya ..." (subjek English/DLP: "By the end of the lesson, pupils will be able to ..." dan "Pupils can ...").
 Aktiviti mesti berpusatkan murid, selaras PAK21, ada KBAT, dan sesuai dengan masa yang diberi.
 Jika SK/SP tidak diberi, cadangkan berdasarkan pengetahuan DSKP anda dan tandakan "sp_perlu_semak": true.
@@ -55,21 +55,40 @@ JSON:
  "catatan":"(nota ringkas jika ada bahagian yang kabur atau tidak dapat dibaca)"}`;
 }
 
-const JAWI = /pendidikan islam|ڤنديديقن اسلام|فنديديقن اسلام|\bjawi\b|tasmik|تسميع/i;
-const arahanJawi = (d: Record<string, unknown>) => JAWI.test(String(d.subjek ?? ""))
-  ? `\nTULISAN: Subjek ini Pendidikan Islam. Tulis SEMUA nilai teks dalam tulisan JAWI (huruf Arab, ejaan Jawi standard DBP), contoh "القرءان", "سورة الناس", "ڤد اخير ڤدڤ، موريد داڤت ...". JANGAN guna tulisan Rumi.`
-  : "";
+// Bahasa kandungan ikut subjek (selaras tab DATA templat RPH sekolah): Jawi, BM, English, Arab, Cina, Tamil, Kadazandusun, Iban, Semai
+type Bahasa = { kod: string; arahan: string; kbat: string; taksir: string };
+function bahasaSubjek(nama: unknown): Bahasa {
+  const n = String(nama ?? "");
+  const B = (kod: string, teks: string, obj: string, kk: string, kbat: string, taksir: string): Bahasa => ({
+    kod, kbat, taksir,
+    arahan: `\nBAHASA: Subjek ini ditulis dalam ${teks}. Tulis SEMUA nilai teks (tema, tajuk, objektif, kriteria_kejayaan, set_induksi, aktiviti, catatan, penutup, bbm, emk, kbat, pak21, nilai, pentaksiran, refleksi) dalam ${teks} sahaja.${obj ? ` Format objektif: \"${obj} ...\".` : ""}${kk ? ` Format kriteria_kejayaan: \"${kk} ...\".` : ""}`,
+  });
+  if (/pendidikan islam|ڤنديديقن|فنديديقن|\bjawi\b|tasmik|تسميع/i.test(n))
+    return B("jawi", "tulisan JAWI (huruf Arab, ejaan Jawi standard DBP; istilah Arab, nama surah & ayat al-Quran kekal dalam tulisan Arab), JANGAN guna tulisan Rumi",
+      "ڤد اخير سيسي ڤڠاجرن دان ڤمبلاجرن، موريد اكن داڤت", "موريد برجاي", "مڠاناليسيس", "لمبارن كرجا");
+  if (/bahasa melayu|\(BM\)|SJKC\(BM\)|khas BM/i.test(n)) return { kod: "bm", arahan: "", kbat: "Menganalisis", taksir: "Lembaran kerja" };
+  if (/inggeris|english|\bDLP\b|mathematics|science/i.test(n))
+    return B("en", "English", "By the end of the lesson, pupils will be able to", "Pupils can", "Analysing", "Worksheet");
+  if (/arab|العربية/i.test(n)) return B("ar", "bahasa Arab (tulisan Arab)", "في نهاية الدرس، يستطيع التلاميذ أن", "يستطيع التلميذ", "التحليل", "ورقة العمل");
+  if (/cina|sjkc|[一-鿿]/i.test(n)) return B("zh", "bahasa Cina (华文, tulisan Cina ringkas)", "在课程结束时，学生能够", "学生能够", "分析", "作业单");
+  if (/tamil|sjkt|[஀-௿]/i.test(n)) return B("ta", "bahasa Tamil (tulisan Tamil)", "பாட இறுதியில் மாணவர்கள்", "மாணவர்கள்", "பகுப்பாய்வு", "பயிற்சித்தாள்");
+  if (/kadazandusun/i.test(n)) return B("kd", "bahasa Kadazandusun", "", "", "Menganalisis", "Lembaran kerja");
+  if (/iban/i.test(n)) return B("iban", "bahasa Iban", "", "", "Menganalisis", "Lembaran kerja");
+  if (/semai/i.test(n)) return B("semai", "bahasa Semai", "", "", "Menganalisis", "Lembaran kerja");
+  return { kod: "bm", arahan: "", kbat: "Menganalisis", taksir: "Lembaran kerja" };
+}
 
 function arahan(mod: string, d: Record<string, unknown>) {
+  const B = bahasaSubjek(d.subjek);
   const konteks = `Subjek: ${d.subjek}\nTahap: ${d.tahap ?? "-"}\nKelas: ${d.kelas ?? "-"}\nTema/Unit: ${d.tema ?? "-"}\nTajuk: ${d.tajuk ?? "-"}\nStandard Kandungan: ${d.sk ?? "-"}\nStandard Pembelajaran: ${d.sp ?? "-"}\nMasa: ${d.masa_minit ?? 60} minit\nBilangan murid: ${d.bilangan_murid ?? "-"}\nCatatan guru: ${d.catatan ?? "-"}`;
   if (mod === "refleksi") {
     return `${konteks}\nMurid capai objektif: ${d.murid_capai ?? "?"} / ${d.bilangan_murid ?? "?"}\nCatatan pelaksanaan: ${d.catatan_pelaksanaan ?? "-"}
-${arahanJawi(d)}
-Tulis refleksi PdP ringkas (3-4 ayat) dan tindakan susulan${/\bDLP\b|english|bahasa inggeris|mathematics|science/i.test(String(d.subjek ?? "")) ? " dalam English sahaja" : ""}. JSON: {"refleksi": "...", "tindakan_susulan": "..."}`;
+${B.arahan}
+Tulis refleksi PdP ringkas (3-4 ayat) dan tindakan susulan. JSON: {"refleksi": "...", "tindakan_susulan": "..."}`;
   }
   if (mod === "rpt") {
     return `${konteks}\nBilangan minggu PdP: ${d.bilangan_minggu ?? 38}\nSenarai SK yang ada (kod: huraian):\n${d.senarai_sk ?? "-"}
-${arahanJawi(d)}
+${B.arahan}
 Agihkan SK ke minggu persekolahan secara logik (minggu ulangkaji/pentaksiran di hujung penggal). Satu objek bagi SETIAP minggu. Ringkas: tema & tajuk maksimum 8 perkataan, catatan maksimum 8 perkataan untuk guru (cth. "Ulangkaji", "Pentaksiran") atau "" jika tiada. Jangan letak sp_perlu_semak atau nama medan lain dalam catatan.
 JSON: {"minggu":[{"minggu":1,"tema":"...","tajuk":"...","sk_kod":["1.1"],"catatan":"..."}]}`;
   }
@@ -80,11 +99,15 @@ ${fasa.map((f, i) => `${i + 1}. "${String(f[0]).slice(0, 80)}" — ${String(f[1]
 Akhiri "isi" setiap fasa dengan anggaran masa dalam kurungan, cth. "(±10 minit)"; jumlah sama dengan masa PdP. "catatan" biarkan "".
 ${["5e", "7e"].includes(String(d.model)) ? `Model Inkuiri: fasa pertama menggantikan set induksi dan fasa terakhir menggantikan penutup — "set_induksi" dan "penutup" WAJIB "".` : `"set_induksi" = permulaan pelajaran yang selaras fasa pertama; "penutup" = rumusan selepas fasa terakhir.`}
 ` : "";
-  const english = /\bDLP\b|english|bahasa inggeris|mathematics|science/i.test(String(d.subjek ?? ""));
-  const bahasa = english ? `
-BAHASA: Subjek ini diajar dalam English. Tulis SEMUA nilai teks dalam English sahaja (objektif, kriteria_kejayaan, set_induksi, aktiviti, catatan, penutup, bbm, emk, kbat, pak21, nilai, pentaksiran). Jangan guna Bahasa Melayu langsung.
-Format objektif: "By the end of the lesson, pupils will be able to ...". Format kriteria_kejayaan: "Pupils can ...".` : "";
-  return `${konteks}${modelArahan}${bahasa}${arahanJawi(d)}
+  const pj = /pendidikan jasmani|\bPJ\b|PJPK|physical education/i.test(String(d.subjek ?? ""));
+  const pjArahan = pj ? `
+FORMAT OBJEKTIF PENDIDIKAN JASMANI (WAJIB): "objektif" ditulis 4 baris dipisah "\\n" tepat seperti ini:
+Pada akhir pengajaran dan pembelajaran murid dapat:
+Psikomotor - (kemahiran fizikal yang boleh diukur, cth. melakukan aktiviti melompat secara berterusan dalam jangka masa 5 minit)
+Kognitif - (pengetahuan/konsep, cth. mengesan dan mengenal pasti kaki domain yang digunakan semasa melonjak)
+Afektif - (sikap/sosial, cth. memperlihatkan rasa seronok melakukan aktiviti dalam kumpulan)
+Setiap domain satu ayat pendek, selaras SP domain 1 (psikomotor), 2 (kognitif) dan 5 (afektif) jika ada. Had 2 ayat TIDAK terpakai bagi objektif PJ.` : "";
+  return `${konteks}${modelArahan}${B.arahan}${pjArahan}
 Hasilkan RPH lengkap tetapi RINGKAS supaya muat SATU muka surat A4 apabila dicetak:
 - objektif & kriteria_kejayaan: maksimum 2 ayat pendek setiap satu.
 - set_induksi & penutup: 1-2 ayat pendek.
@@ -93,8 +116,8 @@ ${fasa.length ? `- aktiviti: tepat ${fasa.length} langkah; "isi" setiap langkah 
 JSON:
 {"objektif":"...","kriteria_kejayaan":"...","set_induksi":"...",
  "aktiviti":[{"langkah":"${fasa.length ? String(fasa[0][0]).replace(/"/g, "'") : "Aktiviti"}","isi":"...","catatan":"..."}],
- "penutup":"...","bbm":["..."],"emk":["..."],"kbat":["${english ? "Analysing" : "Menganalisis"}"],"pak21":["Think-Pair-Share"],
- "nilai":["..."],"pentaksiran":["${english ? "Worksheet" : "Lembaran kerja"}"],"tp_sasaran":[3,4],
+ "penutup":"...","bbm":["..."],"emk":["..."],"kbat":["${B.kbat}"],"pak21":["Think-Pair-Share"],
+ "nilai":["..."],"pentaksiran":["${B.taksir}"],"tp_sasaran":[3,4],
  "cadangan_sk":"(jika tiada)","cadangan_sp":"(jika tiada)","sp_perlu_semak":false}`;
 }
 
@@ -211,6 +234,14 @@ Deno.serve(async (req) => {
       }
     }
 
+    // Pendidikan Jasmani: objektif 3 domain (Psikomotor / Kognitif / Afektif), satu baris setiap domain
+    if (mod === "rph" && hasil && typeof hasil === "object" && /pendidikan jasmani|\bPJ\b|PJPK|physical education/i.test(String(body.subjek ?? ""))) {
+      const h = hasil as Record<string, unknown>;
+      let o = Array.isArray(h.objektif) ? (h.objektif as unknown[]).join("\n") : String(h.objektif ?? "");
+      o = o.replace(/\s*(Psikomotor|Kognitif|Afektif)\s*[-–:]\s*/gi, (_m, k) => `\n${k[0].toUpperCase()}${k.slice(1).toLowerCase()} - `).replace(/\n{2,}/g, "\n").trim();
+      if (!/^Pada akhir/i.test(o)) o = "Pada akhir pengajaran dan pembelajaran murid dapat:\n" + o;
+      h.objektif = o;
+    }
     // Model Inkuiri (5E/7E): tiada set induksi & penutup
     if (mod === "rph" && hasil && ["5e", "7e"].includes(String(body.model))) {
       (hasil as Record<string, unknown>).set_induksi = ""; (hasil as Record<string, unknown>).penutup = "";
