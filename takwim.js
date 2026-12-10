@@ -48,6 +48,10 @@ tr.tw-selepas .tw-lencana{background:#e3e5ef;color:#555b72}
   /* ---------- RPT ---------- */
   const KUNCI = "vyrvo-rpt-takwim";
   const ikut = () => { try { return localStorage.getItem(KUNCI) !== "0"; } catch { return true; } };
+  // Cetakan RPT templat (rpt-templat.js) meninggalkan baris <tr data-m> dalam #cetak — buang sebelum Simpan / Agih AI
+  document.addEventListener("click", (e) => {
+    if (e.target.closest?.("#bSimpanRpt, #bAIrpt")) $$("#cetak tr[data-m]").forEach((tr) => tr.closest(".halaman")?.remove() || tr.remove());
+  }, true);
   const asalRpt = LALUAN.rpt;
   LALUAN.rpt = async (...a) => {
     const r = await asalRpt(...a);
@@ -58,7 +62,7 @@ tr.tw-selepas .tw-lencana{background:#e3e5ef;color:#555b72}
     if (!takwim().length && !Object.keys(status).length) return r;
     const tanda = () => {
       const on = $("#twIkut")?.checked;
-      $$("tr[data-m]").forEach((tr) => {
+      $$("#app tr[data-m]").forEach((tr) => {
         const s = status[+tr.dataset.m]; tr.classList.remove("tw-ujian", "tw-selepas"); $(".tw-lencana", tr)?.remove();
         if (!s || !on) return;
         tr.classList.add(s.jenis === "ujian" ? "tw-ujian" : "tw-selepas");
@@ -75,7 +79,7 @@ tr.tw-selepas .tw-lencana{background:#e3e5ef;color:#555b72}
     btn.onclick = (e) => {
       if (!$("#twIkut").checked) return asalKlik(e);
       cuba(async () => {
-        const isi = $$("tr[data-m]").some((tr) => $$("input", tr).some((i) => i.value.trim()) || $$("option:checked", tr).length);
+        const isi = $$("#app tr[data-m]").some((tr) => $$("input", tr).some((i) => i.value.trim()) || $$("option:checked", tr).length);
         if (isi && !confirm("Ganti isi RPT sedia ada dengan cadangan AI?")) return;
         const [kelas, subjekNama] = ($(".tab button.aktif")?.dataset.k || "").split("|");
         const j = S.jadual.find((x) => x.kelas === kelas && x.subjek_nama === subjekNama);
@@ -85,14 +89,14 @@ tr.tw-selepas .tw-lencana{background:#e3e5ef;color:#555b72}
         const { data, error } = await sb.functions.invoke("ai-jana", { body: { mod: "rpt", subjek: s?.nama || subjekNama, tahap: s?.tahap, kelas,
           bilangan_minggu: guna.length, senarai_sk: sk.map((k) => `${k.kod}: ${k.huraian}${k.tema ? " (" + k.tema + ")" : ""}`).join("\n") } });
         if (error) { let m = error.message; try { m = (await error.context.json()).ralat || m; } catch { /* */ } throw new Error(m); }
-        $$("tr[data-m]").forEach((tr) => {
+        $$("#app tr[data-m]").forEach((tr) => {
           const st = status[+tr.dataset.m];
           $("[data-f=tema]", tr).value = ""; $("[data-f=tajuk]", tr).value = "";
           $("[data-f=catatan]", tr).value = st ? (st.jenis === "ujian" ? st.nama : "Ulangkaji / aktiviti pasca ujian") : "";
           $$("[data-f=sk] option", tr).forEach((o) => (o.selected = false));
         });
         (data.hasil?.minggu || []).forEach((w) => {
-          const m = guna[(+w.minggu || 0) - 1]; const tr = m && $(`tr[data-m="${m}"]`); if (!tr) return;
+          const m = guna[(+w.minggu || 0) - 1]; const tr = m && $(`#app tr[data-m="${m}"]`); if (!tr) return;
           $("[data-f=tema]", tr).value = w.tema || ""; $("[data-f=tajuk]", tr).value = w.tajuk || ""; $("[data-f=catatan]", tr).value = w.catatan || "";
           $$("[data-f=sk] option", tr).forEach((o) => (o.selected = (w.sk_kod || []).some((kod) => o.textContent.startsWith(kod + " "))));
         });
