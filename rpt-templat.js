@@ -256,7 +256,7 @@
       const ns = norm(sj?.nama || subjekNama);
       const cadang = s.find((x) => x.tahap === tahap && norm(x.subjek_nama) === ns)
         || s.find((x) => x.tahap === tahap && (norm(x.subjek_nama).includes(ns) || ns.includes(norm(x.subjek_nama))));
-      const tahapSemua = [...new Set(s.map((x) => x.tahap))].sort((a, b) => (a.startsWith("Ting") - b.startsWith("Ting")) || a.localeCompare(b));
+      const tahapSemua = [...new Set(s.map((x) => x.tahap))].sort((a, b) => (a.startsWith("Ting") - b.startsWith("Ting")) || a.localeCompare(b, "ms", { numeric: true }));
       const kad = document.createElement("div");
       kad.className = "kad rt-kad";
       kad.innerHTML = `<div class="baris ruang"><div><h2 style="margin:0">📘 RPT siap ${TAHUN}</h2>
@@ -305,7 +305,7 @@
       }, e.target);
     };
     // Tanda subjek DSKP yang sudah ada RPT templat + ringkasan ikut subjek
-    const TAHAP = ["Tahun 1", "Tahun 2", "Tahun 3", "Tahun 4", "Tahun 5", "Tahun 6", "Tingkatan 1"];
+    const TAHAP = ["Tahun 1", "Tahun 2", "Tahun 3", "Tahun 4", "Tahun 5", "Tahun 6", "Tingkatan 1", "Tingkatan 2", "Tingkatan 3", "Tingkatan 4", "Tingkatan 5"];
     const pendek = (t) => t.replace("Tahun ", "T").replace("Tingkatan ", "Ting ");
     const tandaRpt = async () => {
       if (sedangTanda || !$("#rtImport")) return;
