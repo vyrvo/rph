@@ -1,6 +1,6 @@
 /* Vyrvo RPH — RPT templat sekolah rendah (jadual rpt_templat)
  * Halaman guru (#rpt): pilih RPT siap → lihat dalam format asal → cetak, atau "Guna" untuk isi Tema/Tajuk/SK/SP/Catatan setiap minggu.
- * Panel superadmin: butang import fail JSON (rpt-templat-2027.json) ke jadual rpt_templat.
+ * Panel superadmin: butang import fail JSON (rpt-templat-2027.json), lencana "RPT ✓" pada senarai DSKP, ringkasan subjek x tahun.
  */
 "use strict";
 (() => {
@@ -35,7 +35,8 @@
   };
   const rtl = (t) => /[؀-ۿ]/.test(t || "");
   const tahunKelas = (k) => { const m = String(k || "").match(/(\d)/); return m ? +m[1] : null; };
-  const norm = (s) => String(s || "").toLowerCase().replace(/\(.*?\)/g, "").replace(/[^a-z]/g, "");
+  // Kunci nama subjek: "Bahasa Inggeris (SJK)" = "BAHASA INGGERIS SJKC 华校英语"
+  const norm = (s) => String(s || "").toLowerCase().replace(/[()]/g, " ").replace(/\bsk\b/g, " ").replace(/sjk[ct]\b/g, "sjk").replace(/[^a-z]/g, "");
 
   async function senarai() {
     if (cache.senarai) return cache.senarai;
@@ -186,7 +187,7 @@
     };
   }
 
-  /* ---------- Panel superadmin: import JSON ---------- */
+  /* ---------- Panel superadmin: import JSON + tanda subjek ada RPT ---------- */
   if (/superadmin(\.html)?\/?$/.test(location.pathname)) {
     const tambahButang = () => {
       if ($("#rtImport")) return;
@@ -196,7 +197,7 @@
       k.innerHTML = `<h2 style="margin:0 0 4px">RPT templat sekolah rendah</h2>
         <p class="kecil">Pilih fail <code>rpt-templat-2027.json</code>. RPT sedia ada (subjek + tahun sama) akan diganti.</p>
         <div class="baris"><input type="file" id="rtFail" accept=".json,application/json"><button class="btn kecil" id="rtMula">Import</button></div>
-        <div class="kecil" id="rtStatus"></div>`;
+        <div class="kecil" id="rtStatus"></div><div id="rtRingkas"></div>`;
       tempat.after(k);
       $("#rtMula").onclick = (e) => cuba(async () => {
         const f = $("#rtFail").files[0]; if (!f) throw new Error("Pilih fail JSON dahulu");
@@ -210,10 +211,46 @@
           ok++;
         }
         $("#rtStatus").textContent = `✔ ${ok} RPT diimport.`; toast(`${ok} RPT diimport`);
+        rptAda = null; $("#rtRingkas").dataset.siap = ""; $$("#app tr[data-rpt]").forEach((tr) => { delete tr.dataset.rpt; $(".rt-lencana", tr)?.remove(); }); tandaRpt();
       }, e.target);
     };
-    new MutationObserver(tambahButang).observe($("#app"), { childList: true, subtree: true });
-    tambahButang();
+    // Tanda subjek DSKP yang sudah ada RPT templat + ringkasan ikut subjek
+    let rptAda = null, sedangTanda = false;
+    const tandaRpt = async () => {
+      if (sedangTanda || !$("#rtImport")) return;
+      sedangTanda = true;
+      try {
+        if (!rptAda) rptAda = semak(await sb.from("rpt_templat").select("subjek_nama,tahun_darjah").eq("sesi", 2027));
+        const set = new Set(rptAda.map((x) => norm(x.subjek_nama) + "|" + x.tahun_darjah));
+        const subjek = typeof S !== "undefined" && Array.isArray(S.subjek) ? S.subjek : [];
+        $$("#app .jadual-data tbody tr").forEach((tr, i) => {
+          const sj = subjek[i]; if (!sj || tr.dataset.rpt) return;
+          const th = +(String(sj.tahap).match(/Tahun\s*(\d)/i)?.[1] || 0);
+          if (!th || !set.has(norm(sj.nama) + "|" + th)) return;
+          tr.dataset.rpt = "1";
+          const td = tr.children[2] || tr.lastElementChild;
+          td.insertAdjacentHTML("beforeend", ' <span class="rt-lencana" title="RPT templat tersedia">RPT ✓</span>');
+        });
+        const ring = $("#rtRingkas");
+        if (ring && !ring.dataset.siap) {
+          const kump = {};
+          rptAda.forEach((x) => (kump[x.subjek_nama] ||= []).push(x.tahun_darjah));
+          const nama = Object.keys(kump).sort();
+          ring.dataset.siap = "1";
+          ring.innerHTML = nama.length ? `<details open><summary class="kecil"><b>${rptAda.length} RPT · ${nama.length} subjek</b></summary>
+            <table class="rt-ringkas"><thead><tr><th>Subjek</th>${[1, 2, 3, 4, 5, 6].map((t) => `<th>T${t}</th>`).join("")}</tr></thead><tbody>${
+              nama.map((n) => `<tr><td>${esc(n)}</td>${[1, 2, 3, 4, 5, 6].map((t) => `<td>${kump[n].includes(t) ? "✓" : "–"}</td>`).join("")}</tr>`).join("")
+            }</tbody></table></details>` : '<p class="kecil">Belum ada RPT diimport.</p>';
+        }
+      } catch (e) { console.warn(e); } finally { sedangTanda = false; }
+    };
+    const css2 = document.createElement("style");
+    css2.textContent = `.rt-lencana{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:#e9e5ff;color:#5b3fe0;font-size:.72rem;font-weight:700;vertical-align:middle}
+      .rt-ringkas{border-collapse:collapse;margin-top:8px;font-size:.82rem}.rt-ringkas th,.rt-ringkas td{border:1px solid rgba(0,0,0,.08);padding:4px 10px;text-align:center}
+      .rt-ringkas td:first-child,.rt-ringkas th:first-child{text-align:left}.rt-ringkas td{color:#1a9c74;font-weight:700}`;
+    document.head.append(css2);
+    new MutationObserver(() => { tambahButang(); tandaRpt(); }).observe($("#app"), { childList: true, subtree: true });
+    tambahButang(); tandaRpt();
     window.addEventListener("hashchange", () => setTimeout(tambahButang, 300));
   }
 })();
