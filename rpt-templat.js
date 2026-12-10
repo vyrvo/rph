@@ -1,5 +1,5 @@
 /* Vyrvo RPH — RPT templat sekolah rendah (jadual rpt_templat)
- * Halaman guru (#rpt): pilih RPT siap → lihat dalam format asal → cetak, atau "Guna" untuk isi Tema/Tajuk/Catatan setiap minggu.
+ * Halaman guru (#rpt): pilih RPT siap → lihat dalam format asal → cetak, atau "Guna" untuk isi Tema/Tajuk/SK/SP/Catatan setiap minggu.
  * Panel superadmin: butang import fail JSON (rpt-templat-2027.json) ke jadual rpt_templat.
  */
 "use strict";
@@ -17,6 +17,8 @@
     .rt-jadual tr.rt-ini td{outline:2px solid #2ED3A2;outline-offset:-2px}
     .rt-rtl{direction:rtl;text-align:right}
     .rt-cari{width:100%;margin:6px 0}
+    .rt-sp{margin-top:6px}
+    .rt-sp summary{cursor:pointer;color:var(--ungu,#6D4AFF);font-weight:600}
     @media print{.rt-cetak{page:landscape}.rt-cetak .rt-jadual{font-size:8.5pt}.rt-cetak .rt-jadual thead th{position:static;color:#000;background:#ddd}}
     @page landscape{size:A4 landscape;margin:10mm}`;
   document.head.append(css);
@@ -48,7 +50,7 @@
     const n = t.lajur.length;
     let lastM = null;
     const badan = t.baris.map((r) => {
-      const kelas = r.m && r.m === mSemasa ? " rt-ini" : "";
+      const kelas = mSemasa && (r.m === mSemasa || (r.ms || []).includes(mSemasa)) ? " rt-ini" : "";
       if (r.j === "banner") return `<tr class="rt-ban${kelas}" data-m="${r.m ?? ""}"><td colspan="${n + 1}" class="${rtl(r.t) ? "rt-rtl" : ""}">${esc(r.t)}</td></tr>`;
       const tunjukM = r.m !== lastM; lastM = r.m;
       return `<tr class="${kelas.trim()}" data-m="${r.m ?? ""}"><td class="rt-m">${tunjukM ? esc(r.mk || (r.m ? "Minggu " + r.m : "")) : ""}</td>${r.c.map((c) => `<td class="${rtl(c) ? "rt-rtl" : ""}">${esc(c)}</td>`).join("")}</tr>`;
@@ -66,18 +68,36 @@
     setTimeout(() => window.print(), 50);
   }
 
-  // Ringkas isi satu minggu → { tema, tajuk, catatan } untuk jadual RPT guru
+  // Kenal pasti lajur SK / SP mengikut tajuk lajur asal
+  const ialahSP = (h) => /PEMBELAJARAN|LEARNING|ڤمبلاجرن/i.test(h) && !/AKTIVITI|ACTIVIT|اكتيؤيتي/i.test(h);
+  const ialahSK = (h) => /KANDUNGAN|CONTENT|كاندوڠن/i.test(h);
+  // Ringkas isi satu minggu → { tema, tajuk, catatan, sk, sp } untuk RPT guru
   function ringkasMinggu(t, m) {
-    const baris = t.baris.filter((r) => r.m === m);
-    const unik = (arr) => [...new Set(arr.map((x) => x.split("\n")[0].trim()).filter(Boolean))];
+    const baris = t.baris.filter((r) => r.m === m || (r.ms || []).includes(m));
+    const unikBaris = (arr) => [...new Set(arr.map((x) => x.split("\n")[0].trim()).filter(Boolean))];
+    const unik = (arr) => [...new Set(arr.map((x) => x.trim()).filter(Boolean))];
     const r = baris.filter((x) => x.j === "r"), b = baris.filter((x) => x.j === "banner");
-    const tema = unik(r.map((x) => x.c[0] || "")).join(" / ").slice(0, 250);
-    const tajuk = unik(r.map((x) => x.c[1] || "")).join("; ").slice(0, 300);
-    const catatan = unik(b.map((x) => x.t)).join(" / ").slice(0, 250);
-    return { tema, tajuk, catatan };
+    const sk = [], sp = [];
+    r.forEach((x) => x.c.forEach((c, i) => {
+      const h = t.lajur[i] || "";
+      if (!c) return;
+      if (ialahSP(h) && ialahSK(h)) { // lajur gabungan SK/SP
+        sp.push(c);
+        c.split("\n").forEach((l) => { if (/^\s*\d+\.\d+(?!\.\d)\b/.test(l)) sk.push(l); });
+      } else if (ialahSP(h)) sp.push(c);
+      else if (ialahSK(h)) sk.push(c);
+    }));
+    const iTajuk = t.lajur.findIndex((h) => !ialahSK(h) && !ialahSP(h));
+    return {
+      tema: unikBaris(r.map((x) => x.c[0] || "")).join(" / ").slice(0, 250),
+      tajuk: unikBaris(r.map((x) => x.c[iTajuk > 0 ? iTajuk : 1] || "")).join("; ").slice(0, 300),
+      catatan: unikBaris(b.map((x) => x.t)).join(" / ").slice(0, 250),
+      sk: unik(sk).join("\n"), sp: unik(sp).join("\n"),
+    };
   }
 
-  async function bukaDialog(id, kelas, bolehGuna) {
+  async function bukaDialog(id, kelas, ctx) {
+    const bolehGuna = !!ctx;
     const d = dialog(`<div class="baris ruang"><h2 style="margin:0">Memuatkan…</h2><button type="button" class="btn kecil garis" data-tutup>✕</button></div><div class="muat">Memuatkan…</div>`);
     d.classList.add("rt-dialog");
     await cuba(async () => {
@@ -96,20 +116,43 @@
         $$("#rtIsi tbody tr", d).forEach((tr) => (tr.hidden = q && !tr.textContent.toLowerCase().includes(q)));
       };
       $("tr.rt-ini", d)?.scrollIntoView({ block: "center" });
-      if (bolehGuna) $("#rtGuna", d).onclick = () => { gunaTemplat(t); d.close(); };
+      if (bolehGuna) $("#rtGuna", d).onclick = () => { d.close(); cuba(() => gunaTemplat(t, ctx)); };
     });
   }
 
-  function gunaTemplat(t) {
+  // Isi & simpan RPT kelas ini daripada templat (Tema, Tajuk, SK, SP, Catatan)
+  async function gunaTemplat(t, ctx) {
     const ada = $$("tr[data-m] [data-f=tema], tr[data-m] [data-f=tajuk]").some((x) => x.value.trim());
-    if (ada && !confirm("Ganti Tema / Tajuk / Catatan sedia ada dengan RPT templat?")) return;
-    let n = 0;
+    if (ada && !confirm("Ganti isi RPT kelas ini (Tema, Tajuk, SK, SP, Catatan) dengan RPT templat?")) return;
+    const senaraiSk = ctx.subjek_id && typeof dskp === "function" ? await dskp(ctx.subjek_id) : [];
+    const data = [];
     $$("#app tr[data-m]").forEach((tr) => {
-      const w = ringkasMinggu(t, +tr.dataset.m);
-      if (!w.tema && !w.tajuk && !w.catatan) return;
-      $("[data-f=tema]", tr).value = w.tema; $("[data-f=tajuk]", tr).value = w.tajuk; $("[data-f=catatan]", tr).value = w.catatan; n++;
+      const m = +tr.dataset.m, w = ringkasMinggu(t, m);
+      if (!w.tema && !w.tajuk && !w.catatan && !w.sp) return;
+      const kod = new Set((w.sk + "\n" + w.sp).match(/\b\d+\.\d+\b/g) || []);
+      const skIds = senaraiSk.filter((k) => kod.has(String(k.kod).trim())).map((k) => k.id);
+      data.push({ tahun: TAHUN, kelas: ctx.kelas, subjek_nama: ctx.subjek_nama, subjek_id: ctx.subjek_id || null, minggu: m,
+        tema: w.tema, tajuk: w.tajuk, catatan: w.catatan, sk_teks: w.sk || null, sp_teks: w.sp || null, sk_ids: skIds, sp_ids: [] });
     });
-    toast(`${n} minggu diisi daripada RPT templat — semak & tekan Simpan RPT`);
+    if (!data.length) return toast("Tiada minggu yang sepadan dalam RPT templat", true);
+    semak(await sb.from("rpt").upsert(data, { onConflict: "user_id,tahun,kelas,subjek_nama,minggu" }));
+    toast(`RPT disimpan: ${data.length} minggu termasuk SK & SP`);
+    await LALUAN.rpt();
+  }
+
+  // Papar SK/SP (daripada templat) di bawah setiap minggu dalam jadual RPT guru
+  async function paparSp(ctx) {
+    const rows = semak(await sb.from("rpt").select("minggu,sk_teks,sp_teks").eq("user_id", S.user.id).eq("tahun", TAHUN)
+      .eq("kelas", ctx.kelas).eq("subjek_nama", ctx.subjek_nama));
+    rows.forEach((r) => {
+      if (!r.sp_teks && !r.sk_teks) return;
+      const tr = $(`#app tr[data-m="${r.minggu}"]`); if (!tr) return;
+      const td = tr.querySelector("[data-f=tajuk]")?.parentElement; if (!td || $(".rt-sp", td)) return;
+      const d = document.createElement("details"); d.className = "rt-sp";
+      d.innerHTML = `<summary class="kecil">SK & SP minggu ini</summary><div class="kecil ${rtl(r.sp_teks) ? "rt-rtl" : ""}" style="white-space:pre-line;margin-top:4px">${
+        r.sk_teks ? `<b>SK:</b>\n${esc(r.sk_teks)}\n` : ""}${r.sp_teks ? `<b>SP:</b>\n${esc(r.sp_teks)}` : ""}</div>`;
+      td.append(d);
+    });
   }
 
   /* ---------- Halaman guru: tambah kad di atas jadual RPT ---------- */
@@ -120,6 +163,9 @@
       const tab = $("#app .tab"); if (!tab) return;
       const k = decodeURIComponent(param().k || $("#app .tab button.aktif")?.dataset.k || "");
       const [kelas, subjekNama] = k.split("|");
+      const j = S.jadual.find((x) => x.kelas === kelas && x.subjek_nama === subjekNama);
+      const ctx = { kelas, subjek_nama: subjekNama, subjek_id: j?.subjek_id || null };
+      cuba(() => paparSp(ctx));
       const s = await senarai();
       if (!s.length) return;
       const th = tahunKelas(kelas), ns = norm(subjekNama);
@@ -128,15 +174,15 @@
       const kad = document.createElement("div");
       kad.className = "kad rt-kad";
       kad.innerHTML = `<div class="baris ruang"><div><h2 style="margin:0">📘 RPT siap ${TAHUN}</h2>
-        <span class="kecil">Format asal ikut subjek. Lihat, cetak, atau guna untuk isi RPT kelas ini.</span></div></div>
+        <span class="kecil">Format asal ikut subjek. Lihat, cetak, atau guna untuk isi RPT kelas ini (termasuk SK & SP).</span></div></div>
         <div class="baris" style="margin-top:8px"><select id="rtPilih"><option value="">— pilih RPT —</option>${
           [...new Set(s.map((x) => x.tahun_darjah))].map((t) => `<optgroup label="Tahun ${t}">${s.filter((x) => x.tahun_darjah === t)
             .map((x) => `<option value="${x.id}" ${cadang?.id === x.id ? "selected" : ""}>${esc(x.subjek_nama)} · Tahun ${x.tahun_darjah}</option>`).join("")}</optgroup>`).join("")
         }</select><button class="btn garis kecil" id="rtLihat">Lihat / Cetak</button><button class="btn kecil" id="rtGunaTerus">Guna untuk ${esc(kelas)}</button></div>`;
       tab.after(kad);
       const id = () => { const v = $("#rtPilih").value; if (!v) toast("Pilih RPT dahulu", true); return v; };
-      $("#rtLihat").onclick = () => { const v = id(); if (v) bukaDialog(v, kelas, true); };
-      $("#rtGunaTerus").onclick = (e) => { const v = id(); if (v) cuba(async () => gunaTemplat(await isi(v)), e.target); };
+      $("#rtLihat").onclick = () => { const v = id(); if (v) bukaDialog(v, kelas, ctx); };
+      $("#rtGunaTerus").onclick = (e) => { const v = id(); if (v) cuba(async () => gunaTemplat(await isi(v), ctx), e.target); };
     };
   }
 
