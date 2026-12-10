@@ -41,6 +41,17 @@
 .ut-slot.draf{border-left-color:#9aa0bd}.ut-slot.dihantar{border-left-color:#FFD166}.ut-slot.disahkan{border-left-color:#2ED3A2}.ut-slot.pindaan{border-left-color:#E5484D}
 .ut-slot.kosong-rph{border-left-color:var(--ungu)}
 .ut-slot .st{display:block;font-size:.7rem;color:var(--kelabu);margin-top:2px}
+.ut-grid-bungkus{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.ut-jgrid{border-collapse:separate;border-spacing:4px;width:100%;min-width:560px}
+.ut-jgrid th,.ut-jgrid td{vertical-align:top;font-size:.8rem}
+.ut-jgrid thead th{background:#F5F6FA;border-radius:8px;padding:6px 8px;font-weight:700;white-space:nowrap;color:var(--malam)}
+.ut-jgrid tbody th{background:#F5F6FA;border-radius:10px;padding:8px;text-align:left;white-space:nowrap;width:1%;color:var(--malam)}
+.ut-jgrid tbody th span{display:block;font-weight:500;font-size:.72rem;color:var(--kelabu)}
+.ut-jgrid tbody th.kini{background:rgba(109,74,255,.12);outline:2px solid var(--ungu,#6D4AFF)}
+.ut-jgrid td{background:#FAFBFD;border-radius:10px;padding:4px;min-width:120px}
+.ut-jgrid td.kini{background:rgba(109,74,255,.05)}
+.ut-jgrid td .ut-slot{margin-bottom:4px}
+.ut-jgrid td .ut-slot:last-child{margin-bottom:0}
 .ut-cuti{font-size:.8rem;padding:10px;color:#0b6b4f;background:#d4f7ec;border-radius:10px}
 .ut-sejarah{list-style:none;margin:0;padding:0}
 .ut-sejarah li{display:flex;gap:10px;padding:10px 2px;border-bottom:1px solid var(--garis,#E3E5EF)}
@@ -189,17 +200,28 @@
 
     const jadual = !S.jadual.length
       ? `<div class="ut-kosong">Belum ada jadual waktu. <a href="#jadual">Masukkan jadual</a> secara manual, atau muat naik gambar/PDF jadual dan biar AI bacakan.</div>`
-      : `<div class="ut-jadual" style="--hari:${hs.length}">${hs.map((h) => {
-          const t = tarikhHari(m, h), c = cutiPada(t);
-          const slot = S.jadual.filter((j) => j.hari === h);
-          return `<div class="ut-hari ${t === hariIni ? "kini" : ""}"><h4>${HARI[h]} <span>${t.slice(8)}/${t.slice(5, 7)}</span></h4>
-            ${c ? `<div class="ut-cuti">🌴 ${esc(c.nama)}</div>` : slot.length ? slot.map((j) => {
-              const r = mingguRph.find((x) => sama(x, j, t));
-              return r
-                ? `<a class="ut-slot ${r.status}" href="#rph?id=${r.id}"><b>${masa(j.masa_mula)}–${masa(j.masa_tamat)}</b> · ${esc(j.kelas)}<br>${esc(j.subjek_nama)}<span class="st">${STATUS_LABEL[r.status]}</span></a>`
-                : `<a class="ut-slot kosong-rph" href="#rph?jadual=${j.id}&t=${t}"><b>${masa(j.masa_mula)}–${masa(j.masa_tamat)}</b> · ${esc(j.kelas)}<br>${esc(j.subjek_nama)}<span class="st">+ Tulis RPH</span></a>`;
-            }).join("") : `<div class="kecil" style="padding:4px 6px">Tiada kelas</div>`}</div>`;
-        }).join("")}</div>`;
+      : (() => {
+          // Grid: baris = hari, lajur = waktu PdPC (semua julat masa unik dalam jadual minggu ini)
+          const kunciM = (j) => `${masa(j.masa_mula)}–${masa(j.masa_tamat)}`;
+          const lajur = [...new Map(S.jadual.filter((j) => hs.includes(j.hari)).sort((a, b) => String(a.masa_mula).localeCompare(String(b.masa_mula)) || String(a.masa_tamat).localeCompare(String(b.masa_tamat)))
+            .map((j) => [kunciM(j), j])).keys()];
+          const sel = (j, t) => {
+            const r = mingguRph.find((x) => sama(x, j, t));
+            return r
+              ? `<a class="ut-slot ${r.status}" href="#rph?id=${r.id}">${esc(j.kelas)}<br>${esc(j.subjek_nama)}<span class="st">${STATUS_LABEL[r.status]}</span></a>`
+              : `<a class="ut-slot kosong-rph" href="#rph?jadual=${j.id}&t=${t}">${esc(j.kelas)}<br>${esc(j.subjek_nama)}<span class="st">+ Tulis RPH</span></a>`;
+          };
+          return `<div class="ut-grid-bungkus"><table class="ut-jgrid"><thead><tr><th>Hari</th>${lajur.map((k) => `<th>${k}</th>`).join("")}</tr></thead><tbody>
+            ${hs.map((h) => {
+              const t = tarikhHari(m, h), c = cutiPada(t);
+              const kepala = `<th class="${t === hariIni ? "kini" : ""}">${HARI[h]}<span>${t.slice(8)}/${t.slice(5, 7)}</span></th>`;
+              if (c) return `<tr>${kepala}<td colspan="${lajur.length || 1}"><div class="ut-cuti">🌴 ${esc(c.nama)}</div></td></tr>`;
+              return `<tr>${kepala}${lajur.map((k) => {
+                const slot = S.jadual.filter((j) => j.hari === h && kunciM(j) === k);
+                return `<td class="${t === hariIni ? "kini" : ""}">${slot.map((j) => sel(j, t)).join("")}</td>`;
+              }).join("")}</tr>`;
+            }).join("")}</tbody></table></div>`;
+        })();
 
     const barisSejarah = (r, masaT, tambahan = "") => `<li>
       <div class="ut-ikon ${r.status}">${IKON[r.status] || "📄"}</div>
