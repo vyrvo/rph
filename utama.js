@@ -52,6 +52,21 @@
 .ut-jgrid td.kini{background:rgba(109,74,255,.05)}
 .ut-jgrid td .ut-slot{margin-bottom:4px}
 .ut-jgrid td .ut-slot:last-child{margin-bottom:0}
+.ut-jg-potret{display:none}
+.ut-jgrid thead th span{display:block;font-weight:500;font-size:.72rem;color:var(--kelabu)}
+.ut-jgrid thead th.kini{background:rgba(109,74,255,.12);outline:2px solid var(--ungu,#6D4AFF)}
+@media (max-width:700px) and (orientation:portrait){
+  .ut-jg-potret{display:block}.ut-jg-lanskap{display:none}
+  .ut-jg-potret .ut-jgrid{min-width:0;border-spacing:3px;table-layout:fixed}
+  .ut-jg-potret .ut-jgrid th,.ut-jg-potret .ut-jgrid td{font-size:.68rem}
+  .ut-jg-potret .ut-jgrid thead th{padding:5px 2px;text-align:center;white-space:normal}
+  .ut-jg-potret .ut-jgrid tbody th{width:44px;padding:5px 3px;font-size:.64rem;white-space:normal}
+  .ut-jg-potret .ut-jgrid td{min-width:0;padding:2px}
+  .ut-jg-potret .ut-jgrid thead th:first-child{width:44px}
+  .ut-jg-potret .ut-slot{padding:4px 4px;border-left-width:3px;font-size:.66rem;line-height:1.25;word-break:break-word}
+  .ut-jg-potret .ut-slot .st{font-size:.6rem}
+  .ut-jg-potret .ut-cuti{padding:4px;text-align:center}
+}
 .ut-cuti{font-size:.8rem;padding:10px;color:#0b6b4f;background:#d4f7ec;border-radius:10px}
 .ut-sejarah{list-style:none;margin:0;padding:0}
 .ut-sejarah li{display:flex;gap:10px;padding:10px 2px;border-bottom:1px solid var(--garis,#E3E5EF)}
@@ -211,7 +226,18 @@
               ? `<a class="ut-slot ${r.status}" href="#rph?id=${r.id}">${esc(j.kelas)}<br>${esc(j.subjek_nama)}<span class="st">${STATUS_LABEL[r.status]}</span></a>`
               : `<a class="ut-slot kosong-rph" href="#rph?jadual=${j.id}&t=${t}">${esc(j.kelas)}<br>${esc(j.subjek_nama)}<span class="st">+ Tulis RPH</span></a>`;
           };
-          return `<div class="ut-grid-bungkus"><table class="ut-jgrid"><thead><tr><th>Hari</th>${lajur.map((k) => `<th>${k}</th>`).join("")}</tr></thead><tbody>
+          // Telefon (potret): transpos — baris pertama = hari, baris seterusnya = waktu PdPC
+          const potret = `<div class="ut-grid-bungkus ut-jg-potret"><table class="ut-jgrid"><thead><tr><th>Masa</th>${hs.map((h) => {
+              const t = tarikhHari(m, h);
+              return `<th class="${t === hariIni ? "kini" : ""}">${HARI[h]}<span>${t.slice(8)}/${t.slice(5, 7)}</span></th>`;
+            }).join("")}</tr></thead><tbody>
+            ${lajur.map((k) => `<tr><th>${k.replace("–", "<br>")}</th>${hs.map((h) => {
+              const t = tarikhHari(m, h), c = cutiPada(t);
+              if (c) return `<td><div class="ut-cuti">🌴</div></td>`;
+              const slot = S.jadual.filter((j) => j.hari === h && kunciM(j) === k);
+              return `<td class="${t === hariIni ? "kini" : ""}">${slot.map((j) => sel(j, t)).join("")}</td>`;
+            }).join("")}</tr>`).join("")}</tbody></table></div>`;
+          return potret + `<div class="ut-grid-bungkus ut-jg-lanskap"><table class="ut-jgrid"><thead><tr><th>Hari</th>${lajur.map((k) => `<th>${k}</th>`).join("")}</tr></thead><tbody>
             ${hs.map((h) => {
               const t = tarikhHari(m, h), c = cutiPada(t);
               const kepala = `<th class="${t === hariIni ? "kini" : ""}">${HARI[h]}<span>${t.slice(8)}/${t.slice(5, 7)}</span></th>`;
