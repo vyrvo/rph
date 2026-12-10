@@ -141,10 +141,10 @@
   }
 
   /* ---------- Panel superadmin: import JSON ---------- */
-  if (/superadmin\.html$/.test(location.pathname)) {
+  if (/superadmin(\.html)?\/?$/.test(location.pathname)) {
     const tambahButang = () => {
-      if (!location.hash.startsWith("#dskp") || $("#rtImport")) return;
-      const tempat = $("#app h1"); if (!tempat) return;
+      if ($("#rtImport")) return;
+      const tempat = $$("#app h1").find((h) => /^\s*DSKP\s*$/i.test(h.textContent)); if (!tempat) return;
       const k = document.createElement("div");
       k.className = "kad"; k.id = "rtImport";
       k.innerHTML = `<h2 style="margin:0 0 4px">RPT templat sekolah rendah</h2>
@@ -166,7 +166,8 @@
         $("#rtStatus").textContent = `✔ ${ok} RPT diimport.`; toast(`${ok} RPT diimport`);
       }, e.target);
     };
-    new MutationObserver(tambahButang).observe($("#app"), { childList: true });
+    new MutationObserver(tambahButang).observe($("#app"), { childList: true, subtree: true });
+    tambahButang();
     window.addEventListener("hashchange", () => setTimeout(tambahButang, 300));
   }
 })();
