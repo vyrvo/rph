@@ -1,0 +1,7 @@
+-- Kaedah pembayaran: FPX (ToyyibPay), QR / pindahan bank (resit), Shopee (No. Pesanan), LPO (sebut harga di vyrvo.my)
+-- Dijalankan pada 13 Dis 2026 melalui MCP (kaedah_bayaran_manual). Ringkasan:
+--  * jadual tetapan_bayaran (satu baris): fpx_on, qr_on, shopee_on, lpo_on, shopee_url, bank_name, bank_acc, bank_holder, qr_url
+--  * bayaran: + kaedah ('toyyibpay'|'qr'|'shopee'), resit_path, order_no (unik selain 'gagal'), telefon, catatan
+--  * bucket storage 'resit' (peribadi): pengguna muat naik ke <uid>/, superadmin baca; QR di logo/bayar/ (superadmin)
+--  * RPC hantar_bayaran_manual(p_jenis, p_kuota, p_kaedah, p_resit, p_order, p_telefon) — individu RM25, sekolah RM20 x kuota (min 10, admin_sekolah sahaja)
+--  * RPC admin_tolak_bayaran(p_bayaran, p_sebab); admin_sahkan_bayaran kini menulis catatan ikut kaedah
