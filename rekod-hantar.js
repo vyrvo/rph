@@ -1,5 +1,6 @@
 /* Vyrvo RPH — Rekod penghantaran RPH mingguan + tarikh hantar
- * Semakan RPH (penyemak/admin): tab di atas — 1. Rekod penghantaran (jadual semua guru × minggu), 2. Papan level guru (level.js).
+ * Semakan RPH (penyemak/admin): tab di atas — 1. Rekod penghantaran (jadual semua guru × minggu), 2. Papan level guru (level.js),
+ *   3. Semak RPH (penapis status, senarai RPH guru dan Laporan gred guru).
  *   ✓ hijau = semua RPH minggu itu dihantar sebelum atau tepat pada tarikh hantar
  *   ✓ merah = ada RPH minggu itu dihantar selepas tarikh hantar
  *   ★ = purata gred RPH minggu itu,  – = tiada RPH dihantar dan tarikh hantar sudah lepas
@@ -55,6 +56,8 @@ body.gelap .rh-amaran,body.gelap .rh-tetap tr.cuti{background:#3a2f12;color:#ffd
 .rh-panel .rh-isi>.baris.ruang>h2{display:none}
 .rh-panel .rh-isi>.baris.ruang{justify-content:flex-end;margin-bottom:6px}
 .rh-panel .rh-isi>.baris.ruang:not(:has(> :not(h2))){display:none}
+.rh-panel .rh-semak>.kad{box-shadow:none}
+.rh-panel .rh-semak>.kad:last-child{margin-bottom:0}
 @media (max-width:760px){.rh-medan{grid-template-columns:1fr}.rh-jadual .rh-nama{min-width:130px;max-width:150px}}`;
   document.head.append(gaya);
 
@@ -191,16 +194,30 @@ body.gelap .rh-amaran,body.gelap .rh-tetap tr.cuti{background:#3a2f12;color:#ffd
     if (skrol && th && skrol.offsetWidth) skrol.scrollLeft = Math.max(0, th.offsetLeft - (nama?.offsetWidth || 0) - 140);
   }
 
-  // Tab di atas Semakan RPH: 1. Rekod penghantaran  2. Papan level guru
-  const TAB = [["rekod", "Rekod penghantaran"], ["level", "Papan level guru"]];
+  // Tab di atas Semakan RPH: 1. Rekod penghantaran  2. Papan level guru  3. Semak RPH
+  const TAB = [["rekod", "Rekod penghantaran"], ["level", "Papan level guru"], ["semak", "Semak RPH"]];
   function susunTab(rekod) {
     const level = $$("#app > .kad").find((k) => k.querySelector("h2")?.textContent.trim() === "Papan level guru");
-    const isi = { rekod, level }, ada = TAB.filter(([k]) => isi[k]);
+    if (param().g) { [rekod, level].forEach((k) => k?.remove()); return; } // paparan seorang guru: tumpu pada senarai RPH
+    // Semak RPH: penapis status dan semua yang di bawahnya (senarai RPH, Laporan gred guru), kecuali dua kad di atas
+    const anak = [...app().children], mula = anak.findIndex((x) => x.classList.contains("tab"));
+    const bahagian = mula < 0 ? [] : anak.slice(mula).filter((x) => x !== rekod && x !== level);
+    const tab = bahagian[0];
+    let semak = null;
+    if (bahagian.length) {
+      semak = document.createElement("div");
+      semak.className = "rh-semak";
+      tab.before(semak);
+      semak.append(...bahagian);
+    }
+    const isi = { rekod, level, semak }, ada = TAB.filter(([k]) => isi[k]);
     if (!ada.length) return;
-    if (param().g) { ada.forEach(([k]) => isi[k].remove()); return; } // paparan seorang guru: tumpu pada senarai RPH
     const panel = document.createElement("div");
     panel.className = "kad rh-panel";
     panel.innerHTML = `<div class="rh-tabbar" role="tablist">${ada.map(([k, t]) => `<button type="button" role="tab" data-rh="${k}">${t}</button>`).join("")}</div>`;
+    // letak panel dahulu (di tempat penapis status), kemudian pindahkan isi ke dalamnya
+    const h1 = $("#app > h1");
+    if (semak) semak.before(panel); else if (h1) h1.after(panel); else app().prepend(panel);
     ada.forEach(([k]) => { isi[k].classList.add("rh-isi"); isi[k].dataset.rhIsi = k; panel.append(isi[k]); });
     const tunjuk = (k) => {
       if (!isi[k]) k = ada[0][0];
@@ -210,8 +227,6 @@ body.gelap .rh-amaran,body.gelap .rh-tetap tr.cuti{background:#3a2f12;color:#ffd
       if (k === "rekod") skrolKini();
     };
     panel.querySelectorAll("[data-rh]").forEach((b) => (b.onclick = () => tunjuk(b.dataset.rh)));
-    const tab = $("#app > .tab"), h1 = $("#app > h1");
-    if (tab) tab.before(panel); else if (h1) h1.after(panel); else app().prepend(panel);
     tunjuk(bacaTetapan("vyrvo-semakan-tab") || "rekod");
   }
 
