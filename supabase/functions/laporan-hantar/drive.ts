@@ -82,3 +82,27 @@ export async function simpanFail(
   });
   return (await r.json()).id;
 }
+
+/** Pastikan fail berada dalam folder `induk`. Pulangkan folder lama yang fail itu ditinggalkan. */
+export async function pindahKe(token: string, id: string, induk: string): Promise<string[]> {
+  const r = await panggil(token, `${API}/files/${id}?fields=parents&supportsAllDrives=true`);
+  const lama = ((await r.json()).parents ?? []) as string[];
+  if (lama.includes(induk)) return [];
+  await panggil(token, `${API}/files/${id}?addParents=${induk}&removeParents=${lama.join(",")}&fields=id&supportsAllDrives=true`, {
+    method: "PATCH", headers: { "Content-Type": "application/json" }, body: "{}",
+  });
+  return lama;
+}
+
+/** Buang ke Tong Sampah folder Vyrvo RPH yang sudah kosong (folder utama lama yang tertinggal). */
+export async function buangJikaKosong(token: string, id: string): Promise<boolean> {
+  const m = await (await panggil(token, `${API}/files/${id}?fields=name,mimeType,trashed&supportsAllDrives=true`)).json();
+  if (m.trashed || m.mimeType !== "application/vnd.google-apps.folder" || !String(m.name).startsWith("Vyrvo RPH")) return false;
+  const q = encodeURIComponent(`'${id}' in parents and trashed=false`);
+  const a = await (await panggil(token, `${API}/files?q=${q}&pageSize=1&fields=files(id)&supportsAllDrives=true&includeItemsFromAllDrives=true`)).json();
+  if ((a.files ?? []).length) return false;
+  await panggil(token, `${API}/files/${id}?supportsAllDrives=true`, {
+    method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ trashed: true }),
+  });
+  return true;
+}

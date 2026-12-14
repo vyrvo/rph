@@ -44,7 +44,16 @@ Deno.serve(async (req) => {
     }).then((r) => r.json());
 
     const { data: sek } = await admin.from("sekolah").select("nama").eq("id", n.sekolah_id).single();
-    const folder = await fetch("https://www.googleapis.com/drive/v3/files", {
+    // Sambung semula: guna folder utama sedia ada jika masih wujud, supaya tidak timbul folder kedua
+    const { data: lama } = await admin.from("drive_sekolah").select("folder_id").eq("sekolah_id", n.sekolah_id).maybeSingle();
+    let folderId: string | null = null;
+    if (lama?.folder_id) {
+      const r = await fetch(`https://www.googleapis.com/drive/v3/files/${lama.folder_id}?fields=trashed&supportsAllDrives=true`, {
+        headers: { Authorization: `Bearer ${tok.access_token}` },
+      });
+      if (r.ok && !(await r.json()).trashed) folderId = lama.folder_id;
+    }
+    const folder = folderId ? { id: folderId } : await fetch("https://www.googleapis.com/drive/v3/files", {
       method: "POST",
       headers: { Authorization: `Bearer ${tok.access_token}`, "content-type": "application/json" },
       body: JSON.stringify({ name: `Vyrvo RPH — ${sek?.nama || "Sekolah"}`, mimeType: "application/vnd.google-apps.folder" }),

@@ -4,7 +4,7 @@
 //    sebagai satu fail tetap dalam folder "Vyrvo RPH — <sekolah>". Fail minggu baru menggantikan fail lama.
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 import * as lib from "npm:pdf-lib@1.17.1";
-import { ciptaFolder, masihAda, simpanFail, tokenAkses } from "./drive.ts";
+import { buangJikaKosong, ciptaFolder, masihAda, pindahKe, simpanFail, tokenAkses } from "./drive.ts";
 import { binaPdf, kira } from "./laporan.ts";
 
 const TAHUN = 2027;
@@ -84,11 +84,13 @@ Deno.serve(async (req) => {
         if (!root || !(await masihAda(token, root))) { // folder utama dipadam -> cipta semula
           root = await ciptaFolder(token, `Vyrvo RPH — ${sekolah?.nama ?? "Sekolah"}`, "root");
           await admin.from("drive_sekolah").update({ folder_id: root }).eq("sekolah_id", d.sekolah_id);
-          await admin.from("drive_folder").delete().eq("sekolah_id", d.sekolah_id);
         }
         const { data: f } = await admin.from("drive_folder").select("folder_id").eq("sekolah_id", d.sekolah_id).eq("kunci", KUNCI).maybeSingle();
         let id = (f?.folder_id as string | undefined) ?? null;
         if (id && !(await masihAda(token, id))) id = null; // fail dibuang ke tong sampah -> cipta baru
+        if (id) { // fail mesti dalam folder utama sekolah; folder lama yang tinggal kosong dibuang
+          for (const p of await pindahKe(token, id, root)) if (p !== root) await buangJikaKosong(token, p).catch(() => false);
+        }
         const baru = await simpanFail(token, { id, nama: NAMA_FAIL, induk: root, isi: pdf, jenis: "application/pdf" });
         if (baru !== id) await admin.from("drive_folder").upsert({ sekolah_id: d.sekolah_id, kunci: KUNCI, folder_id: baru });
         hasil.disimpan++;
