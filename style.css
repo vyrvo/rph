@@ -228,3 +228,15 @@ body.sisi-kecil .sisi-label{height:14px;padding:0}
 .jadual-data tbody tr:hover td{background:#FBFAFF}
 .jadual-data tbody tr:last-child td{border-bottom:0}
 .jadual-data .btn.kecil{margin-left:4px}
+
+/* Bar skrol Vyrvo: nipis, bucu bulat, tiada trek putih atau anak panah */
+*{scrollbar-width:thin;scrollbar-color:rgba(124,108,230,.45) transparent}
+::-webkit-scrollbar{width:8px;height:8px;background:transparent}
+::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
+::-webkit-scrollbar-button{display:none;width:0;height:0}
+::-webkit-scrollbar-thumb{background:rgba(124,108,230,.4);border-radius:99px;border:2px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background:rgba(124,108,230,.7);background-clip:padding-box}
+.sisi,.sisi *{scrollbar-color:rgba(185,174,247,.35) transparent}
+.sisi ::-webkit-scrollbar-thumb{background:rgba(185,174,247,.3);background-clip:padding-box}
+.sisi ::-webkit-scrollbar-thumb:hover{background:rgba(185,174,247,.6);background-clip:padding-box}
+.sisi-nav{scrollbar-gutter:stable}
