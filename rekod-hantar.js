@@ -1,5 +1,5 @@
 /* Vyrvo RPH — Rekod penghantaran RPH mingguan + tarikh hantar
- * Semakan RPH (penyemak/admin): jadual semua guru × minggu persekolahan.
+ * Semakan RPH (penyemak/admin): tab di atas — 1. Rekod penghantaran (jadual semua guru × minggu), 2. Papan level guru (level.js).
  *   ✓ hijau = semua RPH minggu itu dihantar sebelum atau tepat pada tarikh hantar
  *   ✓ merah = ada RPH minggu itu dihantar selepas tarikh hantar
  *   ★ = purata gred RPH minggu itu,  – = tiada RPH dihantar dan tarikh hantar sudah lepas
@@ -43,6 +43,14 @@
 body.gelap .rh-amaran,body.gelap .rh-tetap tr.cuti{background:#3a2f12;color:#ffd98a;border-color:#5a4618}
 .rh-medan{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0 4px}
 .rh-medan label{font-weight:600;font-size:.84rem}.rh-medan select,.rh-medan input{margin:4px 0 0}
+.rh-panel{padding-top:6px}
+.rh-tabbar{display:flex;gap:2px;border-bottom:1px solid var(--garis);margin:0 0 14px;overflow-x:auto}
+.rh-tabbar button{border:0;background:none;padding:10px 14px;font:600 .95rem Sora,sans-serif;color:var(--kelabu);border-bottom:3px solid transparent;margin-bottom:-1px;cursor:pointer;white-space:nowrap}
+.rh-tabbar button.aktif{color:var(--ungu);border-bottom-color:var(--ungu)}
+.rh-panel .rh-isi{border:0;box-shadow:none;padding:0;margin:0;background:none;border-radius:0}
+.rh-panel .rh-isi>.baris.ruang>h2{display:none}
+.rh-panel .rh-isi>.baris.ruang{justify-content:flex-end;margin-bottom:6px}
+.rh-panel .rh-isi>.baris.ruang:not(:has(> :not(h2))){display:none}
 @media (max-width:760px){.rh-medan{grid-template-columns:1fr}.rh-jadual .rh-nama{min-width:130px;max-width:150px}}`;
   document.head.append(gaya);
 
@@ -140,15 +148,45 @@ body.gelap .rh-amaran,body.gelap .rh-tetap tr.cuti{background:#3a2f12;color:#ffd
         ${admin ? `<a href="#sekolah?t=hantar">Ubah tarikh hantar</a>` : "Admin sekolah boleh mengubahnya."}</div>` : ""}
       <div class="rh-skrol"><table class="rh-jadual"><thead><tr><th class="rh-nama">Guru</th><th title="Minggu dihantar sebelum tarikh hantar">Tepat</th><th title="Minggu dihantar selepas tarikh hantar">Lewat</th><th title="Minggu tiada RPH dihantar">Tiada</th>${kepala}</tr></thead>
       <tbody>${baris.join("") || `<tr><td class="rh-nama kecil">Tiada guru.</td></tr>`}</tbody></table></div></div>`);
+    return $("#rhKad");
+  }
+  // Skrol jadual ke minggu semasa (hanya bila kad kelihatan)
+  function skrolKini() {
     const skrol = $("#rhKad .rh-skrol"), th = $("#rhKad thead th.kini"), nama = $("#rhKad thead .rh-nama");
-    if (skrol && th) skrol.scrollLeft = Math.max(0, th.offsetLeft - (nama?.offsetWidth || 0) - 140);
+    if (skrol && th && skrol.offsetWidth) skrol.scrollLeft = Math.max(0, th.offsetLeft - (nama?.offsetWidth || 0) - 140);
+  }
+
+  // Tab di atas Semakan RPH: 1. Rekod penghantaran  2. Papan level guru
+  const TAB = [["rekod", "Rekod penghantaran"], ["level", "Papan level guru"]];
+  function susunTab(rekod) {
+    const level = $$("#app > .kad").find((k) => k.querySelector("h2")?.textContent.trim() === "Papan level guru");
+    const isi = { rekod, level }, ada = TAB.filter(([k]) => isi[k]);
+    if (!ada.length) return;
+    if (param().g) { ada.forEach(([k]) => isi[k].remove()); return; } // paparan seorang guru: tumpu pada senarai RPH
+    const panel = document.createElement("div");
+    panel.className = "kad rh-panel";
+    panel.innerHTML = `<div class="rh-tabbar" role="tablist">${ada.map(([k, t]) => `<button type="button" role="tab" data-rh="${k}">${t}</button>`).join("")}</div>`;
+    ada.forEach(([k]) => { isi[k].classList.add("rh-isi"); isi[k].dataset.rhIsi = k; panel.append(isi[k]); });
+    const tunjuk = (k) => {
+      if (!isi[k]) k = ada[0][0];
+      panel.querySelectorAll("[data-rh]").forEach((b) => { const on = b.dataset.rh === k; b.classList.toggle("aktif", on); b.setAttribute("aria-selected", on); });
+      ada.forEach(([x]) => (isi[x].hidden = x !== k));
+      simpanTetapan("vyrvo-semakan-tab", k);
+      if (k === "rekod") skrolKini();
+    };
+    panel.querySelectorAll("[data-rh]").forEach((b) => (b.onclick = () => tunjuk(b.dataset.rh)));
+    const tab = $("#app > .tab"), h1 = $("#app > h1");
+    if (tab) tab.before(panel); else if (h1) h1.after(panel); else app().prepend(panel);
+    tunjuk(bacaTetapan("vyrvo-semakan-tab") || "rekod");
   }
 
   const asalSemakan = LALUAN.semakan;
   LALUAN.semakan = async (...a) => {
     const r0 = await asalSemakan(...a);
     if (!["penyemak", "admin_sekolah"].includes(S.profil?.peranan) || !S.profil.sekolah_id || !S.sesi) return r0;
-    try { await kadRekod(); } catch (e) { console.warn("rekod hantar", e); }
+    let rekod = null;
+    try { rekod = await kadRekod(); } catch (e) { console.warn("rekod hantar", e); }
+    try { susunTab(rekod); } catch (e) { console.warn("tab semakan", e); }
     return r0;
   };
 
