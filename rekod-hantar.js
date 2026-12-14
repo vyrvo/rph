@@ -161,7 +161,8 @@ body.gelap .rh-amaran,body.gelap .rh-tetap tr.cuti{background:#3a2f12;color:#ffd
     }).join("");
     const cuti = mingguCuti(t, mNow), admin = S.profil.peranan === "admin_sekolah";
     app().insertAdjacentHTML("beforeend", `<div class="kad" id="rhKad"><div class="baris ruang"><h2>Rekod penghantaran RPH</h2>
-      ${admin ? `<a class="btn kecil garis" href="#sekolah?t=hantar">⚙ Tarikh hantar</a>` : ""}</div>
+      <div class="baris"><button class="btn kecil" id="rhPdf" title="Muat turun rekod penghantaran sebagai PDF landskap">⬇ Muat turun PDF</button>
+      ${admin ? `<a class="btn kecil garis" href="#sekolah?t=hantar">⚙ Tarikh hantar</a>` : ""}</div></div>
       <p class="kecil" style="margin:0">Tarikh hantar: <b>${esc(ringkasTetapan(t))}</b>. Tarikh di bawah setiap minggu ialah tarikh hantar minggu itu.</p>
       <div class="rh-petunjuk"><span><span class="rh-tick tepat">✓</span> Hantar sebelum tarikh hantar</span><span><span class="rh-tick lewat">✓</span> Hantar selepas tarikh hantar</span>
         <span><b style="color:#f5a524">★</b> Purata gred minggu itu</span><span><span class="rh-tiada">–</span> Tiada RPH dihantar</span></div>
@@ -169,7 +170,20 @@ body.gelap .rh-amaran,body.gelap .rh-tetap tr.cuti{background:#3a2f12;color:#ffd
         ${admin ? `<a href="#sekolah?t=hantar">Ubah tarikh hantar</a>` : "Admin sekolah boleh mengubahnya."}</div>` : ""}
       <div class="rh-skrol"><table class="rh-jadual"><thead><tr><th class="rh-nama">Guru</th><th title="Minggu dihantar sebelum tarikh hantar">Tepat</th><th title="Minggu dihantar selepas tarikh hantar">Lewat</th><th title="Minggu tiada RPH dihantar">Tiada</th>${kepala}</tr></thead>
       <tbody>${baris.join("") || `<tr><td class="rh-nama kecil">Tiada guru.</td></tr>`}</tbody></table></div></div>`);
+    $("#rhPdf").onclick = (e) => cuba(muatTurunPdf, e.currentTarget);
     return $("#rhKad");
+  }
+  // PDF dijana oleh pelayan (laporan-hantar) supaya sama dengan laporan mingguan di Google Drive
+  async function muatTurunPdf() {
+    const { data: { session } } = await sb.auth.getSession();
+    const r = await fetch(`${SB_URL}/functions/v1/laporan-hantar`, {
+      method: "POST", headers: { Authorization: `Bearer ${session?.access_token ?? ""}`, apikey: SB_KEY, "Content-Type": "application/json" }, body: "{}",
+    });
+    if (!r.ok) { let m = "Gagal menjana PDF"; try { m = (await r.json()).ralat || m; } catch { /* bukan JSON */ } throw new Error(m); }
+    const url = URL.createObjectURL(new Blob([await r.arrayBuffer()], { type: "application/pdf" }));
+    const a = Object.assign(document.createElement("a"), { href: url, download: `Rekod penghantaran RPH ${iso(new Date())}.pdf` });
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+    toast("PDF dimuat turun");
   }
   // Skrol jadual ke minggu semasa (hanya bila kad kelihatan)
   function skrolKini() {
