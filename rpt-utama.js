@@ -1,7 +1,8 @@
 /* Vyrvo RPH — RPT tersimpan pada paparan Utama
  * Kad "RPT Tahunan saya": senarai RPT yang telah dijana & disimpan (jadual rpt), satu jubin bagi setiap kelas + subjek.
  * Setiap jubin: bilangan minggu diisi, minggu yang ada SK, tema/tajuk minggu semasa dan pautan ke halaman RPT.
- * Kelas dalam jadual yang belum ada RPT dipaparkan sebagai jubin "Sediakan RPT".
+ * Senarai ikut jadual waktu: satu jubin bagi setiap kelas + subjek dalam jadual (susunan jadual). Yang belum ada RPT
+ * dipaparkan sebagai jubin "Sediakan RPT". RPT lama bagi kelas yang tiada lagi dalam jadual tidak dipaparkan di sini.
  * Dimuatkan selepas maklumat.js (diletakkan selepas kad Maklumat Guru / Maklumat Am).
  */
 "use strict";
@@ -24,7 +25,6 @@ a.ur-item:hover{border-color:rgba(109,74,255,.35);box-shadow:0 4px 14px rgba(17,
 .ur-kini{font-size:.78rem;color:var(--malam);background:#fff;border-radius:10px;padding:6px 8px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .ur-kini b{color:var(--ungu,#6D4AFF);margin-right:4px}
 .ur-kini.kosong{color:var(--kelabu);font-style:italic}
-.ur-tag{font-size:.68rem;color:#8a5a00;background:#fff3d1;border-radius:99px;padding:2px 8px;align-self:flex-start}
 .ur-item.ur-belum{background:transparent;border:1.5px dashed #cfd3e6;justify-content:center}
 .ur-item.ur-belum .ur-tambah{font-size:.8rem;font-weight:700;color:var(--ungu,#6D4AFF)}
 @media (max-width:700px){.ur-grid{grid-template-columns:minmax(0,1fr)}}
@@ -38,7 +38,12 @@ a.ur-item:hover{border-color:rgba(109,74,255,.35);box-shadow:0 4px 14px rgba(17,
 .ur-modal-isi .ur-ralat{padding:24px;color:var(--merah)}
 .ur-hal{padding:12px;display:flex;flex-direction:column;gap:12px;align-items:center}
 .ur-hal img{width:100%;max-width:1047px;background:#fff;box-shadow:0 2px 10px rgba(17,22,51,.15)}
-.ur-buang-nota{font-size:.78rem;color:#8a5a00}
+.ur-lama{margin-top:14px}
+.ur-lama summary{cursor:pointer;font-weight:700;color:var(--malam);font-size:.9rem}
+.ur-lama p{font-size:.8rem;color:var(--kelabu);margin:8px 0}
+.ur-lama-baris{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 0;border-top:1px solid #E3E5EF}
+.ur-lama-baris span{font-size:.86rem}
+.ur-lama-baris .baris{display:flex;gap:6px}
 .urp-hal{position:relative;width:1047px;height:718px;box-sizing:border-box;background:#fff;color:#000;font:10.5px/1.35 Arial,"Noto Sans",sans-serif;overflow:hidden;margin-bottom:20px}
 .urp-kepala{display:flex;align-items:center;gap:12px;margin-bottom:8px}
 .urp-kepala img{height:46px}
@@ -62,6 +67,7 @@ a.ur-item:hover{border-color:rgba(109,74,255,.35);box-shadow:0 4px 14px rgba(17,
   const T = (ms, eng) => (en() ? eng : ms);
   const kunci = (kelas, subjek) => kelas + "|" + subjek;
   const pautan = (kelas, subjek) => `#rpt?k=${encodeURIComponent(kunci(kelas, subjek))}`;
+  const pasanganJadual = () => [...new Map((S.jadual || []).map((j) => [kunci(j.kelas, j.subjek_nama), j])).values()];
   const susun = (a, b) => a.kelas.localeCompare(b.kelas, "ms", { numeric: true }) || a.subjek_nama.localeCompare(b.subjek_nama, "ms");
 
   async function kadRpt() {
@@ -79,9 +85,10 @@ a.ur-item:hover{border-color:rgba(109,74,255,.35);box-shadow:0 4px 14px rgba(17,
       if (!kump.has(k)) kump.set(k, { kelas: r.kelas, subjek_nama: r.subjek_nama, minggu: [] });
       kump.get(k).minggu.push(r);
     });
-    const dalamJadual = new Set(S.jadual.map((j) => kunci(j.kelas, j.subjek_nama)));
-    const simpan = [...kump.values()].sort((a, b) => !dalamJadual.has(kunci(a.kelas, a.subjek_nama)) - !dalamJadual.has(kunci(b.kelas, b.subjek_nama)) || susun(a, b));
-    const belum = [...new Map(S.jadual.filter((j) => !kump.has(kunci(j.kelas, j.subjek_nama))).map((j) => [kunci(j.kelas, j.subjek_nama), j])).values()].sort(susun);
+    // Ikut jadual waktu: pasangan kelas + subjek unik, dalam susunan yang sama dengan tab halaman RPT
+    const pasangan = pasanganJadual();
+    const simpan = pasangan.filter((j) => kump.has(kunci(j.kelas, j.subjek_nama)));
+    const belum = pasangan.filter((j) => !kump.has(kunci(j.kelas, j.subjek_nama)));
 
     const jubin = (g) => {
       const diisi = g.minggu.filter((r) => (r.tema || "").trim() || (r.tajuk || "").trim() || (r.sk_ids || []).length || (r.sk_teks || "").trim());
@@ -92,14 +99,12 @@ a.ur-item:hover{border-color:rgba(109,74,255,.35);box-shadow:0 4px 14px rgba(17,
       const teksM = (r) => [r.tema, r.tajuk].map((x) => (x || "").trim()).filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join(" · ");
       const kini = g.minggu.find((r) => r.minggu >= mK && teksM(r));
       const teksKini = kini ? teksM(kini) : "";
-      const luar = !dalamJadual.has(kunci(g.kelas, g.subjek_nama));
       return `<a class="ur-item ur-pdf" href="${pautan(g.kelas, g.subjek_nama)}" data-kelas="${esc(g.kelas)}" data-subjek="${esc(g.subjek_nama)}" title="${esc(T("Lihat PDF", "View PDF"))}">
         <div class="ur-atas"><span class="ur-kelas no-i18n">${esc(g.kelas)}</span><span class="ur-peratus" title="${esc(T("Minggu diisi / minggu persekolahan", "Weeks filled / school weeks"))}">${Math.min(diisi.length, jumlah)}/${jumlah}</span></div>
         <div class="ur-subjek no-i18n">${esc(g.subjek_nama)}</div>
         <div class="ur-bar"><i style="width:${peratus}%"></i></div>
         <div class="ur-meta">${T(`${diisi.length} minggu diisi · ${adaSk} minggu ada SK`, `${diisi.length} weeks filled · ${adaSk} weeks with SK`)}</div>
         <div class="ur-kini${teksKini ? "" : " kosong"}"><b>M${kini ? kini.minggu : mK}</b><span class="no-i18n" dir="auto">${teksKini ? esc(teksKini) : esc(T("Tiada tema/tajuk minggu ini", "No topic set for this week"))}</span></div>
-        ${luar ? `<span class="ur-tag">${T("Tiada dalam jadual waktu", "Not in timetable")}</span>` : ""}
       </a>`;
     };
     const jubinBelum = (j) => `<a class="ur-item ur-belum" href="${pautan(j.kelas, j.subjek_nama)}">
@@ -119,55 +124,73 @@ a.ur-item:hover{border-color:rgba(109,74,255,.35);box-shadow:0 4px 14px rgba(17,
     } else {
       isi = `<p class="ur-ringkas">${T(`<b>${simpan.length} RPT</b> disimpan untuk sesi ${TAHUN}${belum.length ? ` · <b>${belum.length}</b> kelas belum ada RPT` : ""} · tekan RPT untuk lihat PDF`,
         `<b>${simpan.length} plan${simpan.length > 1 ? "s" : ""}</b> saved for session ${TAHUN}${belum.length ? ` · <b>${belum.length}</b> class${belum.length > 1 ? "es" : ""} without a plan` : ""} · tap a plan to view it as PDF`)}</p>
-        <div class="ur-grid">${simpan.map(jubin).join("")}${belum.map(jubinBelum).join("")}</div>`;
+        <div class="ur-grid">${pasangan.map((j) => { const k = kunci(j.kelas, j.subjek_nama); return kump.has(k) ? jubin(kump.get(k)) : jubinBelum(j); }).join("")}</div>`;
     }
     return `<div class="kad ur-kad" id="urRpt">${kepala}${isi}</div>`;
   }
 
-  /* ---------- Halaman RPT: RPT tersimpan yang tiada lagi dalam jadual waktu masih boleh dibuka ----------
-   * LALUAN.rpt asal membina tab daripada S.jadual secara serentak (sebelum await pertama). Tambah pasangan
-   * kelas+subjek daripada RPT tersimpan ke S.jadual hanya semasa panggilan itu, kemudian pulihkan serta-merta. */
+  /* ---------- Halaman RPT: tab ikut jadual waktu (seperti asal) + butang buang ----------
+   * RPT lama bagi kelas yang tiada lagi dalam jadual tidak dijadikan tab. Ia hanya disenaraikan dalam bahagian
+   * "RPT lama" yang tertutup di bawah, supaya guru boleh lihat PDF atau buang. Tiada data dipadam secara automatik. */
   const asalRpt = LALUAN.rpt;
   if (asalRpt) LALUAN.rpt = async (...a) => {
-    let luar = [];
+    const [r, rows] = await Promise.all([
+      asalRpt(...a),
+      sb.from("rpt").select("kelas,subjek_nama").eq("user_id", S.user.id).eq("tahun", TAHUN).limit(5000)
+        .then((x) => semak(x)).catch((e) => { console.warn("rpt-utama", e); return []; }),
+    ]);
     const bil = new Map();
-    try {
-      const ada = new Set(S.jadual.map((j) => kunci(j.kelas, j.subjek_nama)));
-      const rows = semak(await sb.from("rpt").select("kelas,subjek_nama,subjek_id").eq("user_id", S.user.id).eq("tahun", TAHUN).limit(5000));
-      rows.forEach((r) => { const k = kunci(r.kelas, r.subjek_nama); bil.set(k, (bil.get(k) || 0) + 1); });
-      luar = [...new Map(rows.filter((r) => !ada.has(kunci(r.kelas, r.subjek_nama))).map((r) => [kunci(r.kelas, r.subjek_nama), r])).values()].sort(susun);
-    } catch (e) { console.warn("rpt-utama", e); }
-    const asalJadual = S.jadual;
-    if (luar.length) S.jadual = [...asalJadual, ...luar.map((r) => ({ kelas: r.kelas, subjek_nama: r.subjek_nama, subjek_id: r.subjek_id, luarJadual: true }))];
-    let p;
-    try { p = asalRpt(...a); } finally { S.jadual = asalJadual; }
-    const r = await p;
-    const set = new Set(luar.map((x) => kunci(x.kelas, x.subjek_nama)));
-    $$("#app .tab button").forEach((b) => { if (set.has(b.dataset.k)) { b.title = T("Tiada dalam jadual waktu", "Not in timetable"); b.insertAdjacentText("beforeend", " 🗂️"); } });
-    pasangButangBuang(bil, set);
+    rows.forEach((x) => { const k = kunci(x.kelas, x.subjek_nama); bil.set(k, (bil.get(k) || 0) + 1); });
+    pasangButangBuang(bil);
+    pasangRptLama(bil);
     return r;
   };
 
-  /* ---------- Buang RPT yang tidak digunakan (padam terus daripada jadual rpt; RPH tidak terjejas) ---------- */
-  function pasangButangBuang(bil, luarSet) {
+  async function buangRpt(kelas, subjek, n) {
+    const mesej = T(`Buang RPT ${kelas} · ${subjek}?\n\n${n} minggu yang disimpan akan dipadam terus dan tidak boleh dipulihkan. RPH yang sudah dijana tidak terjejas.`,
+      `Delete the plan for ${kelas} · ${subjek}?\n\n${n} saved weeks will be deleted permanently and cannot be restored. Lesson plans already generated are not affected.`)
+      + (S.status && !S.status.aktif ? T("\n\nAkaun anda tidak aktif, jadi RPT baharu tidak boleh disimpan selepas ini.", "\n\nYour account is inactive, so you cannot save a new plan afterwards.") : "");
+    if (!confirm(mesej)) return false;
+    const { error, count } = await sb.from("rpt").delete({ count: "exact" }).eq("user_id", S.user.id).eq("tahun", TAHUN).eq("kelas", kelas).eq("subjek_nama", subjek);
+    if (error) throw error;
+    toast(T(`RPT ${kelas} · ${subjek} dibuang (${count ?? n} minggu)`, `Plan for ${kelas} · ${subjek} deleted (${count ?? n} weeks)`));
+    await LALUAN.rpt();
+    return true;
+  }
+
+  /* ---------- Buang RPT kelas semasa (padam terus daripada jadual rpt; RPH tidak terjejas) ---------- */
+  function pasangButangBuang(bil) {
     const k = $("#app .tab button.aktif")?.dataset.k;
     const n = k ? bil.get(k) || 0 : 0;
     const tempat = $("#bAIrpt")?.closest(".baris");
     if (!k || !n || !tempat || $("#bBuangRpt")) return;
-    const i = k.indexOf("|"), kelas = k.slice(0, i), subjek = k.slice(i + 1), luar = luarSet.has(k);
-    tempat.insertAdjacentHTML("beforeend", `<button class="btn merah" id="bBuangRpt" type="button">🗑️ ${T("Buang RPT ini", "Delete this plan")}</button>
-      ${luar ? `<span class="ur-buang-nota">${T("Kelas ini tiada dalam jadual waktu. Buang jika tidak digunakan lagi.", "This class is not in your timetable. Delete it if you no longer use it.")}</span>` : ""}`);
-    $("#bBuangRpt").onclick = (e) => cuba(async () => {
-      const mesej = T(`Buang RPT ${kelas} · ${subjek}?\n\n${n} minggu yang disimpan akan dipadam terus dan tidak boleh dipulihkan. RPH yang sudah dijana tidak terjejas.`,
-        `Delete the plan for ${kelas} · ${subjek}?\n\n${n} saved weeks will be deleted permanently and cannot be restored. Lesson plans already generated are not affected.`)
-        + (S.status && !S.status.aktif ? T("\n\nAkaun anda tidak aktif, jadi RPT baharu tidak boleh disimpan selepas ini.", "\n\nYour account is inactive, so you cannot save a new plan afterwards.") : "");
-      if (!confirm(mesej)) return;
-      const { error, count } = await sb.from("rpt").delete({ count: "exact" }).eq("user_id", S.user.id).eq("tahun", TAHUN).eq("kelas", kelas).eq("subjek_nama", subjek);
-      if (error) throw error;
-      toast(T(`RPT ${kelas} · ${subjek} dibuang (${count ?? n} minggu)`, `Plan for ${kelas} · ${subjek} deleted (${count ?? n} weeks)`));
-      if (luar && location.hash !== "#rpt") location.hash = "#rpt";
-      else await LALUAN.rpt();
-    }, e.target);
+    const i = k.indexOf("|"), kelas = k.slice(0, i), subjek = k.slice(i + 1);
+    tempat.insertAdjacentHTML("beforeend", `<button class="btn merah" id="bBuangRpt" type="button">🗑️ ${T("Buang RPT ini", "Delete this plan")}</button>`);
+    $("#bBuangRpt").onclick = (e) => cuba(() => buangRpt(kelas, subjek, n), e.target);
+  }
+
+  /* ---------- RPT lama: kelas + subjek yang tiada lagi dalam jadual waktu (tertutup secara lalai) ---------- */
+  function pasangRptLama(bil) {
+    $("#urLama")?.remove();
+    const ada = new Set(pasanganJadual().map((j) => kunci(j.kelas, j.subjek_nama)));
+    const lama = [...bil.entries()].filter(([k]) => !ada.has(k)).map(([k, n]) => {
+      const i = k.indexOf("|"); return { kelas: k.slice(0, i), subjek_nama: k.slice(i + 1), n };
+    }).sort(susun);
+    const app = $("#app");
+    if (!lama.length || !app) return;
+    const html = `<details class="kad ur-lama" id="urLama"><summary>🗂️ ${T(`RPT lama yang tiada dalam jadual waktu (${lama.length})`, `Old plans not in your timetable (${lama.length})`)}</summary>
+      <p>${T("RPT ini tidak lagi dipaparkan dalam senarai kerana kelas atau subjeknya tiada dalam jadual waktu anda. Lihat atau buang jika tidak digunakan.",
+        "These plans are hidden from the list because the class or subject is no longer in your timetable. View or delete them if you no longer use them.")}</p>
+      ${lama.map((x, i) => `<div class="ur-lama-baris"><span class="no-i18n" dir="auto"><b>${esc(x.kelas)}</b> · ${esc(x.subjek_nama)} <span class="kecil">(${x.n} ${T("minggu", "weeks")})</span></span>
+        <span class="baris"><button class="btn kecil garis" type="button" data-pdf="${i}">📄 ${T("Lihat PDF", "View PDF")}</button>
+        <button class="btn kecil merah" type="button" data-buang="${i}">🗑️ ${T("Buang", "Delete")}</button></span></div>`).join("")}</details>`;
+    const sebelum = $("#app .melekat");
+    if (sebelum) sebelum.insertAdjacentHTML("beforebegin", html); else app.insertAdjacentHTML("beforeend", html);
+    $$("#urLama [data-pdf]").forEach((b) => (b.onclick = () => { const x = lama[+b.dataset.pdf]; bukaPdf(x.kelas, x.subjek_nama); }));
+    $$("#urLama [data-buang]").forEach((b) => (b.onclick = (e) => cuba(async () => {
+      const x = lama[+b.dataset.buang];
+      if (await buangRpt(x.kelas, x.subjek_nama, x.n)) $("#urLama")?.setAttribute("open", "");
+    }, e.target)));
   }
 
   /* ---------- PDF RPT (dijana dalam pelayar, A4 landskap) ---------- */
