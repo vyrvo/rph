@@ -27,8 +27,8 @@
 .sek-ringkas>div{background:#fff;border-radius:14px;padding:14px 16px;box-shadow:0 1px 3px rgba(17,22,51,.06)}
 .sek-ringkas b{display:block;font-size:1.5rem;font-weight:800;color:var(--malam,#111633)}
 .sek-ringkas span{font-size:.8rem;color:var(--kelabu,#6b7090)}
-.sek-menu{position:sticky;top:0;z-index:5;display:flex;gap:4px;overflow-x:auto;background:#fff;border-radius:14px;padding:6px;margin:0 0 14px;box-shadow:0 1px 3px rgba(17,22,51,.08);scrollbar-width:none}
-.sek-menu::-webkit-scrollbar{display:none}
+.sek-menu{position:sticky;top:0;z-index:5;display:flex;gap:4px;overflow-x:auto;background:#fff;border-radius:14px;padding:6px;margin:0 0 14px;box-shadow:0 1px 3px rgba(17,22,51,.08);flex-wrap:wrap}
+.sek-kpm td{color:var(--kelabu,#5b6080)}.sek-kpm tr.lepas td{opacity:.55}
 .sek-menu a{display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:10px;color:var(--kelabu,#5b6080);font-weight:600;font-size:.9rem;white-space:nowrap;text-decoration:none}
 .sek-menu a:hover{background:#F5F6FA;color:var(--malam,#111633)}
 .sek-menu a.aktif{background:var(--malam,#111633);color:#fff}
@@ -47,7 +47,7 @@
 .sek-logo-pra img{max-width:100%;max-height:100%;object-fit:contain}
 .sek-logo-pra span{font-size:.72rem;color:var(--kelabu);text-align:center}
 .sek-logo .btn{margin:0 6px 0 0}
-@media (max-width:760px){.grid.sek-g2{grid-template-columns:1fr}.sek-ringkas{grid-template-columns:repeat(2,1fr)}.sek-menu{top:56px}}`;
+@media (max-width:760px){.grid.sek-g2{grid-template-columns:1fr}.sek-ringkas{grid-template-columns:repeat(2,1fr)}.sek-menu{top:56px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}}`;
   document.head.append(gaya);
 
   function dialog(html) {
@@ -342,7 +342,19 @@
         <p><button class="btn" id="bCuti">Tambah</button></p>
         ${cuti.length ? `<table class="jadual-data sek-jadual"><thead><tr><th>Cuti</th><th>Tarikh</th><th></th></tr></thead><tbody>
           ${cuti.map((c) => `<tr><td><b>${esc(c.nama)}</b></td><td>${c.dari}${c.hingga !== c.dari ? ` → ${c.hingga}` : ""}</td><td style="text-align:right"><button class="btn kecil merah" data-cuti="${c.id}">Padam</button></td></tr>`).join("")}
-        </tbody></table>` : `<div class="kosong">Belum ada cuti sekolah.</div>`}</div>`,
+        </tbody></table>` : `<div class="kosong">Belum ada cuti khas sekolah.</div>`}
+        ${(() => {
+          const negeri = sek.negeri || S.profil?.tetapan?.negeri, hariIni = iso(new Date());
+          const kpm = (S.cuti || []).filter((c) => !c.sekolah_id && (!c.kumpulan || c.kumpulan === kumpulan()) && (!c.negeri || c.negeri === negeri))
+            .sort((x, y) => x.dari.localeCompare(y.dari));
+          const tkh = (d) => new Date(d + "T00:00:00").toLocaleDateString("ms-MY", { weekday: "short", day: "numeric", month: "short" });
+          return `<h3 style="margin:22px 0 4px">Cuti umum & penggal KPM ${TAHUN} (automatik)</h3>
+            <p class="kecil">Kumpulan ${esc(sek.kumpulan || kumpulan())}${negeri ? ` · ${esc(negeri)}` : " · negeri belum ditetapkan, jadi cuti negeri tidak dipaparkan"}. Tiada RPH dijana pada hari ini.</p>
+            ${kpm.length ? `<table class="jadual-data sek-jadual sek-kpm"><thead><tr><th>Cuti</th><th>Tarikh</th><th>Hari</th></tr></thead><tbody>
+              ${kpm.map((c) => { const n = Math.round((new Date(c.hingga + "T00:00:00") - new Date(c.dari + "T00:00:00")) / 864e5) + 1;
+                return `<tr class="${c.hingga < hariIni ? "lepas" : ""}"><td>${esc(c.nama)}${c.negeri ? ` <span class="kecil">(${esc(c.negeri)})</span>` : ""}</td><td>${tkh(c.dari)}${c.hingga !== c.dari ? ` → ${tkh(c.hingga)}` : ""}</td><td>${n}</td></tr>`; }).join("")}
+            </tbody></table>` : `<div class="kosong">Tiada cuti KPM untuk ${TAHUN}.</div>`}`;
+        })()}</div>`,
     };
 
     app().innerHTML = `<div class="baris ruang"><div><h1>${esc(sek.nama)}</h1><p class="kecil">Tetapan sekolah · Sesi ${TAHUN} · Kumpulan ${sek.kumpulan}</p></div>
