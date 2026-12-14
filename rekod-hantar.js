@@ -22,7 +22,11 @@
 .rh-amaran{background:#fff6e0;border:1px solid #ffe2a8;color:#7a5200;border-radius:12px;padding:8px 12px;font-size:.84rem;margin:0 0 10px}
 .rh-skrol{overflow-x:auto;border:1px solid var(--garis);border-radius:12px;-webkit-overflow-scrolling:touch}
 .rh-jadual{border-collapse:separate;border-spacing:0;font-size:.84rem;min-width:100%}
-.rh-jadual th,.rh-jadual td{padding:6px 4px;border-bottom:1px solid var(--garis);text-align:center;white-space:nowrap}
+.rh-jadual th,.rh-jadual td{padding:6px 4px;border-bottom:1px solid var(--garis);border-right:1px solid var(--garis);text-align:center;white-space:nowrap}
+.rh-jadual tr>:last-child{border-right:0}
+.rh-jadual td.rh-m{height:38px}
+.rh-jadual tr.rh-kump td{background:color-mix(in srgb,var(--ungu) 8%,var(--kad));text-align:left;font-size:.8rem;padding:7px 10px;color:var(--teks)}
+.rh-jadual tr.rh-kump td span{position:sticky;left:10px}
 .rh-jadual thead th{font-size:.72rem;color:var(--kelabu);font-weight:700;background:var(--kad);position:sticky;top:0}
 .rh-jadual thead th small{display:block;font-weight:500;font-size:.66rem}
 .rh-jadual th.kini,.rh-jadual td.kini{background:color-mix(in srgb,var(--ungu) 9%,var(--kad))}
@@ -102,9 +106,10 @@ body.gelap .rh-amaran,body.gelap .rh-tetap tr.cuti{background:#3a2f12;color:#ffd
 
   async function kadRekod() {
     const t = tetapan(), jm = jumlahMinggu(), mNow = mingguSemasa(), kini = Date.now();
-    const [guru, rph] = await Promise.all([
-      sb.from("profil").select("id,nama").eq("sekolah_id", S.profil.sekolah_id).then((x) => semak(x) || []),
+    const [guru, rph, peta] = await Promise.all([
+      sb.from("profil").select("id,nama,peranan").eq("sekolah_id", S.profil.sekolah_id).then((x) => semak(x) || []),
       ambilRph(),
+      sb.from("penyemak_guru").select("penyemak_id,guru_id").eq("sekolah_id", S.profil.sekolah_id).then((x) => (x.error ? [] : x.data || [])),
     ]);
     const tarikh = Array.from({ length: jm + 1 }, (_, m) => (m ? tarikhHantar(m, t) : null));
     const kump = new Map(); // user_id -> Map(minggu -> [rph])
@@ -113,7 +118,7 @@ body.gelap .rh-amaran,body.gelap .rh-tetap tr.cuti{background:#3a2f12;color:#ffd
       const u = kump.get(x.user_id) || kump.set(x.user_id, new Map()).get(x.user_id);
       (u.get(m) || u.set(m, []).get(m)).push(x);
     });
-    const baris = [...guru].sort((a, b) => (a.nama || "").localeCompare(b.nama || "", "ms")).map((g) => {
+    const barisGuru = (g) => {
       const jum = { tepat: 0, lewat: 0, tiada: 0 };
       const sel = [];
       for (let m = 1; m <= jm; m++) {
@@ -132,7 +137,23 @@ body.gelap .rh-amaran,body.gelap .rh-tetap tr.cuti{background:#3a2f12;color:#ffd
         } else sel.push(`<td class="${kelas}"></td>`);
       }
       return `<tr><td class="rh-nama" title="${esc(g.nama)}">${esc(g.nama || "-")}</td><td class="rh-jum" style="color:#1fa971">${jum.tepat}</td><td class="rh-jum" style="color:#d9534f">${jum.lewat}</td><td class="rh-jum rh-tiada">${jum.tiada}</td>${sel.join("")}</tr>`;
-    });
+    };
+    // Susun guru ikut penyemak: satu kumpulan bagi setiap penyemak, kemudian guru tanpa penyemak, kemudian pentadbir
+    const ikutNama = (a, b) => (a.nama || "").localeCompare(b.nama || "", "ms");
+    const peti = new Map(guru.map((g) => [g.id, g]));
+    const ahli = new Map(); // penyemak_id -> [guru]
+    peta.forEach((x) => { const g = peti.get(x.guru_id); if (g) (ahli.get(x.penyemak_id) || ahli.set(x.penyemak_id, []).get(x.penyemak_id)).push(g); });
+    const adaPy = new Set(peta.filter((x) => peti.has(x.guru_id)).map((x) => x.guru_id));
+    const kumpulanPy = [...ahli.entries()].map(([id, senarai]) => ({ id, label: `Penyemak: <b>${esc(peti.get(id)?.nama || "Penyemak lain")}</b>`, nama: peti.get(id)?.nama || "~", senarai }))
+      .sort((a, b) => (b.id === S.user.id) - (a.id === S.user.id) || a.nama.localeCompare(b.nama, "ms"));
+    const bukanGuru = (g) => ["penyemak", "admin_sekolah"].includes(g.peranan);
+    const tanpa = guru.filter((g) => !adaPy.has(g.id));
+    const kumpulanSemua = [...kumpulanPy,
+      { label: "<b>Belum ada penyemak</b> (disemak oleh admin sistem)", senarai: tanpa.filter((g) => !bukanGuru(g)) },
+      { label: "<b>Pentadbir</b>", senarai: tanpa.filter(bukanGuru) }].filter((k) => k.senarai.length);
+    const lajur = 4 + jm;
+    const baris = kumpulanSemua.map((k) => `<tr class="rh-kump"><td colspan="${lajur}"><span>${k.label} · ${k.senarai.length} guru</span></td></tr>`
+      + [...k.senarai].sort(ikutNama).map(barisGuru).join(""));
     const kepala = Array.from({ length: jm }, (_, i) => {
       const m = i + 1, h = tarikh[m], amaran = !h.manual && h.cuti;
       const tip = `Minggu ${m} (${julatMinggu(m)}) · hantar sebelum ${fmtPenuh(h.masa)}${h.manual ? " · diubah oleh admin" : ""}${h.cuti ? ` · jatuh pada cuti: ${h.cuti.nama}` : ""}`;
