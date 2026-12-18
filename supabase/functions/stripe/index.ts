@@ -1,7 +1,7 @@
 // Vyrvo RPH — bayaran langganan melalui Stripe Checkout (FPX / kad / GrabPay).
 //   POST /stripe          (JSON, perlu log masuk)  action: "bayar" {jenis, kuota, telefon} | "semak" {session_id}
 //   POST /stripe/webhook  (dari Stripe, disahkan dengan tandatangan STRIPE_WEBHOOK_SECRET)
-// Mod ujian (sk_test_): hanya superadmin boleh membuat bayaran.
+// FPX / kad hanya bila tetapan_bayaran.fpx_on. Mod ujian (sk_test_): hanya superadmin boleh membuat bayaran.
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 
 const CORS = {
@@ -101,7 +101,9 @@ Deno.serve(async (req) => {
     }
 
     // action: bayar
-    if (UJIAN && !p.is_superadmin) return json({ ralat: "Bayaran FPX / kad belum dibuka. Sila guna QR Pay." }, 403);
+    // FPX / kad hanya dibuka bila suis FPX dihidupkan; dalam mod ujian, superadmin sahaja.
+    const { data: tb } = await admin.from("tetapan_bayaran").select("fpx_on").eq("id", 1).maybeSingle();
+    if (!tb?.fpx_on || (UJIAN && !p.is_superadmin)) return json({ ralat: "Bayaran FPX / kad belum dibuka. Sila guna QR Pay." }, 403);
     const jenis = body.jenis === "sekolah" ? "sekolah" : "individu";
     let jumlah = HARGA_INDIVIDU, kuotaGuru = 1, sekolahId: string | null = null, nama = "Vyrvo RPH — langganan 1 tahun";
     if (jenis === "sekolah") {

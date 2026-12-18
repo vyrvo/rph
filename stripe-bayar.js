@@ -1,7 +1,7 @@
 /* Vyrvo RPH — bayaran FPX / kad melalui Stripe Checkout (menggantikan ToyyibPay)
  * - bayar(jenis, kuota, btn) kini mencipta sesi Stripe (edge function "stripe").
  * - Kembali dari Stripe (#akaun?bayar=selesai&sid=…): sahkan bayaran sekali dan aktifkan langganan.
- * - Mod ujian: tab FPX dibuka untuk superadmin sahaja (pelanggan lain tidak nampak).
+ * - Tab FPX hanya dibuka bila FPX dihidupkan dalam panel superadmin (tetapan_bayaran.fpx_on).
  * Dimuatkan selepas bayar-kaedah.js.
  */
 "use strict";
@@ -20,17 +20,6 @@
       location.href = data.url;
     }, btn);
   };
-
-  // Superadmin boleh menguji FPX / kad walaupun tab FPX masih ditutup untuk pelanggan
-  const asalKaedah = window.kaedahBayar;
-  if (asalKaedah) {
-    window.kaedahBayar = async function (el, o) {
-      await asalKaedah(el, o);
-      if (!S.profil?.is_superadmin || !el) return;
-      const b = el.querySelector('[data-m="fpx"]');
-      if (b && b.disabled) { b.disabled = false; const s = b.querySelector("small"); if (s) s.textContent = "Ujian (superadmin)"; }
-    };
-  }
 
   // Kembali dari Stripe: sahkan sekali
   const sudah = new Set();
