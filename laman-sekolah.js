@@ -7,7 +7,7 @@
     if (!document.body) return;
     t = TEMA.includes(t) ? t : "lavender";
     TEMA.forEach((x) => document.body.classList.toggle("tema-" + x, x === t && x !== "lavender"));
-    try { localStorage.setItem("vyrvo-tema", t); } catch {}
+    try { localStorage.setItem("vyrvo-tema-warna", t); } catch {}
   };
   window.terapTema = terapTema;
   const pasang = () => {
@@ -23,7 +23,7 @@
     const nav = sisi.querySelector(".sisi-nav"); if (!nav) return;
     nav.insertAdjacentHTML("beforebegin", `<a href="${e(pl.url)}" target="_blank" rel="noopener" class="sisi-item sisi-laman" title="${e(tajuk)}">${ikonL}<span>${e(tajuk)}</span></a>`);
   };
-  const mula = () => { try { terapTema(localStorage.getItem("vyrvo-tema")); } catch {} const sisi = document.getElementById("sisi"); if (!sisi) return; new MutationObserver(pasang).observe(sisi, { childList: true }); pasang(); };
+  const mula = () => { try { const m = localStorage.getItem("vyrvo-tema"); if (m && !["auto", "gelap", "cerah"].includes(m)) localStorage.setItem("vyrvo-tema", "auto"); } catch {} try { terapTema(localStorage.getItem("vyrvo-tema-warna")); } catch {} const sisi = document.getElementById("sisi"); if (!sisi) return; new MutationObserver(pasang).observe(sisi, { childList: true }); pasang(); };
   document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", mula) : mula();
   window.addEventListener("hashchange", () => setTimeout(pasang, 50));
 })();
