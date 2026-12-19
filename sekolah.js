@@ -327,6 +327,14 @@
             <p class="kecil" style="margin:6px 0 0">PNG/JPG, latar telus paling cantik. Diubah saiz automatik.</p>
           </div>
         </div>
+        <label>Pautan ke laman sekolah</label>
+        <div class="kad" style="background:#F7F6FD;margin:0 0 10px">
+          <label style="display:flex;gap:8px;align-items:center;margin:0;color:var(--teks)"><input type="checkbox" id="sPLAktif" style="width:auto" ${sek.pautan_laman?.aktif ? "checked" : ""}> Papar pautan di menu sisi</label>
+          <div class="grid g2">
+            <div><label>Tajuk pautan</label><input id="sPLTajuk" maxlength="40" placeholder="cth. Laman Utama SK Agama Miri" value="${esc(sek.pautan_laman?.tajuk || "")}"></div>
+            <div><label>URL laman sekolah</label><input id="sPLUrl" type="url" placeholder="https://..." value="${esc(sek.pautan_laman?.url || "")}"></div>
+          </div>
+        </div>
         <p><button class="btn" id="bSimpanSek">Simpan</button></p></div>
         <div class="kad"><h2>Google Drive sekolah</h2>
           <p class="kecil">Sambungkan Google Drive sekolah (akaun DELIMa) untuk simpan PDF RPH & eksport data dalam Drive milik sekolah sendiri. Hanya admin sistem perlu sambung sekali.</p>
@@ -388,8 +396,14 @@
     }, b)));
     if ($("#kuota")) { const kira = () => ($("#jumlahLesen").textContent = `RM${Math.max(10, +$("#kuota").value || 0) * 20}`); kira(); $("#kuota").oninput = kira; }
     on("#bLesen", "onclick", (e) => bayar("sekolah", +$("#kuota").value, e.target));
+    const plaman = () => {
+      const url = $("#sPLUrl").value.trim(), tajuk = $("#sPLTajuk").value.trim(), aktif = $("#sPLAktif").checked;
+      if (url && !/^https?:\/\//i.test(url)) throw new Error("URL laman sekolah mesti bermula dengan https://");
+      if (aktif && !url) throw new Error("Isi URL laman sekolah atau matikan pautan");
+      return { aktif, tajuk, url };
+    };
     on("#bSimpanSek", "onclick", (e) => cuba(async () => {
-      S.sekolah = semak(await sb.from("sekolah").update({ nama_gb: $("#sGb").value, kumpulan: $("#sKump").value }).eq("id", sek.id).select().single());
+      S.sekolah = semak(await sb.from("sekolah").update({ nama_gb: $("#sGb").value, kumpulan: $("#sKump").value, pautan_laman: plaman() }).eq("id", sek.id).select().single());
       toast("Disimpan"); binaNav(); LALUAN.sekolah();
     }, e.target));
     on("#bLogoMuat", "onclick", () => $("#sLogoFail").click());
