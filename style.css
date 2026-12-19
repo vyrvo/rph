@@ -240,3 +240,5 @@ body.sisi-kecil .sisi-label{height:14px;padding:0}
 .sisi ::-webkit-scrollbar-thumb{background:rgba(185,174,247,.3);background-clip:padding-box}
 .sisi ::-webkit-scrollbar-thumb:hover{background:rgba(185,174,247,.6);background-clip:padding-box}
 .sisi-nav{scrollbar-gutter:stable}
+.sisi-laman{margin:0 0 6px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)}
+.sisi-laman span{overflow:hidden;text-overflow:ellipsis}
