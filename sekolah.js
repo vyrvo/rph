@@ -327,6 +327,8 @@
             <p class="kecil" style="margin:6px 0 0">PNG/JPG, latar telus paling cantik. Diubah saiz automatik.</p>
           </div>
         </div>
+        <label>Tema warna aplikasi</label>
+        <div class="tema-pilih" id="sTemaPilih"><label><input type="radio" name="sTema" value="lavender" ${(sek.tema_warna || "lavender") === "lavender" ? "checked" : ""}><i><b style="background:#3E4A7A"></b><b style="background:#7C6CE6"></b><b style="background:#7FD4B6"></b></i>Lavender</label><label><input type="radio" name="sTema" value="navy" ${(sek.tema_warna || "lavender") === "navy" ? "checked" : ""}><i><b style="background:#1F2A44"></b><b style="background:#2E4374"></b><b style="background:#C9A45C"></b></i>Navy & emas</label><label><input type="radio" name="sTema" value="zamrud" ${(sek.tema_warna || "lavender") === "zamrud" ? "checked" : ""}><i><b style="background:#0F4C45"></b><b style="background:#17695E"></b><b style="background:#C8A96A"></b></i>Zamrud & emas</label><label><input type="radio" name="sTema" value="plum" ${(sek.tema_warna || "lavender") === "plum" ? "checked" : ""}><i><b style="background:#3E3049"></b><b style="background:#6B4C7A"></b><b style="background:#C99A9C"></b></i>Plum & rose gold</label></div>
         <label>Pautan ke laman sekolah</label>
         <div class="kad" style="background:#F7F6FD;margin:0 0 10px">
           <label style="display:flex;gap:8px;align-items:center;margin:0;color:var(--teks)"><input type="checkbox" id="sPLAktif" style="width:auto" ${sek.pautan_laman?.aktif ? "checked" : ""}> Papar pautan di menu sisi</label>
@@ -402,8 +404,9 @@
       if (aktif && !url) throw new Error("Isi URL laman sekolah atau matikan pautan");
       return { aktif, tajuk, url };
     };
+    $$("input[name=sTema]").forEach((r) => (r.onchange = () => window.terapTema?.(r.value)));
     on("#bSimpanSek", "onclick", (e) => cuba(async () => {
-      S.sekolah = semak(await sb.from("sekolah").update({ nama_gb: $("#sGb").value, kumpulan: $("#sKump").value, pautan_laman: plaman() }).eq("id", sek.id).select().single());
+      S.sekolah = semak(await sb.from("sekolah").update({ nama_gb: $("#sGb").value, kumpulan: $("#sKump").value, pautan_laman: plaman(), tema_warna: $("input[name=sTema]:checked")?.value || "lavender" }).eq("id", sek.id).select().single());
       toast("Disimpan"); binaNav(); LALUAN.sekolah();
     }, e.target));
     on("#bLogoMuat", "onclick", () => $("#sLogoFail").click());
