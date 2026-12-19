@@ -242,3 +242,52 @@ body.sisi-kecil .sisi-label{height:14px;padding:0}
 .sisi-nav{scrollbar-gutter:stable}
 .sisi-laman{margin:0 0 6px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)}
 .sisi-laman span{overflow:hidden;text-overflow:ellipsis}
+
+/* ---------- UI moden (lapisan gilap) ---------- */
+:root{--r:16px;--bayang:0 1px 2px rgba(62,74,122,.04),0 8px 24px -8px rgba(62,74,122,.10);--bayang2:0 2px 4px rgba(62,74,122,.05),0 16px 40px -12px rgba(62,74,122,.18)}
+html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
+body:not(.gelap){background:radial-gradient(1200px 600px at 100% -10%,rgba(185,174,247,.18),transparent 60%),radial-gradient(900px 500px at -10% 110%,rgba(127,212,182,.12),transparent 60%),var(--latar);background-attachment:fixed}
+::selection{background:rgba(124,108,230,.22)}
+h1{font-size:1.65rem;letter-spacing:-.03em}
+h2{letter-spacing:-.015em}
+main>*{animation:muat-masuk .3s ease both}
+.kad{border-radius:var(--r);border-color:color-mix(in srgb,var(--garis) 70%,transparent);transition:box-shadow .2s ease,transform .2s ease,border-color .2s}
+.kad:hover{box-shadow:var(--bayang2)}
+.kad.stat{position:relative;overflow:hidden}
+.kad.stat::after{content:"";position:absolute;right:-30px;top:-30px;width:90px;height:90px;border-radius:50%;background:radial-gradient(closest-side,rgba(124,108,230,.14),transparent)}
+.statistik{background:linear-gradient(90deg,var(--ungu),#5FBF9C);-webkit-background-clip:text;background-clip:text;color:transparent}
+.btn{border-radius:12px;box-shadow:0 1px 2px rgba(62,74,122,.08),0 4px 12px -4px rgba(124,108,230,.45);transition:transform .15s ease,box-shadow .15s ease,filter .15s}
+.btn:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.05);box-shadow:0 2px 4px rgba(62,74,122,.08),0 8px 20px -6px rgba(124,108,230,.55)}
+.btn:active:not(:disabled){transform:translateY(0)}
+.btn.garis,.btn.merah{box-shadow:0 1px 2px rgba(62,74,122,.06)}
+.btn.garis:hover:not(:disabled){border-color:var(--ungu2);background:color-mix(in srgb,var(--ungu) 6%,var(--kad))}
+.btn.hijau{box-shadow:0 1px 2px rgba(62,74,122,.08),0 4px 12px -4px rgba(127,212,182,.6)}
+.btn:focus-visible,.chip:focus-visible,.tab button:focus-visible{outline:3px solid color-mix(in srgb,var(--ungu) 35%,transparent);outline-offset:2px}
+input,select,textarea{border-radius:12px;transition:border-color .15s,box-shadow .15s}
+input:hover,select:hover,textarea:hover{border-color:var(--ungu2)}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--ungu);box-shadow:0 0 0 4px color-mix(in srgb,var(--ungu) 15%,transparent)}
+.chip{transition:background .15s,border-color .15s,color .15s}
+.chip:hover{border-color:var(--ungu2)}
+.chip.pilih{background:var(--ungu);border-color:var(--ungu);box-shadow:0 4px 10px -4px rgba(124,108,230,.6)}
+.tab{background:color-mix(in srgb,var(--garis) 45%,transparent);padding:4px;border-radius:14px;display:inline-flex}
+.tab button{border:0;background:transparent;border-radius:10px;color:var(--kelabu);transition:background .15s,color .15s}
+.tab button:hover{color:var(--teks)}
+.tab button.aktif{background:var(--kad);color:var(--teks);box-shadow:0 1px 3px rgba(62,74,122,.12)}
+.lencana{padding:3px 10px;letter-spacing:.01em}
+.senarai li{transition:background .15s;border-radius:10px;padding-left:6px;padding-right:6px}
+.senarai li:hover{background:color-mix(in srgb,var(--ungu) 5%,transparent)}
+.jadual-minggu{border-collapse:separate;border-spacing:0;border-radius:12px;overflow:hidden;border:1px solid var(--garis)}
+.jadual-minggu th,.jadual-minggu td{border:0;border-right:1px solid var(--garis);border-bottom:1px solid var(--garis);background:var(--kad)}
+.jadual-minggu th{background:color-mix(in srgb,var(--ungu) 7%,var(--kad));font-weight:700}
+.slot{border-radius:10px;transition:transform .15s,box-shadow .15s}
+.slot:hover{transform:translateY(-1px);box-shadow:0 4px 12px -4px rgba(62,74,122,.25)}
+.amaran,.berjaya{border-radius:var(--r)}
+.toast{border-radius:14px;box-shadow:0 12px 32px -8px rgba(30,35,70,.45);backdrop-filter:blur(8px)}
+.hero{border-radius:24px;background:radial-gradient(600px 300px at 100% 0%,rgba(185,174,247,.35),transparent 60%),radial-gradient(500px 260px at 0% 100%,rgba(127,212,182,.25),transparent 60%),var(--malam);box-shadow:var(--bayang2)}
+.jadual-data th{background:color-mix(in srgb,var(--ungu) 5%,var(--kad))}
+.jadual-data tbody tr:hover td{background:color-mix(in srgb,var(--ungu) 4%,var(--kad))}
+.sisi-item{transition:background .15s,color .15s,transform .15s}
+.sisi-item:hover{transform:translateX(2px)}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--kelabu) 35%,transparent);border-radius:10px;border:2px solid transparent;background-clip:padding-box}
+@media (prefers-reduced-motion:reduce){main>*,.kad,.btn,.slot,.sisi-item{animation:none!important;transition:none!important}}
