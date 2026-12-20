@@ -41,7 +41,12 @@ Deno.serve(async (req) => {
       String(t.billpaymentStatus) === "1" && Math.round(Number(t.billpaymentAmount) * 100) >= b.jumlah_sen);
     if (!sah) return new Response("belum disahkan", { status: 202 });
 
-    await admin.from("bayaran").update({ status: "berjaya", refno, dibayar_pada: new Date().toISOString() }).eq("id", b.id);
+    // Kemas kini bersyarat: hanya satu callback (jika berulang / serentak) boleh mencipta langganan
+    const { data: kemas, error: ek } = await admin.from("bayaran")
+      .update({ status: "berjaya", refno, dibayar_pada: new Date().toISOString() })
+      .eq("id", b.id).neq("status", "berjaya").select("id");
+    if (ek) throw ek;
+    if (!kemas?.length) return new Response("OK");
 
     // Lanjut 12 bulan dari tarikh tamat semasa (atau hari ini)
     const q = admin.from("langganan").select("tamat").gte("tamat", new Date().toISOString().slice(0, 10))
@@ -51,7 +56,7 @@ Deno.serve(async (req) => {
     const asas = ada?.[0]?.tamat ? new Date(ada[0].tamat) : new Date();
     const tamat = new Date(asas); tamat.setFullYear(tamat.getFullYear() + 1);
 
-    await admin.from("langganan").insert({
+    const { error: el } = await admin.from("langganan").insert({
       jenis: b.jenis,
       user_id: b.jenis === "individu" ? b.user_id : null,
       sekolah_id: b.jenis === "sekolah" ? b.sekolah_id : null,
@@ -59,6 +64,11 @@ Deno.serve(async (req) => {
       tamat: tamat.toISOString().slice(0, 10),
       bayaran_id: b.id,
     });
+    if (el) {
+      // Pulangkan status supaya callback seterusnya boleh cuba semula
+      await admin.from("bayaran").update({ status: b.status, refno: b.refno, dibayar_pada: null }).eq("id", b.id);
+      throw el;
+    }
     return new Response("OK");
   } catch (e) {
     return new Response((e as Error).message, { status: 500 });

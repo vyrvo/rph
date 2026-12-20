@@ -32,7 +32,8 @@ async function semua(q: () => Sb) {
   }
 }
 
-async function janaPdf(admin: Sb, sid: string, sesi: Record<string, string>) {
+// hadGuru: untuk penyemak, hanya guru yang diagihkan kepadanya (sama seperti skrin Semakan RPH)
+async function janaPdf(admin: Sb, sid: string, sesi: Record<string, string>, hadGuru?: Set<string>) {
   const [{ data: sekolah, error: es }, cuti, guru, peta, rph] = await Promise.all([
     admin.from("sekolah").select("id,nama,kumpulan,negeri,tetapan_hantar").eq("id", sid).single(),
     semua(() => admin.from("cuti").select("kumpulan,negeri,sekolah_id,nama,dari,hingga").eq("tahun", TAHUN).or(`sekolah_id.is.null,sekolah_id.eq.${sid}`).order("dari")),
@@ -42,7 +43,13 @@ async function janaPdf(admin: Sb, sid: string, sesi: Record<string, string>) {
       .neq("status", "draf").gte("tarikh", sesi.mula).order("id")),
   ]);
   if (es) throw es;
-  const r = kira({ tahun: TAHUN, sekolah, sesi, cuti, guru, peta, rph });
+  const boleh = (id: unknown) => !hadGuru || hadGuru.has(String(id));
+  const r = kira({
+    tahun: TAHUN, sekolah, sesi, cuti,
+    guru: guru.filter((g) => boleh(g.id)),
+    peta: peta.filter((x) => boleh(x.guru_id)),
+    rph: rph.filter((x) => boleh(x.user_id)),
+  });
   return { pdf: await binaPdf(lib, r), sekolah };
 }
 
@@ -64,7 +71,12 @@ Deno.serve(async (req) => {
       if (!user) return json({ ralat: "Sila log masuk semula" }, 401);
       const { data: p } = await pengguna.from("profil").select("sekolah_id,peranan").eq("id", user.id).single();
       if (!p?.sekolah_id || !["penyemak", "admin_sekolah"].includes(p.peranan)) return json({ ralat: "Hanya penyemak atau admin sekolah" }, 403);
-      const { pdf } = await janaPdf(admin, p.sekolah_id, sesi);
+      let had: Set<string> | undefined;
+      if (p.peranan === "penyemak") {
+        const peta = await semua(() => admin.from("penyemak_guru").select("guru_id").eq("sekolah_id", p.sekolah_id).eq("penyemak_id", user.id).order("guru_id"));
+        had = new Set(peta.map((x) => String(x.guru_id)));
+      }
+      const { pdf } = await janaPdf(admin, p.sekolah_id, sesi, had);
       return new Response(pdf, {
         headers: { ...CORS, "Content-Type": "application/octet-stream", "Content-Disposition": 'attachment; filename="Rekod penghantaran RPH.pdf"' },
       });

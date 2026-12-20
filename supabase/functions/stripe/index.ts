@@ -48,7 +48,7 @@ async function tunaikan(s: any) {
                                               : await q.eq("jenis", "individu").eq("user_id", b.user_id);
   const asas = ada?.[0]?.tamat ? new Date(ada[0].tamat) : new Date();
   const tamat = new Date(asas); tamat.setFullYear(tamat.getFullYear() + 1);
-  await admin.from("langganan").insert({
+  const { error: el } = await admin.from("langganan").insert({
     jenis: b.jenis,
     user_id: b.jenis === "individu" ? b.user_id : null,
     sekolah_id: b.jenis === "sekolah" ? b.sekolah_id : null,
@@ -56,6 +56,11 @@ async function tunaikan(s: any) {
     tamat: tamat.toISOString().slice(0, 10),
     bayaran_id: b.id,
   });
+  if (el) {
+    // Langganan gagal disimpan: pulangkan status supaya webhook / semakan seterusnya boleh cuba semula
+    await admin.from("bayaran").update({ status: b.status, refno: b.refno, dibayar_pada: null, catatan: b.catatan }).eq("id", b.id);
+    throw new Error("Langganan gagal disimpan: " + el.message);
+  }
   return { berjaya: true };
 }
 
