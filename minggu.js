@@ -1,6 +1,8 @@
-/* Vyrvo RPH — Bilangan minggu ikut takwim KPM
- * Minggu persekolahan dinomborkan berturutan; minggu yang SEMUA hari persekolahannya cuti
- * (cuti penggal, cuti pertengahan/akhir tahun, cuti perayaan KPM) tidak diberi nombor.
+/* Vyrvo RPH — Bilangan minggu ikut takwim KPM (Kalendar Akademik)
+ * Minggu persekolahan dinomborkan berturutan seperti "Jumlah Minggu" dalam Kalendar Akademik KPM:
+ * hanya minggu yang SEMUA hari persekolahannya dalam cuti penggal, cuti pertengahan tahun atau
+ * cuti akhir persekolahan tidak diberi nombor. Minggu yang penuh dengan cuti perayaan (cth. Hari Raya
+ * Korban + Wesak) tetap bernombor dan dipaparkan sebagai cuti, sama seperti KPM (2027: 44 minggu).
  * Hanya cuti KPM/umum dikira (cuti khas sekolah tidak mengubah bilangan minggu).
  * Dimuatkan selepas app.js — menggantikan mingguKe() dan tarikhMinggu().
  */
@@ -8,9 +10,11 @@
 (() => {
   let cache = null, kunciCache = "";
 
-  function cutiKpm(d) {
+  // Cuti antara penggal sahaja (bukan cuti perayaan): menentukan minggu yang tidak bernombor
+  const REHAT = /^cuti (penggal|pertengahan|akhir)/i;
+  function cutiRehat(d) {
     const kump = kumpulan(), negeri = S.sekolah?.negeri || S.profil?.tetapan?.negeri;
-    return (S.cuti || []).some((c) => !c.sekolah_id && d >= c.dari && d <= c.hingga &&
+    return (S.cuti || []).some((c) => !c.sekolah_id && REHAT.test(c.nama || "") && d >= c.dari && d <= c.hingga &&
       (!c.kumpulan || c.kumpulan === kump) && (!c.negeri || c.negeri === negeri));
   }
   const tambahHari = (d, n) => { const x = new Date(d + "T00:00:00"); x.setDate(x.getDate() + n); return iso(x); };
@@ -26,7 +30,7 @@
     const out = [];
     for (let w = awalMinggu(S.sesi.mula); w <= tamat; w = tambahHari(w, 7)) {
       const hariSek = hari.map((h) => tambahHari(w, (h - mulaKe + 7) % 7)).filter((d) => d >= S.sesi.mula && d <= tamat);
-      if (hariSek.some((d) => !cutiKpm(d))) out.push(w);
+      if (hariSek.some((d) => !cutiRehat(d))) out.push(w);
     }
     cache = out; kunciCache = k;
     return out;
