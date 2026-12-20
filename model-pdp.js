@@ -32,6 +32,12 @@
       ["Saya Buat (Tunjuk Cara Guru)", "Guru menerang dan menunjuk cara langkah demi langkah sambil berfikir secara lisan.", "I Do (Modelling)", "Teacher explains and models step by step, thinking aloud."],
       ["Kita Buat (Latihan Terbimbing)", "Guru dan murid melakukan bersama; guru memberi bimbingan dan maklum balas.", "We Do (Guided Practice)", "Teacher and pupils do it together with guidance and feedback."],
       ["Kamu Buat (Latihan Kendiri)", "Murid melakukan sendiri; guru memantau dan membantu murid yang lemah.", "You Do (Independent Practice)", "Pupils work independently; teacher monitors and supports."]] },
+    terbeza: { nama: "Pembelajaran Terbeza (3 Kumpulan)", nama_en: "Differentiated Learning (3 Groups)", fasa: [
+      ["Pengenalan Seluruh Kelas", "Semua murid bersama: rangsang minat, nyatakan objektif yang SAMA untuk semua murid dan tunjuk cara konsep utama.", "Whole-Class Introduction", "All pupils together: spark interest, state the SAME objective for everyone and model the key concept."],
+      ["Kumpulan Asas (Bimbingan Guru)", "Murid yang perlukan sokongan: tugasan asas dengan bahan konkrit / visual; guru membimbing secara langsung.", "Support Group (Teacher-Guided)", "Pupils who need support: basic task with concrete / visual materials; teacher guides directly."],
+      ["Kumpulan Sederhana", "Murid aras sederhana: latihan berpasangan / berkumpulan pada aras biasa; guru memantau.", "Core Group", "Pupils at the expected level: pair / group practice; teacher monitors."],
+      ["Kumpulan Cekap (Cabaran)", "Murid yang sudah menguasai: tugasan pengayaan / KBAT, cth. masalah cerita atau cipta soalan sendiri untuk rakan.", "Extension Group (Challenge)", "Pupils who have mastered it: enrichment / HOTS task, e.g. word problems or creating questions for peers."],
+      ["Perkongsian & Tiket Keluar", "Kumpulan berkongsi hasil; tiket keluar mengikut aras kumpulan untuk menyemak pencapaian objektif.", "Sharing & Exit Ticket", "Groups share their work; exit ticket at each group's level to check the objective."]] },
     gagne: { nama: "Model Gagné (9 Peristiwa)", fasa: [
       ["Tarik Perhatian", "Rangsangan awal untuk menarik perhatian murid.", "Gain Attention", "Initial stimulus to gain pupils' attention."],
       ["Maklumkan Objektif", "Nyatakan objektif pembelajaran kepada murid.", "Inform Objectives", "State the learning objectives."],
@@ -75,7 +81,9 @@
       ["Uji & Tambah Baik", "Uji prototaip dan tambah baik.", "Test", "Test and improve the prototype."]] },
   };
   const INKUIRI = ["5e", "7e"];
-  const SENARAI = `<option value="biasa">Model: Biasa</option>${Object.entries(MODEL).map(([k, m]) => `<option value="${k}">Model: ${m.nama}</option>`).join("")}`;
+  // nama_en: label EN dalam dropdown bagi model yang tiada dalam kamus i18n.js (tukar bahasa memuat semula halaman)
+  const EN_UI = (() => { try { return window.I18N?.bahasa?.() === "en"; } catch { return false; } })();
+  const SENARAI = `<option value="biasa">Model: Biasa</option>${Object.entries(MODEL).map(([k, m]) => `<option value="${k}">Model: ${EN_UI && m.nama_en ? m.nama_en : m.nama}</option>`).join("")}`;
   const kunci = (s) => "vyrvo-model-" + (s || "umum");
   const ingat = (subjekId) => { try { return localStorage.getItem(kunci(subjekId)) || "biasa"; } catch { return "biasa"; } };
   const bahasaEn = (nama) => /inggeris|english|\bDLP\b|mathematics|science/i.test(nama || "");
