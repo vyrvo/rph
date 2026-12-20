@@ -113,10 +113,11 @@ Kognitif - (pengetahuan/konsep, cth. mengesan dan mengenal pasti kaki domain yan
 Afektif - (sikap/sosial, cth. memperlihatkan rasa seronok melakukan aktiviti dalam kumpulan)
 Setiap domain satu ayat pendek, selaras SP domain 1 (psikomotor), 2 (kognitif) dan 5 (afektif) jika ada. Had 2 ayat TIDAK terpakai bagi objektif PJ.` : "";
   return `${konteks}${modelArahan}${B.arahan}${pjArahan}
-Hasilkan RPH lengkap tetapi RINGKAS supaya muat SATU muka surat A4 apabila dicetak:
+Hasilkan RPH lengkap. Bahagian lain RINGKAS, tetapi AKTIVITI mesti TERPERINCI dan boleh terus dilaksanakan oleh guru di dalam kelas:
 - objektif & kriteria_kejayaan: maksimum 2 ayat pendek setiap satu.
 - set_induksi & penutup: 1-2 ayat pendek.
-${fasa.length ? `- aktiviti: tepat ${fasa.length} langkah; "isi" setiap langkah 1 ayat ringkas (maksimum 25 perkataan).` : `- aktiviti: SATU langkah sahaja dengan "langkah":"Aktiviti"; "isi" 2-3 ayat ringkas (maksimum 50 perkataan) yang merangkum aktiviti utama murid; "catatan" maksimum 8 perkataan.`}
+${fasa.length ? `- aktiviti: tepat ${fasa.length} langkah; "isi" setiap langkah 2-3 ayat (40-60 perkataan) yang menyatakan apa guru buat, apa murid buat (individu / berpasangan / berkumpulan), bahan atau BBM yang digunakan, dan contoh soalan atau tugasan sebenar yang berkaitan dengan tajuk.` : `- aktiviti: SATU langkah sahaja dengan "langkah":"Aktiviti"; "isi" ialah 4-5 langkah bernombor dipisah "\\n" (cth. "1. ...\\n2. ..."), setiap langkah 1-2 ayat yang menyatakan tindakan guru dan murid, bahan atau BBM, contoh soalan atau tugasan sebenar, dan anggaran masa dalam kurungan (jumlah sama dengan masa PdP); maksimum 130 perkataan semuanya. "catatan" maksimum 8 perkataan.`}
+- Gunakan contoh, nombor, perkataan atau situasi SEBENAR daripada tajuk / SK / SP, bukan ayat umum seperti "murid menjalankan aktiviti".
 - bbm, emk, kbat, pak21, nilai, pentaksiran: SATU item sahaja setiap satu (paling sesuai), item pendek.
 JSON:
 {"objektif":"...","kriteria_kejayaan":"...","set_induksi":"...",
