@@ -22,7 +22,16 @@
       else tr.children[4].insertAdjacentHTML("afterbegin", "FPX · ");
       if (b.catatan) tr.children[4].insertAdjacentHTML("beforeend", `<br><span class="kecil">${esc(b.catatan)}</span>`);
       if (b.kaedah !== "toyyibpay" && b.status === "gagal") { const l = tr.children[5].querySelector(".lencana"); if (l) l.textContent = "ditolak"; }
-      if (b.kaedah !== "toyyibpay" && b.status === "menunggu") tr.children[6].insertAdjacentHTML("beforeend", ` <button class="btn kecil merah" data-tolak="${b.id}">Tolak</button>`);
+      if (b.kaedah !== "toyyibpay" && b.kaedah !== "stripe" && b.status === "menunggu") tr.children[6].insertAdjacentHTML("beforeend", ` <button class="btn kecil merah" data-tolak="${b.id}">Tolak</button>`);
+      if (b.kaedah === "stripe") tr.children[4].innerHTML = `<b>Stripe</b>${b.refno ? "<br>" + esc(b.refno) : ""}`;
+    });
+    // Butang "Sahkan bayaran" hanya untuk bayaran yang masih menunggu, dan bukan Stripe (Stripe mengesahkan sendiri).
+    // Bil FPX/Stripe yang ditinggalkan atau bayaran yang ditolak tidak boleh disahkan, supaya tiada langganan percuma.
+    const ikutId = new Map(semua.map((b) => [String(b.id), b]));
+    $$("[data-sah]").forEach((x) => {
+      const b = ikutId.get(x.dataset.sah);
+      if (!b || b.status !== "menunggu" || b.kaedah === "stripe") x.remove();
+      else if (b.kaedah === "toyyibpay") x.textContent = "Sahkan FPX (wang diterima)";
     });
     $$("[data-resit]").forEach((x) => (x.onclick = () => cuba(async () => {
       const { data, error } = await sb.storage.from("resit").createSignedUrl(x.dataset.resit, 600);
