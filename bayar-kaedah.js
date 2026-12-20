@@ -86,10 +86,18 @@
       if (f.size > 5 * 1024 * 1024) throw new Error("Fail terlalu besar (maksimum 5 MB)");
       const ext = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "application/pdf": "pdf" }[f.type];
       if (!ext) throw new Error("Jenis fail tidak disokong (JPG, PNG, WEBP atau PDF)");
+      // Semak dahulu sebelum muat naik, supaya resit tidak tertinggal jika penghantaran ditolak
+      const tel = $("#kbTelQ").value.trim();
+      if (tel.replace(/\D/g, "").length < 9) throw new Error("Isi nombor telefon yang sah");
+      const { data: tunggu } = await sb.from("bayaran").select("id").in("kaedah", ["qr", "shopee"]).eq("status", "menunggu")
+        .eq("jenis", o.jenis).eq(sekolah ? "sekolah_id" : "user_id", sekolah ? S.profil.sekolah_id : S.user.id).limit(1);
+      if (tunggu?.length) throw new Error("Bayaran anda sebelum ini masih disemak");
       const path = `${S.user.id}/${Date.now()}.${ext}`;
       const up = await sb.storage.from("resit").upload(path, f, { contentType: f.type });
       if (up.error) throw up.error;
-      await hantar({ p_kaedah: "qr", p_resit: path, p_telefon: $("#kbTelQ").value.trim() }, e.target);
+      const { error } = await sb.rpc("hantar_bayaran_manual", { p_jenis: o.jenis, p_kuota: sekolah ? +o.kuota() : 1, p_kaedah: "qr", p_resit: path, p_telefon: tel });
+      if (error) { await sb.storage.from("resit").remove([path]).catch(() => {}); throw error; }
+      toast("Dihantar. Langganan akan diaktifkan selepas disemak."); laluan();
     }, e.target);
     const s = el.querySelector("[data-sp]");
     if (s) s.onclick = (e) => hantar({ p_kaedah: "shopee", p_order: $("#kbOrder").value, p_telefon: $("#kbTelS").value.trim() }, e.target);
