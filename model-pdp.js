@@ -7,85 +7,46 @@
 "use strict";
 (() => {
   // [label BM, panduan BM, label EN, panduan EN]
+  // Lima templat sahaja (pilihan guru, 20 Dis 2026). Model lama dibuang daripada senarai; RPH tersimpan tidak berubah.
   const MODEL = {
+    pak21: { nama: "PAK21 (Pembelajaran Abad ke-21)", nama_en: "21st Century Learning (PAK21)", fasa: [
+      ["Pencetus Minat", "Seluruh kelas: soalan pencetus / video / permainan ringkas; kaitkan dengan pengetahuan sedia ada.", "Hook", "Whole class: trigger question / video / quick game; link to prior knowledge."],
+      ["Think-Pair-Share", "Murid berfikir sendiri, berbincang berpasangan, kemudian berkongsi dengan kelas.", "Think-Pair-Share", "Pupils think alone, discuss in pairs, then share with the class."],
+      ["Aktiviti Kolaboratif (Round Table / Gallery Walk)", "Kumpulan menghasilkan kerja bersama (Round Table), kemudian bergerak menilai hasil kumpulan lain (Gallery Walk).", "Collaborative Task (Round Table / Gallery Walk)", "Groups build work together (Round Table), then move around to review other groups' work (Gallery Walk)."],
+      ["Hot Seat / Pembentangan", "Wakil kumpulan duduk di kerusi panas dan menjawab soalan rakan / membentang hasil.", "Hot Seat / Presentation", "A group representative takes the hot seat and answers peers' questions / presents."],
+      ["Refleksi & Tiket Keluar", "Murid menulis refleksi ringkas (cth. 3-2-1) atau tiket keluar untuk menyemak pencapaian objektif.", "Reflection & Exit Ticket", "Pupils write a short reflection (e.g. 3-2-1) or an exit ticket to check the objective."]] },
     "5e": { nama: "Inkuiri 5E", fasa: [
       ["Penglibatan (Engage)", "Rangsang minat dengan soalan pencetus / situasi / video; cungkil pengetahuan sedia ada.", "Engage", "Spark interest with a trigger question / situation / video; elicit prior knowledge."],
       ["Penerokaan (Explore)", "Murid menyiasat / memerhati / berbincang dalam kumpulan; guru sebagai fasilitator.", "Explore", "Pupils investigate / observe / discuss in groups; teacher facilitates."],
       ["Penerangan (Explain)", "Murid membentangkan dapatan; guru memperjelas konsep dan istilah.", "Explain", "Pupils present findings; teacher clarifies concepts and vocabulary."],
       ["Pengembangan (Elaborate)", "Murid mengaplikasi konsep dalam situasi baharu (KBAT).", "Elaborate", "Pupils apply the concept in a new situation (HOTS)."],
       ["Penilaian (Evaluate)", "Semak kefahaman melalui kuiz / lembaran kerja / soal jawab.", "Evaluate", "Check understanding through a quiz / worksheet / Q&A."]] },
-    "7e": { nama: "Inkuiri 7E", fasa: [
-      ["Pencungkilan (Elicit)", "Cungkil pengetahuan sedia ada dan miskonsepsi murid.", "Elicit", "Draw out pupils' prior knowledge and misconceptions."],
-      ["Penglibatan (Engage)", "Rangsang minat dan rasa ingin tahu murid.", "Engage", "Spark pupils' interest and curiosity."],
-      ["Penerokaan (Explore)", "Murid menyiasat / mengeksperimen dalam kumpulan.", "Explore", "Pupils investigate / experiment in groups."],
-      ["Penerangan (Explain)", "Murid membentang; guru memperjelas konsep.", "Explain", "Pupils present; teacher clarifies concepts."],
-      ["Pengembangan (Elaborate)", "Aplikasi konsep dalam situasi baharu.", "Elaborate", "Apply the concept in a new situation."],
-      ["Penilaian (Evaluate)", "Nilai kefahaman murid.", "Evaluate", "Assess pupils' understanding."],
-      ["Pelanjutan (Extend)", "Kaitkan konsep dengan kehidupan / bidang lain.", "Extend", "Link the concept to daily life / other fields."]] },
-    needham: { nama: "Konstruktivisme 5 Fasa Needham", fasa: [
-      ["Orientasi", "Tarik perhatian dan minat murid terhadap topik.", "Orientation", "Draw pupils' attention and interest to the topic."],
-      ["Pencetusan Idea", "Murid menyatakan idea / pengetahuan sedia ada.", "Eliciting Ideas", "Pupils share their ideas / prior knowledge."],
-      ["Penstrukturan Semula Idea", "Murid menguji, membanding dan membina idea baharu melalui aktiviti.", "Restructuring Ideas", "Pupils test, compare and build new ideas through activities."],
-      ["Aplikasi Idea", "Murid menggunakan idea baharu untuk menyelesaikan masalah.", "Application of Ideas", "Pupils use new ideas to solve problems."],
-      ["Refleksi", "Murid membanding idea asal dengan idea baharu.", "Reflection", "Pupils compare their original and new ideas."]] },
-    eksplisit: { nama: "Pengajaran Eksplisit (Saya–Kita–Kamu)", fasa: [
-      ["Saya Buat (Tunjuk Cara Guru)", "Guru menerang dan menunjuk cara langkah demi langkah sambil berfikir secara lisan.", "I Do (Modelling)", "Teacher explains and models step by step, thinking aloud."],
-      ["Kita Buat (Latihan Terbimbing)", "Guru dan murid melakukan bersama; guru memberi bimbingan dan maklum balas.", "We Do (Guided Practice)", "Teacher and pupils do it together with guidance and feedback."],
-      ["Kamu Buat (Latihan Kendiri)", "Murid melakukan sendiri; guru memantau dan membantu murid yang lemah.", "You Do (Independent Practice)", "Pupils work independently; teacher monitors and supports."]] },
+    pbp: { nama: "Pembelajaran Berasaskan Projek & Inkuiri", nama_en: "Project-Based & Inquiry Learning", alias: ["Pembelajaran Berasaskan Projek"], fasa: [
+      ["Soalan Inkuiri / Cabaran", "Kemukakan soalan utama atau masalah sebenar yang perlu disiasat / diselesaikan.", "Driving Question / Challenge", "Pose the driving question or a real problem to investigate / solve."],
+      ["Siasat & Rancang", "Murid membuat ramalan, mencari maklumat dan merancang langkah dalam kumpulan.", "Investigate & Plan", "Pupils predict, gather information and plan their steps in groups."],
+      ["Laksana & Hasilkan", "Murid melaksanakan siasatan / projek dan menghasilkan produk; guru memantau dan membimbing.", "Carry Out & Create", "Pupils carry out the investigation / project and create a product; teacher monitors and guides."],
+      ["Bentang & Nilai", "Kumpulan membentang dapatan / produk; penilaian rakan dan guru.", "Present & Assess", "Groups present findings / products; peer and teacher assessment."],
+      ["Refleksi & Kaitkan", "Murid merumus apa yang dipelajari dan mengaitkannya dengan kehidupan sebenar.", "Reflect & Connect", "Pupils summarise what they learnt and link it to real life."]] },
     terbeza: { nama: "Pembelajaran Terbeza (3 Kumpulan)", nama_en: "Differentiated Learning (3 Groups)", fasa: [
       ["Pengenalan Seluruh Kelas", "Semua murid bersama: rangsang minat, nyatakan objektif yang SAMA untuk semua murid dan tunjuk cara konsep utama.", "Whole-Class Introduction", "All pupils together: spark interest, state the SAME objective for everyone and model the key concept."],
       ["Kumpulan Asas (Bimbingan Guru)", "Murid yang perlukan sokongan: tugasan asas dengan bahan konkrit / visual; guru membimbing secara langsung.", "Support Group (Teacher-Guided)", "Pupils who need support: basic task with concrete / visual materials; teacher guides directly."],
       ["Kumpulan Sederhana", "Murid aras sederhana: latihan berpasangan / berkumpulan pada aras biasa; guru memantau.", "Core Group", "Pupils at the expected level: pair / group practice; teacher monitors."],
       ["Kumpulan Cekap (Cabaran)", "Murid yang sudah menguasai: tugasan pengayaan / KBAT, cth. masalah cerita atau cipta soalan sendiri untuk rakan.", "Extension Group (Challenge)", "Pupils who have mastered it: enrichment / HOTS task, e.g. word problems or creating questions for peers."],
       ["Perkongsian & Tiket Keluar", "Kumpulan berkongsi hasil; tiket keluar mengikut aras kumpulan untuk menyemak pencapaian objektif.", "Sharing & Exit Ticket", "Groups share their work; exit ticket at each group's level to check the objective."]] },
-    gagne: { nama: "Model Gagné (9 Peristiwa)", fasa: [
-      ["Tarik Perhatian", "Rangsangan awal untuk menarik perhatian murid.", "Gain Attention", "Initial stimulus to gain pupils' attention."],
-      ["Maklumkan Objektif", "Nyatakan objektif pembelajaran kepada murid.", "Inform Objectives", "State the learning objectives."],
-      ["Imbas Kembali", "Kaitkan dengan pengetahuan sedia ada.", "Stimulate Recall", "Link to prior knowledge."],
-      ["Persembahan Isi", "Sampaikan isi pelajaran baharu.", "Present Content", "Present the new content."],
-      ["Bimbingan Pembelajaran", "Beri contoh dan panduan.", "Provide Guidance", "Give examples and guidance."],
-      ["Latihan", "Murid berlatih / melakukan aktiviti.", "Elicit Performance", "Pupils practise."],
-      ["Maklum Balas", "Guru memberi maklum balas.", "Provide Feedback", "Teacher gives feedback."],
-      ["Penilaian", "Nilai pencapaian objektif.", "Assess Performance", "Assess achievement of objectives."],
-      ["Pengukuhan & Pemindahan", "Pengukuhan dan aplikasi dalam situasi lain.", "Enhance Retention & Transfer", "Reinforce and apply in other situations."]] },
-    pra: { nama: "Pra–Semasa–Pasca", fasa: [
-      ["Pra-membaca / Pra-mendengar", "Bina konteks, perkenalkan kosa kata, ramal kandungan.", "Pre-reading / Pre-listening", "Build context, pre-teach vocabulary, predict content."],
-      ["Semasa membaca / mendengar", "Murid membaca / mendengar teks dan melaksanakan tugasan kefahaman.", "While-reading / While-listening", "Pupils read / listen and complete comprehension tasks."],
-      ["Pasca-membaca / Pasca-mendengar", "Aktiviti lanjutan: rumusan, perbincangan, penulisan atau lakonan.", "Post-reading / Post-listening", "Follow-up: summary, discussion, writing or role play."]] },
-    ppp: { nama: "PPP (Presentation–Practice–Production)", fasa: [
-      ["Pembentangan (Presentation)", "Guru memperkenalkan bahasa / struktur sasaran dalam konteks.", "Presentation", "Teacher introduces the target language / structure in context."],
-      ["Latihan (Practice)", "Latihan terkawal: latih tubi, padanan, isi tempat kosong.", "Practice", "Controlled practice: drills, matching, gap-filling."],
-      ["Penghasilan (Production)", "Murid menggunakan bahasa secara bebas: dialog, lakonan, penulisan.", "Production", "Free use of language: dialogue, role play, writing."]] },
-    talaqqi: { nama: "Talaqqi Musyafahah", fasa: [
-      ["Guru Membaca (Talaqqi)", "Guru membaca / menyebut dengan bacaan yang betul (makhraj & tajwid).", "Teacher Recites", "Teacher recites with correct pronunciation."],
-      ["Murid Mengikut", "Murid mengikut bacaan guru secara kelas / kumpulan.", "Pupils Repeat", "Pupils repeat after the teacher."],
-      ["Murid Membaca Sendiri (Musyafahah)", "Murid membaca secara individu di hadapan guru.", "Individual Recitation", "Pupils recite individually to the teacher."],
-      ["Pembetulan & Pengukuhan", "Guru membetulkan kesalahan dan memberi pengukuhan.", "Correction & Reinforcement", "Teacher corrects errors and reinforces."]] },
-    pbm: { nama: "Pembelajaran Berasaskan Masalah (PBM)", fasa: [
-      ["Kenal Pasti Masalah", "Guru membentangkan situasi / masalah sebenar; murid mengenal pasti isu.", "Identify the Problem", "Teacher presents a real problem; pupils identify the issue."],
-      ["Rancang Penyelesaian", "Murid merancang strategi dan membahagi tugas dalam kumpulan.", "Plan", "Pupils plan strategies and divide tasks."],
-      ["Siasat & Kumpul Maklumat", "Murid mencari maklumat dan menganalisis.", "Investigate", "Pupils gather and analyse information."],
-      ["Bina Penyelesaian", "Murid menghasilkan cadangan penyelesaian.", "Develop Solutions", "Pupils develop possible solutions."],
-      ["Bentang & Nilai", "Kumpulan membentang; refleksi dan penilaian.", "Present & Evaluate", "Groups present; reflect and evaluate."]] },
-    pbp: { nama: "Pembelajaran Berasaskan Projek (PBP)", fasa: [
-      ["Soalan Utama", "Kemukakan soalan / cabaran utama projek.", "Driving Question", "Pose the driving question / challenge."],
-      ["Rancang Projek", "Murid merancang langkah, bahan dan tugasan.", "Plan the Project", "Pupils plan steps, materials and roles."],
-      ["Laksana Projek", "Murid melaksanakan projek; guru memantau kemajuan.", "Carry Out", "Pupils carry out the project; teacher monitors."],
-      ["Hasilkan Produk", "Murid menyiapkan produk / hasil projek.", "Create the Product", "Pupils complete the product."],
-      ["Bentang & Nilai", "Murid membentang hasil; penilaian rakan dan guru.", "Present & Assess", "Pupils present; peer and teacher assessment."]] },
-    stem: { nama: "STEM / Design Thinking", fasa: [
-      ["Empati", "Fahami pengguna dan masalah sebenar.", "Empathise", "Understand the user and the real problem."],
-      ["Definisi", "Takrifkan masalah dengan jelas.", "Define", "Define the problem clearly."],
-      ["Penjanaan Idea", "Sumbang saran pelbagai idea penyelesaian.", "Ideate", "Brainstorm possible solutions."],
-      ["Prototaip", "Bina model / prototaip ringkas.", "Prototype", "Build a simple model / prototype."],
-      ["Uji & Tambah Baik", "Uji prototaip dan tambah baik.", "Test", "Test and improve the prototype."]] },
+    berbalik: { nama: "Kelas Berbalik (Flipped Classroom)", nama_en: "Flipped Classroom", fasa: [
+      ["Sebelum Kelas (Di Rumah)", "Murid menonton video / membaca bahan ringkas di rumah dan menjawab 2-3 soalan semakan (tidak dikira dalam masa PdP).", "Before Class (At Home)", "Pupils watch a video / read short material at home and answer 2-3 check questions (not counted in lesson time)."],
+      ["Semak Kefahaman", "Kuiz ringkas / soal jawab tentang bahan pra-kelas; kenal pasti salah faham.", "Check Understanding", "Short quiz / Q&A on the pre-class material; identify misconceptions."],
+      ["Aktiviti Aplikasi", "Murid menyelesaikan tugasan / latihan berkumpulan menggunakan konsep; guru membimbing.", "Application Activity", "Pupils solve tasks / practice in groups using the concept; teacher guides."],
+      ["Perbincangan & Pengukuhan", "Kumpulan berkongsi jawapan; guru memperjelas salah faham dan mengukuhkan konsep.", "Discussion & Reinforcement", "Groups share answers; teacher clarifies misconceptions and reinforces the concept."],
+      ["Tugasan Seterusnya", "Maklumkan bahan pra-kelas untuk pelajaran berikutnya.", "Next Task", "Assign the pre-class material for the next lesson."]] },
   };
-  const INKUIRI = ["5e", "7e"];
+  const INKUIRI = ["5e"];
   // nama_en: label EN dalam dropdown bagi model yang tiada dalam kamus i18n.js (tukar bahasa memuat semula halaman)
   const EN_UI = (() => { try { return window.I18N?.bahasa?.() === "en"; } catch { return false; } })();
   const SENARAI = `<option value="biasa">Model: Biasa</option>${Object.entries(MODEL).map(([k, m]) => `<option value="${k}">Model: ${EN_UI && m.nama_en ? m.nama_en : m.nama}</option>`).join("")}`;
   const kunci = (s) => "vyrvo-model-" + (s || "umum");
-  const ingat = (subjekId) => { try { return localStorage.getItem(kunci(subjekId)) || "biasa"; } catch { return "biasa"; } };
+  // Pilihan yang diingat tetapi modelnya sudah dibuang -> kembali ke "biasa"
+  const ingat = (subjekId) => { try { const k = localStorage.getItem(kunci(subjekId)); return k && MODEL[k] ? k : "biasa"; } catch { return "biasa"; } };
   const bahasaEn = (nama) => /inggeris|english|\bDLP\b|mathematics|science/i.test(nama || "");
   const fasa = (k, en) => (MODEL[k]?.fasa || []).map((f) => (en ? [f[2], f[3]] : [f[0], f[1]]));
   // Rangka diseragamkan: SATU blok "Aktiviti (model)" dengan setiap fasa sebagai baris "Fasa: "
@@ -93,7 +54,7 @@
     return [{ langkah: `Aktiviti (${MODEL[k].nama.split(" (")[0]})`, isi: f.map(([l]) => `${l}: `).join("\n"), catatan: "", panduan: f.map(([l, p]) => `${l}: ${p}`).join("\n") }]; };
   const kesan = (aktiviti) => { const a = aktiviti || []; if (!a.length) return null;
     const m = /^Aktiviti \((.+)\)$/.exec(a[0].langkah || "");
-    if (m) return Object.keys(MODEL).find((k) => MODEL[k].nama.split(" (")[0] === m[1]) || null;
+    if (m) return Object.keys(MODEL).find((k) => MODEL[k].nama.split(" (")[0] === m[1] || (MODEL[k].alias || []).includes(m[1])) || null;
     const l = a.map((x) => x.langkah || "");
     return Object.keys(MODEL).find((k) => MODEL[k].fasa.length === l.length && MODEL[k].fasa.every((f, i) => l[i] === f[0] || l[i] === f[2])) || null; };
 
@@ -244,7 +205,7 @@
     const s = document.createElement("select");
     s.id = "modelMinggu"; s.title = "Model PdP untuk RPH yang dijana";
     s.innerHTML = `<option value="subjek">Model: ikut pilihan setiap subjek</option>${SENARAI}`;
-    try { s.value = localStorage.getItem("vyrvo-model-minggu") || "subjek"; } catch { /* */ }
+    try { const k = localStorage.getItem("vyrvo-model-minggu"); s.value = k && (k === "subjek" || k === "biasa" || MODEL[k]) ? k : "subjek"; } catch { /* */ }
     s.onchange = () => { try { localStorage.setItem("vyrvo-model-minggu", s.value); } catch { /* */ } };
     bJ.after(s);
     // Isi semua draf minggu ini yang masih kosong dengan AI (draf sedia ada)
