@@ -12,7 +12,12 @@ const json = (b: unknown, s = 200) =>
 const HAD = Number(Deno.env.get("AI_HAD_BULANAN") ?? "40");
 const MODEL = Deno.env.get("AI_MODEL") ?? "claude-haiku-5-5";
 // RPH / refleksi / RPT guna OpenAI jika OPENAI_API_KEY ada (lebih murah, JSON dijamin sah). Baca jadual & orientasi kekal Claude.
-const OPENAI_MODEL = Deno.env.get("OPENAI_MODEL") ?? "gpt-5-mini";
+// gpt-5-mini & gpt-5-nano ditutup OpenAI pada 11 Dis 2026 -> guna gpt-6-luna (model OpenAI paling murah: USD 0.10 / 0.50 setiap 1J token).
+// Jika rahsia OPENAI_MODEL masih menamakan model yang sudah ditutup, ia ditukar kepada gpt-6-luna secara automatik.
+const MODEL_DITUTUP: Record<string, string> = { "gpt-5-mini": "gpt-6-luna", "gpt-5-mini-2025-08-07": "gpt-6-luna", "gpt-5-nano": "gpt-6-luna", "gpt-5-nano-2025-08-07": "gpt-6-luna", "gpt-4o-mini": "gpt-6-luna", "gpt-4.1-mini": "gpt-6-luna" };
+const OPENAI_MODEL = ((m) => MODEL_DITUTUP[m] ?? m)(Deno.env.get("OPENAI_MODEL") || "gpt-6-luna");
+// reasoning_effort paling rendah ikut keluarga model (gpt-5: "minimal"; gpt-6 ke atas: "none")
+const USAHA_OAI = OPENAI_MODEL.startsWith("gpt-5") ? "minimal" : /^(gpt-6|o\d)/.test(OPENAI_MODEL) ? "none" : null;
 
 const SISTEM = `Anda pakar kurikulum KPM Malaysia (KSSR & KSSM) yang menulis Rancangan Pengajaran Harian (RPH) untuk guru.
 Tulis dalam Bahasa Melayu baku, KECUALI jika arahan BAHASA diberi untuk subjek itu (English/DLP, Jawi, Arab, Cina, Tamil, Kadazandusun, Iban, Semai) — ikut arahan BAHASA itu sepenuhnya.
@@ -159,24 +164,7 @@ Deno.serve(async (req) => {
     const maks = mod === "orientasi" || mod === "jadual" ? 12000 : mod === "rpt" ? 16000 : 3000;
     const kunciOAI = Deno.env.get("OPENAI_API_KEY");
     const guna_oai = !!kunciOAI && (mod === "rph" || mod === "refleksi" || mod === "rpt");
-    const panggil = async (mesej: unknown[]) => {
-      if (guna_oai) {
-        const r = await fetch("https://api.openai.com/v1/chat/completions", {
-          method: "POST",
-          headers: { Authorization: `Bearer ${kunciOAI}`, "content-type": "application/json" },
-          body: JSON.stringify({
-            model: OPENAI_MODEL, max_completion_tokens: maks + 4000,
-            ...(OPENAI_MODEL.startsWith("gpt-5") ? { reasoning_effort: "minimal" } : {}),
-            response_format: { type: "json_object" },
-            messages: [{ role: "system", content: sistem }, ...(mesej as { role: string; content: unknown }[]).map((m) => ({ role: m.role, content: m.content }))],
-          }),
-        });
-        const o = await r.json();
-        if (!r.ok) throw new Error(o?.error?.message ?? "AI gagal");
-        const c = o.choices?.[0];
-        return { content: [{ text: c?.message?.content ?? "" }], stop_reason: c?.finish_reason === "length" ? "max_tokens" : "end_turn",
-          usage: { input_tokens: o.usage?.prompt_tokens ?? null, output_tokens: o.usage?.completion_tokens ?? null } };
-      }
+    const panggilClaude = async (mesej: unknown[]) => {
       const r = await fetch("https://api.anthropic.com/v1/messages", {
         method: "POST",
         headers: { "x-api-key": kunci ?? "", "anthropic-version": "2023-06-01", "content-type": "application/json" },
@@ -185,6 +173,31 @@ Deno.serve(async (req) => {
       const out = await r.json();
       if (!r.ok) throw new Error(out?.error?.message ?? "AI gagal");
       return out;
+    };
+    const panggil = async (mesej: unknown[]) => {
+      if (guna_oai) {
+        const r = await fetch("https://api.openai.com/v1/chat/completions", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${kunciOAI}`, "content-type": "application/json" },
+          body: JSON.stringify({
+            model: OPENAI_MODEL, max_completion_tokens: maks + 4000,
+            ...(USAHA_OAI ? { reasoning_effort: USAHA_OAI } : {}),
+            response_format: { type: "json_object" },
+            messages: [{ role: "system", content: sistem }, ...(mesej as { role: string; content: unknown }[]).map((m) => ({ role: m.role, content: m.content }))],
+          }),
+        });
+        const o = await r.json();
+        if (!r.ok) {
+          // OpenAI gagal (cth. model ditutup): cuba Claude jika kunci ada, supaya guru tidak tersekat
+          console.error("OpenAI gagal", OPENAI_MODEL, r.status, o?.error?.message);
+          if (kunci) return panggilClaude(mesej);
+          throw new Error(o?.error?.message ?? "AI gagal");
+        }
+        const c = o.choices?.[0];
+        return { content: [{ text: c?.message?.content ?? "" }], stop_reason: c?.finish_reason === "length" ? "max_tokens" : "end_turn",
+          usage: { input_tokens: o.usage?.prompt_tokens ?? null, output_tokens: o.usage?.completion_tokens ?? null } };
+      }
+      return panggilClaude(mesej);
     };
     const tafsir = (teks: string) => {
       const mula = teks.indexOf("{"), akhir = teks.lastIndexOf("}");
