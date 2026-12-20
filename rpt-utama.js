@@ -70,9 +70,19 @@ a.ur-item:hover{border-color:rgba(109,74,255,.35);box-shadow:0 4px 14px rgba(17,
   const pasanganJadual = () => [...new Map((S.jadual || []).map((j) => [kunci(j.kelas, j.subjek_nama), j])).values()];
   const susun = (a, b) => a.kelas.localeCompare(b.kelas, "ms", { numeric: true }) || a.subjek_nama.localeCompare(b.subjek_nama, "ms");
 
+  // PostgREST memulangkan paling banyak 1000 baris setiap panggilan: baca ikut halaman
+  async function semuaBaris(bina) {
+    const out = [];
+    for (let i = 0; ; i += 1000) {
+      const d = semak(await bina().range(i, i + 999));
+      out.push(...d);
+      if (d.length < 1000) return out;
+    }
+  }
+
   async function kadRpt() {
-    const baris = semak(await sb.from("rpt").select("kelas,subjek_nama,minggu,tema,tajuk,sk_ids,sk_teks")
-      .eq("user_id", S.user.id).eq("tahun", TAHUN).order("minggu").limit(5000));
+    const baris = await semuaBaris(() => sb.from("rpt").select("kelas,subjek_nama,minggu,tema,tajuk,sk_ids,sk_teks")
+      .eq("user_id", S.user.id).eq("tahun", TAHUN).order("minggu").order("id"));
     const jm = S.sesi ? jumlahMinggu() : 0, mK = mingguSemasa();
     // Minggu persekolahan: minggu yang bukan cuti sepanjang minggu (cuti penggal, cuti pertengahan tahun)
     const hs = hariSekolah();
@@ -136,8 +146,8 @@ a.ur-item:hover{border-color:rgba(109,74,255,.35);box-shadow:0 4px 14px rgba(17,
   if (asalRpt) LALUAN.rpt = async (...a) => {
     const [r, rows] = await Promise.all([
       asalRpt(...a),
-      sb.from("rpt").select("kelas,subjek_nama").eq("user_id", S.user.id).eq("tahun", TAHUN).limit(5000)
-        .then((x) => semak(x)).catch((e) => { console.warn("rpt-utama", e); return []; }),
+      semuaBaris(() => sb.from("rpt").select("kelas,subjek_nama").eq("user_id", S.user.id).eq("tahun", TAHUN).order("id"))
+        .catch((e) => { console.warn("rpt-utama", e); return []; }),
     ]);
     const bil = new Map();
     rows.forEach((x) => { const k = kunci(x.kelas, x.subjek_nama); bil.set(k, (bil.get(k) || 0) + 1); });
