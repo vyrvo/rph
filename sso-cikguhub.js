@@ -32,7 +32,18 @@
       }
     } catch (e) {
       console.error(e);
-      if (typeof toast === "function") toast("Log masuk melalui CikguHub gagal: " + (e.message || e) + ". Sila log masuk biasa.", true);
+      // emel CikguHub boleh dibaca daripada token (bukan rahsia) — amaran jika RPH masih pada akaun lain
+      let emelCH = "";
+      try { emelCH = JSON.parse(atob(token.split(".")[0].replace(/-/g, "+").replace(/_/g, "/"))).e || ""; } catch {}
+      const { data: kini } = await sb.auth.getSession().catch(() => ({ data: {} }));
+      const emelRPH = kini?.session?.user?.email?.toLowerCase() || "";
+      if (emelCH && emelRPH && emelRPH !== emelCH) {
+        if (confirm(`Log masuk melalui CikguHub gagal (${e.message || e}).\n\nRPH sedang log masuk sebagai ${emelRPH}, bukan ${emelCH}.\n\nLog keluar sekarang supaya anda boleh log masuk dengan akaun yang betul?`)) {
+          await sb.auth.signOut({ scope: "local" });
+        }
+      } else if (typeof toast === "function") {
+        toast("Log masuk melalui CikguHub gagal: " + (e.message || e) + ". Sila log masuk biasa.", true);
+      }
     } finally {
       lapis.remove();
     }
