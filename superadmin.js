@@ -164,7 +164,7 @@ function bukaTambahPelanggan() {
     <div class="grid g2"><div><label>Nama penuh</label><input name="nama" placeholder="Pilihan"></div>
       <div><label>No. telefon</label><input name="telefon" placeholder="Pilihan"></div></div>
     <div class="grid g2"><div><label>Langganan</label><select name="bulan">
-      <option value="12" selected>12 bulan (RM25)</option><option value="24">24 bulan</option><option value="6">6 bulan</option>
+      <option value="12" selected>12 bulan (RM39)</option><option value="24">24 bulan</option><option value="6">6 bulan</option>
       <option value="3">3 bulan</option><option value="1">1 bulan</option><option value="0">Tiada (percubaan 14 hari sahaja)</option></select></div>
       <div><label>Catatan</label><input name="catatan" placeholder="cth. bayar tunai / pindahan bank"></div></div>
     <div class="baris" style="margin-top:14px;justify-content:flex-end"><button type="button" class="btn garis" data-tutup>Batal</button><button class="btn" id="bTambahP">Tambah</button></div>
@@ -212,7 +212,7 @@ function bukaTambahSekolah() {
       <div><label>Peringkat</label><select name="peringkat"><option value="rendah">Rendah</option><option value="menengah">Menengah</option><option value="gabungan">Gabungan</option></select></div></div>
     <div class="grid g3"><div><label>Kuota guru (lesen)</label><input name="kuota" type="number" min="0" value="10"></div>
       <div><label>Tempoh lesen</label><select name="bulan"><option value="12" selected>12 bulan</option><option value="24">24 bulan</option><option value="6">6 bulan</option><option value="3">3 bulan</option><option value="0">Tiada lesen dulu</option></select></div>
-      <div><label>Jumlah</label><div class="statistik" id="sJumlah" style="font-size:1.4rem">RM200</div></div></div>
+      <div><label>Jumlah</label><div class="statistik" id="sJumlah" style="font-size:1.4rem">RM50</div></div></div>
     <label>E-mel admin sekolah (GB / PK / SU ICT)</label><input name="admin" type="email" placeholder="Pilihan">
     <label>E-mel guru (satu setiap baris, atau dipisah koma)</label><textarea name="guru" rows="4" placeholder="guru1@moe-dl.edu.my&#10;guru2@moe-dl.edu.my"></textarea>
     <div class="kecil" id="sBil"></div>
@@ -222,7 +222,7 @@ function bukaTambahSekolah() {
   const f = $("#fSek", d);
   const kira = () => {
     const k = +f.kuota.value || 0, b = +f.bulan.value || 0, n = senaraiEmel(f.guru.value).length + (f.admin.value.trim() ? 1 : 0);
-    $("#sJumlah", d).textContent = k && b ? `RM${(k * 20 * b / 12).toLocaleString("ms-MY", { maximumFractionDigits: 2 })}` : "-";
+    $("#sJumlah", d).textContent = k && b ? `RM${(k * 5 * b / 12).toLocaleString("ms-MY", { maximumFractionDigits: 2 })}` : "-";
     $("#sBil", d).textContent = n ? `${n} e-mel${k && n > k ? ` · melebihi kuota ${k}, yang berlebihan tidak akan dimasukkan` : ""}` : "";
   };
   ["input", "change"].forEach((ev) => f.addEventListener(ev, kira)); kira();
