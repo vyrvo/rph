@@ -31,7 +31,6 @@
       langkah: [
         "Buka <b>Jadual Waktu</b> dari menu.",
         "Pilih hari (boleh pilih lebih daripada satu), masa mula dan tamat, kelas, bilangan murid dan subjek. Tekan <b>Tambah</b>.",
-        "Cara lebih cepat: tekan <b>✨ Import jadual dengan AI</b>, muat naik gambar jadual waktu, tekan <b>✨ Baca jadual</b>, semak hasilnya dan tekan <b>Simpan ke jadual</b>.",
         "Untuk membuang waktu yang salah, tekan butang padam pada slot tersebut.",
       ],
       tip: "Jadual yang lengkap membolehkan RPH seminggu dijana dengan satu klik." },

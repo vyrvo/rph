@@ -104,5 +104,6 @@
   }
 
   const asal = LALUAN.jadual;
-  LALUAN.jadual = async (...a) => { await asal(...a); suntik(); };
+  // Kad "Import jadual dengan AI" disembunyikan (25 Dis 2026). Untuk papar semula, panggil suntik() selepas asal(...a).
+  LALUAN.jadual = async (...a) => { await asal(...a); void suntik; };
 })();
