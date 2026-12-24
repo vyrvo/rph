@@ -18,7 +18,7 @@ window.I18N = (() => {
     "Semakan RPH": "Lesson Plan Review", "Sekolah": "School", "Menu": "Menu", "Pengurusan": "Management", "Pemilik": "Owner",
     "Panel Superadmin": "Superadmin Panel", "Akaun saya": "My account", "Log keluar": "Log out", "Log masuk": "Log in",
     "Log keluar daripada Vyrvo RPH?": "Log out of Vyrvo RPH?", "Kecilkan / besarkan menu": "Collapse / expand menu", "Tutup menu": "Close menu",
-    "Langgan RM25/tahun": "Subscribe RM25/year", "RPH tanpa had, AI & cetak PDF": "Unlimited lesson plans, AI & PDF printing",
+    "Langgan RM39/tahun": "Subscribe RM39/year", "RPH tanpa had, AI & cetak PDF": "Unlimited lesson plans, AI & PDF printing",
     "Pemilik Vyrvo": "Vyrvo Owner", "Tidak aktif": "Inactive", "Aktif hingga": "Active until", "Percubaan": "Trial",
     "Arkib RPH": "Lesson Plan Archive", "Takwim": "Calendar", "Memuatkan…": "Loading…", "Mengambil masa terlalu lama?": "Taking too long?",
     "Muat semula": "Reload", "Simpan": "Save", "Batal": "Cancel", "Padam": "Delete", "Tambah": "Add", "+ Tambah": "+ Add", "Pilih": "Select",
@@ -59,7 +59,7 @@ window.I18N = (() => {
     "Sertai sekolah dahulu untuk hantar semakan": "Join a school first to submit for review",
     // Langganan
     "Langganan": "Subscription", "Lesen": "Licence", "Lesen sekolah": "School licence", "Beli lesen sekolah": "Buy school licence",
-    "Langgan sekarang →": "Subscribe now →", "Langgan RM25/tahun →": "Subscribe RM25/year →", "Bayar RM25 (FPX / Kad)": "Pay RM25 (FPX / Card)",
+    "Langgan sekarang →": "Subscribe now →", "Langgan RM39/tahun →": "Subscribe RM39/year →", "Bayar RM39 (FPX / Kad)": "Pay RM39 (FPX / Card)",
     "No. telefon (untuk resit)": "Phone no. (for receipt)", "Sejarah bayaran": "Payment history", "Akaun tidak aktif.": "Account inactive.",
     "Percubaan percuma tamat dalam": "Free trial ends in", "Langganan dilanjutkan 12 bulan dari tarikh tamat semasa.": "Subscription extended 12 months from the current end date.",
     "Anda masih boleh lihat & cetak RPH, tetapi perlu langgan untuk menyimpan.": "You can still view & print lesson plans, but need to subscribe to save.",
