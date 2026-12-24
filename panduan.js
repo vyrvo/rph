@@ -30,9 +30,9 @@
     { id: "jadual", tajuk: "Jadual waktu", ringkas: "Masukkan jadual mengajar sebagai asas jana RPH automatik.", label: "Pengguna", pergi: ["jadual", "Buka Jadual Waktu"],
       langkah: [
         "Buka <b>Jadual Waktu</b> dari menu.",
-        "Ketik petak kosong pada grid jadual (hari × waktu), pilih <b>kelas</b> dan <b>subjek</b>, pilih tempoh (berapa waktu) dan tekan <b>Tambah</b>. Tanda <b>Juga pada hari</b> untuk masukkan kelas yang sama pada hari lain sekali gus.",
-        "Guna <b>Salin hari</b> untuk menyalin jadual satu hari ke hari lain. Ketik kelas dalam grid untuk ubah atau padam.",
-        "Admin sekolah (atau guru individu) tekan <b>Tetapkan waktu loceng</b> sekali supaya grid ikut waktu sekolah.",
+        "Tekan butang <b>hari</b> (boleh pilih banyak, atau <b>Semua hari</b>), pilih <b>masa mula</b> dan <b>tempoh</b>; masa tamat dikira sendiri.",
+        "Pilih <b>kelas</b> dan <b>subjek</b> (hanya subjek untuk tahun kelas itu dipaparkan), kemudian tekan <b>Tambah</b>. Pilihan terakhir diingati supaya mudah tambah kelas seterusnya.",
+        "Dalam <b>Jadual minggu saya</b>, tekan <b>Ubah</b> atau <b>Padam</b> pada kelas untuk membetulkannya.",
       ],
       tip: "Jadual yang lengkap membolehkan RPH seminggu dijana dengan satu klik." },
     { id: "rpt", tajuk: "RPT tahunan", ringkas: "Rancangan Pengajaran Tahunan bagi setiap kelas dan subjek.", label: "Pengguna", pergi: ["rpt", "Buka RPT Tahunan"],
