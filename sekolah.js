@@ -305,7 +305,7 @@
         <p style="margin-top:12px"><button class="btn garis kecil" id="bSalinM2">Salin mesej peringatan untuk guru</button></p>` : `<div class="kosong">Semua guru yang didaftarkan sudah log masuk. 👍</div>`}</div>`,
 
       lesen: () => `<div class="kad"><h2>Lesen sekolah</h2>
-        ${lesenAktif ? `<p class="berjaya">Aktif hingga <b>${l.tamat}</b> · ${l.kuota_guru} guru (${bilAhli} digunakan)</p>` : `<p class="kecil">Tiada lesen sekolah aktif. Setiap guru boleh langgan sendiri RM25, atau beli lesen sekolah (RM20/guru, min. 10 guru).</p>`}
+        ${lesenAktif ? `<p class="berjaya">Aktif hingga <b>${l.tamat}</b> · ${l.kuota_guru} guru (${bilAhli} digunakan)</p>` : `<p class="kecil">Tiada lesen sekolah aktif. Setiap guru boleh langgan sendiri RM39, atau beli lesen sekolah (RM5/guru, min. 10 guru).</p>`}
         <div class="grid sek-g2"><div><label>Bilangan guru</label><input id="kuota" type="number" min="10" value="${Math.max(10, bilAhli)}"></div>
           <div><label>Jumlah</label><div class="statistik" id="jumlahLesen" style="font-size:1.6rem"></div></div></div>
         <p><button class="btn" id="bLesen">${lesenAktif ? "Lanjut / tambah lesen" : "Beli lesen sekolah"}</button></p></div>`,
@@ -396,7 +396,7 @@
       if (!confirm("Keluarkan guru ini daripada sekolah?")) return;
       semak(await sb.rpc("keluarkan_guru", { p_guru: b.dataset.keluar })); LALUAN.sekolah();
     }, b)));
-    if ($("#kuota")) { const kira = () => ($("#jumlahLesen").textContent = `RM${Math.max(10, +$("#kuota").value || 0) * 20}`); kira(); $("#kuota").oninput = kira; }
+    if ($("#kuota")) { const kira = () => ($("#jumlahLesen").textContent = `RM${Math.max(10, +$("#kuota").value || 0) * 5}`); kira(); $("#kuota").oninput = kira; }
     on("#bLesen", "onclick", (e) => bayar("sekolah", +$("#kuota").value, e.target));
     const plaman = () => {
       const url = $("#sPLUrl").value.trim(), tajuk = $("#sPLTajuk").value.trim(), aktif = $("#sPLAktif").checked;
