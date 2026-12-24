@@ -31,7 +31,7 @@
     if (!el) return;
     const t = await tetapan();
     const sekolah = o.jenis === "sekolah";
-    const jumlah = () => (sekolah ? Math.max(10, +o.kuota() || 0) * 2000 : 2500);
+    const jumlah = () => (sekolah ? Math.max(10, +o.kuota() || 0) * 500 : 3900);
     const on = { fpx: !!t.fpx_on, qr: t.qr_on !== false, shopee: t.shopee_on !== false && !!t.shopee_url && !sekolah, lpo: t.lpo_on !== false };
     el.innerHTML = `
       <div class="kb-tab" role="tablist" aria-label="Kaedah pembayaran">

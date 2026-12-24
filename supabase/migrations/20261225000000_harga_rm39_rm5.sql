@@ -1,0 +1,4 @@
+-- Harga baharu (25 Dis 2026): individu RM39 setahun, lesen sekolah RM5 seorang guru setahun (min. 10 guru).
+-- hantar_bayaran_manual (QR / Shopee): jumlah := kuota * 500 (sekolah), 3900 (individu).
+-- Fungsi penuh dikemas kini melalui migrasi "harga_baharu_rm39_rm5" di Supabase.
+-- Edge Function stripe (v8) & toyyibpay-cipta (v15): HARGA_INDIVIDU = 3900, HARGA_SEKOLAH = 500 (tidak lagi dibaca daripada secret).
