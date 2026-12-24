@@ -1,0 +1,7 @@
+-- Checkout awam di vyrvo.my/rph/checkout (25 Dis 2026). Digunakan melalui migrasi "belian_awam_checkout" di Supabase.
+-- Aliran: halaman checkout -> POST functions/v1/stripe/awam -> Stripe Checkout (metadata.awam=1)
+--   -> webhook /stripe/webhook atau semakan ?sid= -> tunaikanAwam(): cipta akaun Auth ikut e-mel (jika tiada)
+--   -> rpc tunaikan_belian_awam(): cipta sekolah + jadikan pembeli admin (lesen sekolah), rekod bayaran, langganan 1 tahun.
+-- Jadual public.belian_awam: RLS hidup, tiada polisi (service role sahaja).
+-- status: menunggu | berjaya | gagal | perlu_semak (pembeli lesen sekolah ialah guru biasa di sekolah lain).
+-- Mod ujian (sk_test_): hanya e-mel superadmin boleh membuat checkout awam. Perlu tetapan_bayaran.fpx_on = true.
