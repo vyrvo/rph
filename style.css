@@ -362,3 +362,29 @@ body.tema-plum .chip.pilih{box-shadow:0 4px 10px -4px rgba(201,154,156,.6)}
 .tema-pilih label:has(input:checked){border-color:var(--ungu);box-shadow:0 0 0 3px color-mix(in srgb,var(--ungu) 18%,transparent)}
 .tema-pilih input{width:auto;margin:0}
 .tema-pilih i{display:inline-flex;border-radius:6px;overflow:hidden;flex:none}.tema-pilih i b{width:12px;height:18px}
+
+/* ---------- Menu sisi kaca (glassy) + tab aktif bercantum ---------- */
+html body .sisi.sisi{background:linear-gradient(170deg,color-mix(in srgb,var(--malam) 78%,#fff 22%) 0%,color-mix(in srgb,var(--malam) 90%,#fff 10%) 40%,color-mix(in srgb,var(--malam) 96%,#000 4%) 100%);
+  backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);
+  border:1px solid rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 0 0 1px rgba(255,255,255,.04),0 24px 60px -24px rgba(20,24,50,.6)}
+html body .sisi::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(180deg,rgba(255,255,255,.10),transparent 30%)}
+html body .sisi-item{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.07);border-radius:14px;margin-bottom:4px;box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+html body .sisi-item:hover{background:rgba(255,255,255,.12);transform:none}
+html body .sisi-label{color:rgba(255,255,255,.55)}
+html body .sisi-sekolah{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+html body .sisi-item.aktif{background:#fff;color:var(--malam);border-color:transparent;font-weight:700;box-shadow:0 6px 18px -8px rgba(0,0,0,.45)}
+html body .sisi-item.aktif svg{color:var(--ungu)}
+html body .sisi-item.keluar{background:transparent;border-color:transparent;box-shadow:none}
+@media (min-width:901px){
+  html body .sisi.sisi{padding-right:0;border-right:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),-8px 18px 30px -18px rgba(20,24,50,.45)}
+  html body .sisi-nav{padding-right:0;scrollbar-width:none;scrollbar-gutter:auto}
+  html body .sisi-nav::-webkit-scrollbar{display:none}
+  html body .sisi-nav>.sisi-item,html body .sisi-nav>.sisi-label{margin-right:12px;width:auto}
+  html body .sisi-nav>.sisi-item.aktif{margin-right:0;padding-right:24px;border-radius:14px 0 0 14px;background:var(--latar);box-shadow:none;overflow:visible}
+  html body .sisi-nav>.sisi-item.aktif::before,html body .sisi-nav>.sisi-item.aktif::after{content:"";display:block;position:absolute;left:auto;right:0;width:16px;height:16px;border-radius:0;background:radial-gradient(circle at 0 0,transparent 15.5px,var(--latar) 16px);top:-16px;bottom:auto}
+  html body .sisi-nav>.sisi-item.aktif::after{top:auto;bottom:-16px;background:radial-gradient(circle at 0 100%,transparent 15.5px,var(--latar) 16px)}
+  html body .sisi-nav{padding-top:16px;padding-bottom:16px}
+  html body .sisi-kepala,html body .sisi-sekolah,html body .sisi-kaki,html body .sisi-promo,html body .sisi-laman,html body .sisi-minggu{margin-right:12px}
+  body.sisi-kecil .sisi-nav>.sisi-item.aktif{padding-right:12px}
+}
+@media (max-width:900px){html body .sisi.sisi{border-radius:0 24px 24px 0}}
