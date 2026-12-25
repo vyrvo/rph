@@ -388,3 +388,43 @@ html body .sisi-item.keluar{background:transparent;border-color:transparent;box-
   body.sisi-kecil .sisi-nav>.sisi-item.aktif{padding-right:12px}
 }
 @media (max-width:900px){html body .sisi.sisi{border-radius:0 24px 24px 0}}
+
+/* ---------- Tema Malam Vyrvo (warna skrin pembuka: biru malam, ungu elektrik, hijau) ---------- */
+body.tema-malam{--malam:#1A2050;--ungu:#6D4AFF;--ungu2:#9F8CFF;--hijau:#2ED3A2;--kuning:#FFD166;--latar:#F4F4FC;--garis:#E2E1F3;--teks:#111633;--kelabu:#666C92;--merah:#DB5E66}
+html body.tema-malam.gelap{--malam:#1A2050;--ungu:#7A5CFF;--ungu2:#A797FF;--latar:#111633;--kad:#1A2048;--garis:#2D3566;--teks:#ECEDFB;--kelabu:#A5ABD2;--merah:#FF8A90;background:radial-gradient(1100px 760px at 58% 30%,#1D2358,transparent 72%),#111633;background-attachment:fixed}
+body.tema-malam:not(.gelap){background:radial-gradient(1200px 600px at 100% -10%,rgba(109,74,255,.12),transparent 60%),radial-gradient(900px 500px at -10% 110%,rgba(46,211,162,.12),transparent 60%),var(--latar);background-attachment:fixed}
+body.tema-malam .btn:not(.garis):not(.merah):not(.hijau):not(.lut):not(.ai){background:linear-gradient(135deg,#7D5DFF,#5C38F0);box-shadow:0 6px 16px -8px rgba(109,74,255,.8)}
+body.tema-malam .btn.ai{background:linear-gradient(90deg,#6D4AFF,#1C9C77)}
+body.tema-malam .btn.hijau{background:#2ED3A2;color:#0E1733}
+body.tema-malam .ut-hero{background:radial-gradient(520px 280px at 0% 0%,rgba(109,74,255,.6),transparent 65%),radial-gradient(520px 300px at 100% 100%,rgba(46,211,162,.35),transparent 60%),linear-gradient(135deg,#232A66,#141A3E)}
+body.tema-malam .ut-bar i{background:linear-gradient(90deg,#6D4AFF,#2ED3A2)}
+body.tema-malam .statistik{background:linear-gradient(90deg,var(--ungu2),var(--hijau));-webkit-background-clip:text;background-clip:text}
+body.tema-malam:not(.gelap) .statistik{background:linear-gradient(90deg,#6D4AFF,#1C9C77);-webkit-background-clip:text;background-clip:text}
+/* ---------- Mod gelap: kotak yang warnanya ditulis terus dalam modul ---------- */
+html body.gelap{--g2:color-mix(in srgb,var(--ungu) 13%,var(--kad));--g3:color-mix(in srgb,var(--latar) 55%,var(--kad))}
+html body.gelap :is(.sek-ringkas>div,.sek-menu,.sp-pilih,.ut-slot,.dr-arkib .ik,.rp-baris,.rp-baris.belum,.pl-cepat button,.mik,.tarik,.ur-modal-kotak,.ur-kini,.kb-tab button){background:var(--kad);color:var(--teks);border-color:var(--garis)}
+html body.gelap :is(.sek-menu a:hover,.kosong,.sek-logo-pra,.ut-hari,.ut-kosong,.dr-stat div,.lv-anak.capai,.rt-nota,.rt-jadual td.rt-m,.rt-kaki .rt-lamp tr:first-child td,.ur-item,.kb-bank,.kb-tab button:disabled,.sp-pilih label:hover,.ut-jgrid thead th,.ut-jgrid tbody th,.jadual-data th,.jadual-data tbody tr:hover td,tr.tw-selepas td){background:var(--g2);color:var(--teks);border-color:var(--garis)}
+html body.gelap .ut-jgrid td{background:var(--g3)}
+html body.gelap :is(.ur-modal-isi){background:var(--latar)}
+html body.gelap :is(.ut-kosong,.kosong,.jadual-data th,.sek-menu a,.kb-bank .kecil){color:var(--kelabu)}
+html body.gelap .sek-menu a.aktif{background:var(--ungu);color:#fff}
+html body.gelap :is(.amaran,.ut-semak,.takwim-ingat,.tk-ingat,.gr-kad,.ut-ikon.dihantar,tr.tw-ujian td,.rt-jadual tr.rt-ban td,select.kl-luar,.tk-cip.penggal,.lencana.dihantar){background:#3A2F14;color:#FFDD94;border-color:#5C4A1E}
+html body.gelap :is(.berjaya,.ut-cuti,.dr-pita,.kl-cip span.dlp,.tk-cip.sekolah,.lencana.disahkan){background:#12392F;color:#A5F0D6;border-color:#1E5B4B}
+html body.gelap :is(.ut-ikon.pindaan,.lencana.pindaan){background:#43212E;color:#FFC0C4}
+html body.gelap :is(.lencana,.lencana.draf,.rt-lencana,tr.tw-selepas .tw-lencana,.pd-tag):not(.dihantar):not(.disahkan):not(.pindaan){background:color-mix(in srgb,var(--ungu) 26%,var(--kad));color:#E3DEFF}
+html body.gelap #app :is(.kecil,small):not(.btn):not(button *):not(.btn *):not(.ut-hero *):not(.hero *){color:var(--kelabu)}
+html body.gelap #app a:not(.btn):not([class]){color:var(--ungu2)}
+html body.gelap :is(.jb-cip button.lain,.kb-amt,.kb-amt b,.sk-tajuk){color:var(--ungu2)}
+html body.gelap .kb-amt b{color:#fff}
+html body.gelap .toast.ralat{background:#7A2B38;color:#fff}
+html body.gelap .jb-slot{filter:saturate(.95) brightness(.88)}
+html body.gelap #app :is(.sek-ringkas b,.ur-subjek,.ur-kelas,.md-nilai,td.no-i18n,.rp-kepala em){color:var(--teks)}
+html body.gelap #app table td:not(.tw-lencana):not(.rt-kertas *){color:var(--teks)}
+html body.gelap .ur-tambah{color:var(--ungu2)}
+html body.gelap .kb-tab button[aria-selected="true"]{background:var(--g2);border-color:var(--ungu);color:#fff}
+html body.gelap .rh-tabbar .aktif{color:var(--ungu2)}
+html body.gelap .jb-slot .aksi button{background:rgba(0,0,0,.28)}
+html body.gelap :is(.rt-kertas,.tp-kertas,.urp-hal,.rph-cetak) td{color:#000!important}
+@media (min-width:901px){.fab{display:none!important}}
+@media print{html body[class]{background:#fff!important;color:#000;min-height:0!important}}
+html body.gelap .bar :is(.lencana,[class*="minggu"]){background:rgba(255,255,255,.14)!important;color:#fff!important}
