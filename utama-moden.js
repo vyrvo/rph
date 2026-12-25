@@ -7,7 +7,7 @@
 (() => {
   const css = document.createElement("style");
   css.textContent = `
-#app.um-bina>*{visibility:hidden}
+#app.um-bina:not(:has(>.um))>*:not(.muat){visibility:hidden}
 .um{--um-r:24px}
 .um>*{animation:umNaik .5s cubic-bezier(.2,.8,.3,1) both}
 .um>*:nth-child(2){animation-delay:.05s}.um>*:nth-child(3){animation-delay:.1s}.um>*:nth-child(4){animation-delay:.15s}
