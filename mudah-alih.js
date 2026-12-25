@@ -133,11 +133,12 @@ body.gelap .gy-tema button,body.gelap .gy-susun button{background:#1d2350;color:
   /* ---------- Tema (auto / gelap / cerah) ---------- */
   const tema = () => baca("vyrvo-tema") || "auto";
   const gunaTema = () => {
-    const t = tema(), gelap = t === "gelap" || (t === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
+    const t = tema(), gelap = t === "gelap" || (t === "auto" && (document.body.classList.contains("tema-malam") || matchMedia("(prefers-color-scheme: dark)").matches));
     document.body.classList.toggle("gelap", gelap);
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", "#111633");
   };
   matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", gunaTema);
+  window.gunaTema = gunaTema;   // dipanggil semula oleh laman-sekolah.js (tema "malam" gelap secara lalai)
   gunaTema();
   const ikonTema = () => ({ auto: "🌓", gelap: "🌙", cerah: "☀️" }[tema()]);
 
