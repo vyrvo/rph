@@ -9,8 +9,8 @@
   const css = document.createElement("style");
   css.textContent = `
 #slOmbak{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
-#slOmbak svg{position:absolute;left:0;top:0;width:760px;height:100%;-webkit-mask:linear-gradient(90deg,#000 var(--sl-w,262px),rgba(0,0,0,.2) calc(var(--sl-w,262px) + 44px),transparent 96%);mask:linear-gradient(90deg,#000 var(--sl-w,262px),rgba(0,0,0,.2) calc(var(--sl-w,262px) + 44px),transparent 96%)}
-body.ada-sisi{isolation:isolate}
+#slOmbak svg{position:absolute;left:0;top:0;width:760px;height:100%;-webkit-mask:linear-gradient(90deg,#000 var(--sl-w,262px),transparent calc(var(--sl-w,262px) + 64px));mask:linear-gradient(90deg,#000 var(--sl-w,262px),transparent calc(var(--sl-w,262px) + 64px))}
+body.ada-sisi{isolation:isolate;min-height:100vh}
 body.gelap #slOmbak{opacity:.45}
 body:not(.ada-sisi) #slOmbak{display:none}
 html body #sisi.sisi{background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;overflow:visible;padding-right:12px;transition:width .42s cubic-bezier(.3,1.25,.45,1),transform .3s ease}
@@ -39,6 +39,8 @@ html body #sisi .sisi-item.aktif>svg{background:#fff;color:var(--malam);box-shad
 .sl-pil::before{content:"";position:absolute;left:1.5px;top:30%;bottom:30%;width:2.5px;border-radius:3px;background:#fff}
 html body #sisi .sisi-lipat{transition:transform .35s ease,background .15s}
 html body #sisi .sisi-pengguna small,html body #sisi .sisi-sekolah small{color:rgba(255,255,255,.8)}
+/* tab penapis: sejajar dengan lajur kandungan (maks 1240px) pada skrin lebar */
+body.ada-sisi #app>.tab{display:flex;width:fit-content;max-width:100%;margin-left:max(0px,calc((100% - 1240px)/2));margin-right:auto}
 /* kad notis */
 .sl-notis{position:relative;display:none;flex:none;height:92px;margin:4px var(--sl-lekuk,16px) 4px 0;border-radius:16px;overflow:hidden;text-decoration:none;background:linear-gradient(135deg,color-mix(in srgb,var(--malam) 70%,#000),color-mix(in srgb,var(--malam) 45%,#000));box-shadow:inset 0 0 0 1px rgba(255,255,255,.2),0 12px 22px -14px rgba(0,0,0,.7)}
 .sl-notis svg{position:absolute;right:0;top:0;height:100%;width:104px}
