@@ -131,14 +131,16 @@ body.gelap .gy-tema button,body.gelap .gy-susun button{background:#1d2350;color:
   document.head.append(css);
 
   /* ---------- Tema (auto / gelap / cerah) ---------- */
-  const tema = () => baca("vyrvo-tema") || "auto";
+  // Lalai: cerah. "auto" lama (lalai dahulu) dibuang sekali supaya semua pengguna bermula dengan mod cerah.
+  try { if (!localStorage.getItem("vyrvo-tema-v2")) { if (localStorage.getItem("vyrvo-tema") === "auto") localStorage.removeItem("vyrvo-tema"); localStorage.setItem("vyrvo-tema-v2", "1"); } } catch { /* */ }
+  const tema = () => { const t = baca("vyrvo-tema"); return ["auto", "gelap", "cerah"].includes(t) ? t : "cerah"; };
   const gunaTema = () => {
-    const t = tema(), gelap = t === "gelap" || (t === "auto" && (document.body.classList.contains("tema-malam") || matchMedia("(prefers-color-scheme: dark)").matches));
+    const t = tema(), gelap = t === "gelap" || (t === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
     document.body.classList.toggle("gelap", gelap);
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", "#111633");
   };
   matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", gunaTema);
-  window.gunaTema = gunaTema;   // dipanggil semula oleh laman-sekolah.js (tema "malam" gelap secara lalai)
+  window.gunaTema = gunaTema;   // dipanggil semula oleh laman-sekolah.js
   gunaTema();
   const ikonTema = () => ({ auto: "🌓", gelap: "🌙", cerah: "☀️" }[tema()]);
 
@@ -166,7 +168,7 @@ body.gelap .gy-tema button,body.gelap .gy-susun button{background:#1d2350;color:
       baris.insertAdjacentHTML("beforeend", `<button type="button" class="tema-suis" title="Tema: auto / gelap / cerah">${ikonTema()}</button>`);
       kaki.prepend(baris);
       baris.querySelector(".tema-suis").onclick = (e) => {
-        const seterus = { auto: "gelap", gelap: "cerah", cerah: "auto" }[tema()];
+        const seterus = { cerah: "gelap", gelap: "auto", auto: "cerah" }[tema()];
         simpan("vyrvo-tema", seterus); gunaTema(); e.currentTarget.textContent = ikonTema(); getar(8);
         toast(`Tema: ${{ auto: "ikut telefon", gelap: "gelap", cerah: "cerah" }[seterus]}`);
       };

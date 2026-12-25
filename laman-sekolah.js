@@ -37,7 +37,7 @@
     const nav = sisi.querySelector(".sisi-nav"); if (!nav) return;
     nav.insertAdjacentHTML("beforebegin", `<a href="${e(pl.url)}" target="_blank" rel="noopener" class="sisi-item sisi-laman" title="${e(tajuk)}">${ikonL}<span>${e(tajuk)}</span></a>`);
   };
-  const mula = () => { try { const m = localStorage.getItem("vyrvo-tema"); if (m && !["auto", "gelap", "cerah"].includes(m)) localStorage.setItem("vyrvo-tema", "auto"); } catch {} try { terapTema(localStorage.getItem("vyrvo-tema-warna")); } catch {} const sisi = document.getElementById("sisi"); if (!sisi) return; new MutationObserver(pasang).observe(sisi, { childList: true }); pasang(); };
+  const mula = () => { try { const m = localStorage.getItem("vyrvo-tema"); if (m && !["auto", "gelap", "cerah"].includes(m)) localStorage.removeItem("vyrvo-tema"); } catch {} try { terapTema(localStorage.getItem("vyrvo-tema-warna")); } catch {} const sisi = document.getElementById("sisi"); if (!sisi) return; new MutationObserver(pasang).observe(sisi, { childList: true }); pasang(); };
   // Suis gelap/cerah menetapkan semula warna bar status; ikut tema semula
   const ikutKelas = () => { if (document.body) new MutationObserver(() => warnaBarStatus()).observe(document.body, { attributes: true, attributeFilter: ["class"] }); };
   document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", () => { mula(); ikutKelas(); }) : (mula(), ikutKelas());
