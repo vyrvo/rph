@@ -7,7 +7,7 @@
   const css = document.createElement("style");
   css.textContent = `
 #app.hm-bina:not(:has(>.hm-kepala))>*:not(.muat){visibility:hidden}
-#app.hm-masuk>*{animation:hmNaik .45s cubic-bezier(.2,.8,.3,1) both}
+#app.hm-masuk>*{animation:hmNaik .28s cubic-bezier(.2,.8,.3,1) both}
 #app.hm-masuk>*:nth-child(2){animation-delay:.05s}#app.hm-masuk>*:nth-child(n+3){animation-delay:.09s}
 @keyframes hmNaik{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 /* ---- sepanduk ---- */
