@@ -60,7 +60,10 @@
       try {
         if (t.length) semak(await sb.from("jadual").insert(t)); // tambah dahulu: jika gagal, jadual lama masih ada
         if (b.length) semak(await sb.from("jadual").delete().in("id", b));
-      } finally { S.jadual = semak(await sb.from("jadual").select("*").order("hari").order("masa_mula")); }
+      } catch (x) { // mungkin sebahagian sudah disimpan: baca semula supaya Simpan kali kedua tidak menggandakan waktu
+        S.jadual = semak(await sb.from("jadual").select("*").order("hari").order("masa_mula")); await LALUAN.jadual(); throw x;
+      }
+      S.jadual = semak(await sb.from("jadual").select("*").order("hari").order("masa_mula"));
       toast([t.length && `${t.length} waktu ditambah`, b.length && `${b.length} waktu dibuang`].filter(Boolean).join(", ")); LALUAN.jadual();
     }, e.currentTarget);
   }
