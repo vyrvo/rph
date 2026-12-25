@@ -9,8 +9,8 @@
   css.textContent = `
 #app.um-bina:not(:has(>.um))>*:not(.muat){visibility:hidden}
 .um{--um-r:24px}
-.um>*{animation:umNaik .5s cubic-bezier(.2,.8,.3,1) both}
-.um>*:nth-child(2){animation-delay:.05s}.um>*:nth-child(3){animation-delay:.1s}.um>*:nth-child(4){animation-delay:.15s}
+.um>*{animation:umNaik .28s cubic-bezier(.2,.8,.3,1) both}
+.um>*:nth-child(2){animation-delay:.03s}.um>*:nth-child(3){animation-delay:.06s}.um>*:nth-child(4){animation-delay:.09s}
 @keyframes umNaik{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 /* hero */
 html body .um .ut-hero{padding:0;margin-bottom:14px;border-radius:28px;border-bottom:0;box-shadow:0 24px 50px -30px rgba(20,24,60,.7)}
