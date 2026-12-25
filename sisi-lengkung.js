@@ -13,7 +13,7 @@
 body.ada-sisi{isolation:isolate;min-height:100vh}
 body.gelap #slOmbak{opacity:.45}
 body:not(.ada-sisi) #slOmbak{display:none}
-html body #sisi.sisi{background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;overflow:visible;padding-right:12px;transition:width .42s cubic-bezier(.3,1.25,.45,1),transform .3s ease}
+html body #sisi.sisi{background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;overflow:visible;padding-right:12px;transition:width .28s cubic-bezier(.2,.8,.2,1),transform .28s cubic-bezier(.2,.8,.2,1)}
 html body #sisi.sisi::before,html body #sisi.sisi::after{display:none}
 #sisi>.sl-kaca{position:absolute;inset:0;z-index:-1;pointer-events:none}
 #sisi{isolation:isolate}
@@ -37,7 +37,7 @@ html body #sisi .sisi-item.aktif::before,html body #sisi .sisi-item.aktif::after
 html body #sisi .sisi-item.aktif>svg{background:#fff;color:var(--malam);box-shadow:0 4px 12px -4px rgba(0,0,0,.45)}
 .sl-pil{position:absolute;left:0;right:var(--sl-lekuk,16px);top:0;z-index:0;border-radius:13px;pointer-events:none;background:linear-gradient(100deg,rgba(255,255,255,.24),rgba(255,255,255,.1));box-shadow:inset 0 0 0 1px rgba(255,255,255,.3),inset 0 1px 0 rgba(255,255,255,.35),0 8px 18px -12px rgba(0,0,0,.6)}
 .sl-pil::before{content:"";position:absolute;left:1.5px;top:30%;bottom:30%;width:2.5px;border-radius:3px;background:#fff}
-html body #sisi .sisi-lipat{transition:transform .35s ease,background .15s}
+html body #sisi .sisi-lipat{transition:transform .28s cubic-bezier(.2,.8,.2,1),background .15s}
 html body #sisi .sisi-pengguna small,html body #sisi .sisi-sekolah small{color:rgba(255,255,255,.8)}
 /* tab penapis: sejajar dengan lajur kandungan (maks 1240px) pada skrin lebar */
 body.ada-sisi #app>.tab{display:flex;width:fit-content;max-width:100%;margin-left:max(0px,calc((100% - 1240px)/2));margin-right:auto}
@@ -55,7 +55,7 @@ body.ada-sisi #app>.tab{display:flex;width:fit-content;max-width:100%;margin-lef
 /* mod kecil */
 body.sisi-kecil{--sl-lekuk:5px;--sl-w:76px}
 @media (min-width:901px){
-  html body.ada-sisi main{transition:margin-left .42s cubic-bezier(.3,1.1,.45,1)}
+  html body.ada-sisi main{transition:margin-left .28s cubic-bezier(.2,.8,.2,1)}
   body.sisi-kecil #sisi .sisi-item{justify-content:center;padding:5px 0}
   body.sisi-kecil #sisi .sisi-item.aktif{padding:5px 0}
   body.sisi-kecil #sisi .sisi-label{padding:0;height:13px}
@@ -65,7 +65,7 @@ body.sisi-kecil{--sl-lekuk:5px;--sl-w:76px}
   body.sisi-kecil #sisi .sl-notis .t{display:none}
   body.sisi-kecil #sisi .sl-notis svg{width:100%}
   /* teks muncul perlahan selepas menu dibesarkan */
-  body.sl-buka #sisi .sisi-logo span,body.sl-buka #sisi .sisi-logo em,body.sl-buka #sisi .sisi-item span,body.sl-buka #sisi .sisi-sekolah div,body.sl-buka #sisi .sisi-pengguna div,body.sl-buka #sisi .sl-notis .t{animation:slMuncul .38s .08s ease both}
+  body.sl-buka #sisi .sisi-logo span,body.sl-buka #sisi .sisi-logo em,body.sl-buka #sisi .sisi-item span,body.sl-buka #sisi .sisi-sekolah div,body.sl-buka #sisi .sisi-pengguna div,body.sl-buka #sisi .sl-notis .t{animation:slMuncul .24s .05s cubic-bezier(.2,.8,.2,1) both}
 }
 @keyframes slMuncul{from{opacity:0;transform:translateX(-10px);filter:blur(3px)}to{opacity:1;transform:none;filter:none}}
 @media (max-width:900px){#slOmbak{display:none}.sl-kaca>i{background:color-mix(in srgb,var(--malam) 92%,transparent)}}
@@ -113,7 +113,7 @@ body.sisi-kecil{--sl-lekuk:5px;--sl-w:76px}
     el.style.height = a.offsetHeight + "px";
     el.style.transform = `translateY(${atas}px)`;
     if (atasLama != null && atasLama !== atas && !matchMedia("(prefers-reduced-motion:reduce)").matches)
-      el.animate([{ transform: `translateY(${atasLama}px)` }, { transform: `translateY(${atas}px)` }], { duration: 380, easing: "cubic-bezier(.3,1.3,.5,1)" });
+      el.animate([{ transform: `translateY(${atasLama}px)` }, { transform: `translateY(${atas}px)` }], { duration: 280, easing: "cubic-bezier(.3,1.3,.5,1)" });
     atasLama = atas;
   }
   const LUKISAN = `<svg viewBox="0 0 104 92" aria-hidden="true"><defs><linearGradient id="slK" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" style="stop-color:var(--ungu2)"/></linearGradient></defs>
