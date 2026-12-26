@@ -25,14 +25,15 @@
     return cache[tahap];
   }
 
-  // Kedudukan sesi (0, 1, 2 …) bagi tarikh ini dalam minggu, ikut slot jadual kelas & subjek ini (hari cuti tidak dikira)
+  // Sesi ikut hari persekolahan: hari pertama = Sesi 1 … hari kelima = Sesi 5 (Kumpulan B: Isnin–Jumaat, A: Ahad–Khamis),
+  // supaya guru berlainan yang mengajar kelas sama sepanjang minggu tidak mengulang sesi. Cuti tidak menganjakkan sesi.
   function indeksSesi(r) {
-    const m = r.minggu ?? mingguKe(r.tarikh);
-    const hari = [...new Set(S.jadual.filter((j) => j.kelas === r.kelas && (j.subjek_id === r.subjek_id || PPK.test(j.subjek_nama || ""))).map((j) => j.hari))]
-      .sort((a, b) => ((a - hariSekolah()[0] + 7) % 7) - ((b - hariSekolah()[0] + 7) % 7))
-      .map((h) => tarikhHari(m, h)).filter((t) => !cutiPada(t));
-    const i = hari.indexOf(r.tarikh);
-    return i < 0 ? 0 : i;
+    const hs = hariSekolah(), hari = new Date(r.tarikh + "T00:00:00").getDay();
+    if (ialahMenengah(r)) { // menengah: 4 sesi, tiada pada hari perhimpunan; ikut susunan slot jika guru mengajar beberapa hari
+      const slot = [...new Set(S.jadual.filter((j) => j.kelas === r.kelas && PPK.test(j.subjek_nama || "")).map((j) => hs.indexOf(j.hari)))].filter((x) => x >= 0).sort((a, b) => a - b);
+      if (slot.length > 1) return Math.max(0, slot.indexOf(hs.indexOf(hari)));
+    }
+    return Math.max(0, hs.indexOf(hari));
   }
 
   const KOSONG = { tajuk: "", konteks: "", pengenalan: "", aktiviti: "", rumusan: "" };
