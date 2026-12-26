@@ -4,7 +4,7 @@
  * - Admin: Sekolah → Minggu pertama: tempoh (Tahun 2–6; Tahun 1 Fasa Penyesuaian + Fasa Kesediaan, Kit PTTS 2.0)
  *   dan muat naik rancangan orientasi (PDF/gambar) yang dibaca AI sekali (ai-jana mod "orientasi").
  * - Jana RPH minggu ini / RPH baharu pada hari program: setiap slot diisi aktiviti ikut rancangan (hari & masa),
- *   atau templat lalai (Tahun 1: blok harian Fasa Penyesuaian / pendekatan bertema Fasa Kesediaan). Tanpa SK/SP.
+ *   dan darjah kelas (daripada "Sasaran"), atau templat lalai (Tahun 1: blok harian Fasa Penyesuaian / pendekatan bertema Fasa Kesediaan). Tanpa SK/SP.
  * - Label minggu & nota di halaman Minggu. Digunakan juga oleh takwim.js (RPT) & level.js.
  * Dimuatkan selepas app.js & minggu.js.
  */
@@ -114,14 +114,43 @@ window.MINGGU_PERTAMA = (() => {
     kriteria_kejayaan: "Murid melibatkan diri secara aktif dan ceria dalam aktiviti.", pentaksiran: info.t1 ? PENTAKSIRAN_T1 : ["Pemerhatian"],
     nilai: ["Kerjasama", "Hormat-menghormati"], ...extra });
 
+  // Darjah kelas: tahap subjek DSKP → senarai kelas sekolah → nombor pertama dalam nama kelas
+  function darjahKelas(kelas, subjekId) {
+    const t = (S.subjek || []).find((x) => x.id === subjekId)?.tahap, d = /\b(?:tahun|tingkatan)\s*([1-6])\b/i.exec(t || "")?.[1];
+    if (d) return +d;
+    const k = (Array.isArray(S.sekolah?.kelas) ? S.sekolah.kelas : []).find((x) => (x.kelas || []).includes(kelas));
+    return +(k && /^[1-6]$/.test(String(k.darjah)) ? k.darjah : /[1-6]/.exec(kelas || "")?.[0] || 0);
+  }
+  // Sasaran aktiviti bagi satu darjah: null = bukan untuk darjah ini, { tamat } = untuk darjah ini (tamat jika tahapnya berakhir lebih awal)
+  function sasaran(x, d) {
+    if (!d) return {};
+    const c = String(x.catatan || ""), s = /sasaran\s*:\s*([\s\S]*?)(?=\b(?:pic|lokasi|tempat|tindakan|penyelaras|catatan)\b\s*:|$)/i.exec(c)?.[1] || "";
+    for (const asal of s ? [s, x.tajuk] : [x.tajuk, c]) {
+      const t = String(asal || "").replace(/\([^)]*\b(?:mengikuti|kecuali)\b[^)]*\)/gi, " "); // cth "(Tahun 1 mengikuti Program Transisi)"
+      const ada = new Set(), had = {};
+      for (const m of t.matchAll(/\b(?:tahun|tingkatan)\s*((?:[1-6](?!\d)\s*(?:(?:,|&|\/|dan|hingga|sehingga|-|–)\s*)*)+)/gi)) {
+        for (const j of m[1].matchAll(/([1-6])\s*(?:-|–|hingga|sehingga)\s*([1-6])/gi)) for (let i = +j[1]; i <= +j[2]; i++) ada.add(i);
+        for (const n of m[1].match(/[1-6]/g)) ada.add(+n);
+      }
+      for (const m of t.matchAll(/\btahap\s*(1|2|II|I)\b(?:\s*(?:dan|&|,)\s*(2|II)\b)?\s*\(?\s*(?:sehingga\s*(\d{1,2})[.:]?(\d{2}))?/gi)) {
+        for (const h of [m[1], m[2]].filter(Boolean)) for (const n of /^(1|I)$/i.test(h) ? [1, 2, 3] : [4, 5, 6]) { ada.add(n); if (m[3]) had[n] = `${m[3].padStart(2, "0")}:${m[4]}`; }
+      }
+      if (ada.size) return ada.has(d) ? { tamat: had[d] } : null;
+    }
+    return {}; // tiada darjah dinyatakan = semua murid
+  }
+
   // 1) Ikut rancangan orientasi yang dimuat naik admin (dibaca AI sekali)
   function dariRancangan(info, r) {
     const pl = rancangan(info.t1), hari = pl?.hari?.find((h) => +h.hari_ke === info.hariKe);
     if (!hari?.aktiviti?.length) return null;
     const a = minit(r.masa_mula), b = minit(r.masa_tamat) || a + 30;
-    const bermasa = hari.aktiviti.filter((x) => x.mula && x.tamat);
+    const d = darjahKelas(r.kelas, r.subjek_id);
+    const untuk = hari.aktiviti.flatMap((x) => { const s = sasaran(x, d); return !s ? [] : [s.tamat && x.mula && s.tamat > x.mula ? { ...x, tamat: s.tamat } : x]; });
+    if (!untuk.length) return null;
+    const bermasa = untuk.filter((x) => x.mula && x.tamat);
     let pilih = bermasa.filter((x) => minit(x.mula) < b && minit(x.tamat) > a);
-    if (!pilih.length) pilih = bermasa.length ? [] : hari.aktiviti;
+    if (!pilih.length) pilih = bermasa.length ? [] : untuk;
     if (!pilih.length) return null;
     const obj = pilih.map((x) => x.objektif).filter(Boolean);
     return asas(info, {
@@ -308,5 +337,5 @@ window.MINGGU_PERTAMA = (() => {
     return r0;
   };
 
-  return { pada, program, tahun1, adaPadaMinggu, tetapan };
+  return { pada, program, sasaran, darjahKelas, isi, tahun1, adaPadaMinggu, tetapan };
 })();

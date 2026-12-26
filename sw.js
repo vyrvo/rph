@@ -1,5 +1,5 @@
 // Vyrvo RPH service worker — cache cangkerang aplikasi
-const CACHE = "vyrvo-rph-v124";
+const CACHE = "vyrvo-rph-v125";
 const ASET = ["./", "index.html", "style.css", "gerak.js", "pantas.js", "app.js", "program-sekolah.js", "harga.js", "sso-cikguhub.js", "bayar-kaedah.js", "panduan.js", "stripe-bayar.js", "beli.js", "i18n.js", "minggu.js", "jadual-ai.js", "jadual-borang.js", "sekolah.js", "utama.js", "maklumat.js", "drive.js", "kelas.js", "takwim.js", "takwim-papar.js", "minggu-pertama.js", "rph-plus.js", "model-pdp.js", "pilihan.js", "label-subjek.js", "gaya-rph.js", "templat.js", "gred.js", "level.js", "semakan-guru.js", "rekod-hantar.js", "pdf-rph.js", "rpt-templat.js", "rpt-utama.js", "rph-karakter.js", "laporan-karakter.js", "rencana-karakter.js", "otak-karakter.js", "mudah-alih.js", "laman-sekolah.js", "sisi-lengkung.js", "utama-moden.js", "halaman-moden.js", "jadual-cikguhub.js", "baca-dokumen.js", "baca-pasang.js", "dskp-lihat.js", "superadmin.html", "superadmin.js", "superadmin-bayar.js", "superadmin.css", "icon.svg", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "manifest.webmanifest"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASET))); self.skipWaiting(); });
 self.addEventListener("activate", (e) => {
