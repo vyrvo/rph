@@ -52,7 +52,7 @@ html body #app #fRph .rk .kad{border-radius:24px;padding:22px}
         <label>Aktiviti amali (9 minit)</label><div id="rkAkt"></div>
         <label>Refleksi dan rumusan (3 minit)</label><div class="rk-m" data-m="penutup"></div>
         <label for="rkBhn">Bahan</label><input id="rkBhn" maxlength="200"></div>
-      </div><aside class="lk-pra no-print"><div class="kad"><h2>Pratonton</h2><div class="lk-bekas"><div class="lk-kertas"></div></div></div></aside></div>`;
+      </div><aside class="lk-pra no-print"><div class="kad"><h2>Pratonton dokumen</h2><div class="lk-bekas"><div class="lk-kertas"></div></div></div></aside></div>`;
     asal.after(rk);
     rk.querySelectorAll("[data-m]").forEach((d) => { const x = el[d.dataset.m]; d.append(x.closest(".ada-mik") || x); });
     $("#rkAkt").append(akt);
@@ -150,9 +150,9 @@ html body #app #fRph .rk .kad{border-radius:24px;padding:22px}
       const t = f.tarikh.value, k = f.kelas.value.trim(); if (!t || !k) { lap.hidden = true; rupa = ""; return; }
       const mula = L.mulaPada(t, f.masa_mula.value) <= new Date(), siap = L.adaLaporan(t, k), baharuRupa = [t, k, f.masa_mula.value, mula, siap].join();
       if (rupa === baharuRupa) return; rupa = baharuRupa; lap.hidden = false; asal.append(tidak);
-      lap.innerHTML = siap ? `<div><b>Laporan kelas ini sudah diisi</b><span class="kecil">Catatan, kehadiran dan gambar ada dalam laporan.</span></div><button type="button" class="btn garis" data-lap>Buka laporan</button>`
-        : mula ? `<div><b>Kelas sudah bermula. Laporan sedia diisi.</b><span class="kecil">Maklumat rancangan ini dimasukkan ke dalam laporan.</span></div><button type="button" class="btn" data-lap>Isi laporan</button>`
-        : `<div><b>Ini perancangan sahaja</b><span class="kecil">Laporan akan muncul pada ${esc(teksMasa(t, f.masa_mula.value))}, apabila kelas bermula.</span></div>`;
+      lap.innerHTML = siap ? `<div><b>Dokumen ini sudah lengkap</b><span class="kecil">Perancangan dan laporan ada dalam dokumen yang sama.</span></div><button type="button" class="btn garis" data-lap>Buka laporan</button>`
+        : mula ? `<div><b>Kelas sudah bermula. Lengkapkan bahagian laporan.</b><span class="kecil">Laporan diisi ke dalam dokumen RPH ini.</span></div><button type="button" class="btn" data-lap>Isi laporan</button>`
+        : `<div><b>Isi perancangan dahulu</b><span class="kecil">Bahagian laporan dalam dokumen ini kekal kosong. Ia boleh diisi mulai ${esc(teksMasa(t, f.masa_mula.value))}.</span></div>`;
       if (mula && !siap) lap.append(tidak);
       const b = lap.querySelector("[data-lap]");
       if (b) b.onclick = () => cuba(async () => {
@@ -174,6 +174,7 @@ html body #app #fRph .rk .kad{border-radius:24px;padding:22px}
       lukisRpt();
     }
     pratonton(); lukisLaporan();
+    K.sedia([semasa()]).then(() => f.isConnected && pratonton()).catch(() => {});
     L.muatMenunggu(true).then(() => f.isConnected && lukisLaporan()).catch(() => {});
   }
 
