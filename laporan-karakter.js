@@ -1,5 +1,6 @@
 /* Vyrvo RPH — Laporan Pelaksanaan Program Pembentukan Karakter (15 minit)
  * Diisi selepas sesi: catatan aktiviti, kehadiran dan dua gambar, kemudian dicetak satu muka surat A4.
+ * Laporan muncul apabila kelas karakter dalam RPH/jadual guru bermula, dan diisi daripada perancangan dalam RPH.
  * Jadual: laporan_karakter (berasingan daripada rph, jadi guru ganti pun boleh membuat laporan).
  * Gambar: baldi peribadi "laporan-gambar" (<user>/<laporan>/<fail>.jpg), dibuka dengan URL sementara sahaja.
  * Dimuat selepas rph-karakter.js (window.KARAKTER) dan sebelum halaman-moden.js.
@@ -102,6 +103,43 @@ html body .lk .lk-ttd :is(small,b),html body .lk .lk-kep b{color:#222}
     return { sesi: d.sesi, jumlah: d.jumlahSesi, elemen: K.ELEMEN.filter((e) => e.toLowerCase() === (d.isi.tema || "").trim().toLowerCase()), kod, tajuk: d.isi.tajuk || "",
       amalan: amalan.slice(kod.length).trim(), konteks: /Konteks:\s*([^|]*)/.exec(d.isi.aktiviti?.[0]?.catatan || "")?.[1]?.trim().replace(/^-$/, "") || "" };
   }
+  // Perancangan guru sendiri (RPH) bagi tarikh & kelas ini mengatasi RPT
+  async function daripadaRph(tarikh, kelas) {
+    if (!tarikh || !kelas) return null;
+    const { data } = await sb.from("rph").select("id,tarikh,masa_mula,masa_tamat,kelas,bilangan_murid,tema,tajuk,sp_teks,aktiviti,subjek_nama").eq("user_id", S.user.id).eq("tarikh", tarikh).eq("kelas", kelas).ilike("subjek_nama", "%pembentukan karakter%").order("masa_mula").limit(1);
+    const r = data?.[0];
+    if (!r || !(r.sp_teks || r.tajuk)) return null;
+    const amalan = r.sp_teks || "", kod = /^[A-Z]\d+E\d+N\d+(?:\.\d+)?/.exec(amalan)?.[0] || "", tema = (r.tema || "").toLowerCase().split(/\s*,\s*/);
+    return { rph: r, elemen: K.ELEMEN.filter((e) => tema.includes(e.toLowerCase())), kod, tajuk: r.tajuk || "", amalan: amalan.slice(kod.length).trim(),
+      konteks: /Konteks:\s*([^|]*)/.exec(r.aktiviti?.[0]?.catatan || "")?.[1]?.trim().replace(/^-$/, "") || "" };
+  }
+  const rancangan = async (t, k) => (await daripadaRph(t, k).catch(() => null)) || (await daripadaRpt(t, k).catch(() => null));
+
+  /* ---------- Laporan yang menunggu: muncul apabila masa kelas tiba ---------- */
+  const mulaPada = (t, m) => new Date(`${t}T${(m || "00:00").slice(0, 5)}:00`);
+  const simpananRph = { rph: [], siap: new Set(), pada: 0 };
+  async function muatMenunggu(paksa) {
+    if (!S.user || !S.profil || (!paksa && Date.now() - simpananRph.pada < 60000)) return;
+    simpananRph.pada = Date.now();
+    const d = new Date(); d.setDate(d.getDate() - 30); const dari = iso(d), hingga = iso(new Date());
+    const [a, b] = await Promise.all([
+      sb.from("rph").select("id,tarikh,masa_mula,masa_tamat,kelas,tajuk,subjek_nama,tidak_dilaksanakan").eq("user_id", S.user.id).ilike("subjek_nama", "%pembentukan karakter%").gte("tarikh", dari).lte("tarikh", hingga).limit(200),
+      sb.from("laporan_karakter").select("tarikh,kelas").eq("user_id", S.user.id).gte("tarikh", dari).limit(300),
+    ]);
+    if (a.error || b.error) return;
+    simpananRph.rph = (a.data || []).filter(K.ialah); simpananRph.siap = new Set((b.data || []).map((x) => x.tarikh + "|" + x.kelas));
+  }
+  function menunggu() {
+    const kini = new Date(), hariIni = iso(kini), { rph, siap } = simpananRph;
+    const slot = S.sesi && hariIni >= S.sesi.mula && !cutiPada(hariIni) ? slotPpk().filter((j) => j.hari === kini.getDay() && !rph.some((r) => r.tarikh === hariIni && r.kelas === j.kelas)).map((j) => ({ tarikh: hariIni, masa_mula: j.masa_mula, masa_tamat: j.masa_tamat, kelas: j.kelas })) : [];
+    const ada = new Set();
+    return [...rph.filter((r) => !r.tidak_dilaksanakan), ...slot].filter((r) => {
+      const k = r.tarikh + "|" + r.kelas;
+      return !siap.has(k) && !ada.has(k) && mulaPada(r.tarikh, r.masa_mula) <= kini && ada.add(k);
+    }).sort((a, b) => (a.tarikh + (a.masa_mula || "") < b.tarikh + (b.masa_mula || "") ? 1 : -1));
+  }
+  window.LAPORAN_KARAKTER = { muatMenunggu, menunggu, mulaPada, masaBM, adaLaporan: (t, k) => simpananRph.siap.has(t + "|" + k) };
+
   function ayatHadir(r) {
     const n = r.bilangan_murid, h = r.hadir, ganti = r.kelas_ganti ? " semasa kelas ganti" : "";
     if (n == null) return ganti ? `Aktiviti dilaksanakan${ganti}.` : "";
@@ -164,6 +202,8 @@ html body .lk .lk-ttd :is(small,b),html body .lk .lk-kep b{color:#222}
 
   /* ---------- Senarai ---------- */
   async function senarai(p) {
+    await muatMenunggu(true).catch(() => {});
+    const tunggu = menunggu();
     const bolehGuru = ["penyemak", "admin_sekolah"].includes(S.profil.peranan), guruTab = bolehGuru && p.g === "1";
     let q = sb.from("laporan_karakter").select("*").gte("tarikh", `${TAHUN}-01-01`).lte("tarikh", `${TAHUN}-12-31`).order("tarikh", { ascending: false }).limit(400);
     q = guruTab ? q.neq("user_id", S.user.id) : q.eq("user_id", S.user.id);
@@ -172,15 +212,25 @@ html body .lk .lk-ttd :is(small,b),html body .lk .lk-kep b{color:#222}
     if (guruTab && data.length) (semak(await sb.from("profil").select("id,nama,jawatan,tetapan").in("id", [...new Set(data.map((x) => x.user_id))])) || []).forEach((g) => nama.set(g.id, g));
     const kump = new Map(); data.forEach((x) => { const m = x.minggu || 0; kump.set(m, [...(kump.get(m) || []), x]); });
     app().innerHTML = `<div class="baris ruang"><div><h1>Laporan Karakter</h1><p class="kecil">Laporan pelaksanaan Program Pembentukan Karakter 15 minit, dengan catatan dan gambar.</p></div>
-        <div class="baris"><a class="btn" href="#karakter?baru=1">+ Laporan baharu</a></div></div>
+        <div class="baris"><a class="btn" href="#karakter?baru=1&ganti=1">+ Laporan kelas ganti</a></div></div>
       ${bolehGuru ? `<div class="tab"><button class="${guruTab ? "" : "aktif"}" data-g="">Laporan saya</button><button class="${guruTab ? "aktif" : ""}" data-g="1">Laporan guru</button></div>` : ""}
+      ${!guruTab && tunggu.length ? `<div class="rp-minggu"><h3>Menunggu laporan <span class="kecil">${tunggu.length} kelas</span></h3></div>
+        <ul class="rp-senarai">${tunggu.map((x, i) => `<li class="rp-baris lk-tunggu" data-isi="${i}"><div><b>${new Date(x.tarikh + "T00:00:00").toLocaleDateString("ms-MY", { day: "numeric", month: "short" })}</b><span class="kecil">${masa(x.masa_mula)}</span></div>
+          <div class="rp-tajuk"><b>${esc(x.kelas)}</b><span class="kecil">${esc(x.tajuk || K.NAMA)}</span></div><span class="baris"><button type="button" class="btn kecil">Isi laporan</button>${x.id ? `<button type="button" class="btn kecil garis" data-tidak="${i}">Tidak dilaksanakan</button>` : ""}</span></li>`).join("")}</ul>` : ""}
       ${kump.size ? [...kump].map(([m, rs]) => `<div class="rp-minggu"><h3>Minggu ${m || "-"} <span class="kecil">${rs.length} laporan</span></h3>
           <div class="baris"><button class="btn kecil garis" data-cetak="${rs.map((x) => x.id).join(",")}">🖨️ Cetak minggu ini</button></div></div>
         <ul class="rp-senarai">${rs.map((x) => `<li class="rp-baris" data-buka="${x.id}"><div><b>${new Date(x.tarikh + "T00:00:00").toLocaleDateString("ms-MY", { day: "numeric", month: "short" })}</b><span class="kecil">${masa(x.masa_mula)}</span></div>
           <div class="rp-tajuk"><b>${esc(x.tajuk || "Tiada tajuk")}</b><span class="kecil">${esc(x.kelas)}${guruTab ? ` · ${esc(nama.get(x.user_id)?.nama || "")}` : ""} · ${x.gambar.length} gambar</span></div>
           <span class="rp-tindak kecil">${guruTab ? "Cetak" : "Buka"} →</span></li>`).join("")}</ul>`).join("")
-        : `<div class="kad"><div class="rp-kosong">${guruTab ? "Belum ada laporan daripada guru." : `Belum ada laporan. <a href="#karakter?baru=1">Buat laporan pertama →</a>`}</div></div>`}`;
+        : !guruTab && tunggu.length ? "" : `<div class="kad"><div class="rp-kosong">${guruTab ? "Belum ada laporan daripada guru." : "Belum ada laporan. Laporan muncul di sini apabila kelas karakter dalam RPH atau jadual anda bermula."}</div></div>`}`;
     const pilih = (ids) => cetakLaporan(data.filter((x) => ids.includes(x.id)).sort((a, b) => (a.tarikh < b.tarikh ? -1 : 1)).map((r) => ({ r, guru: nama.get(r.user_id) })));
+    $$("#app [data-isi]").forEach((d) => (d.onclick = (e) => {
+      const x = tunggu[+d.dataset.isi], b = e.target.closest("[data-tidak]");
+      if (!b) return (location.hash = `#karakter?${new URLSearchParams({ baru: 1, t: x.tarikh, k: x.kelas })}`);
+      const sebab = prompt("Sebab tidak dilaksanakan (cth. mesyuarat, program sekolah):", "");
+      if (sebab === null) return;
+      cuba(async () => { semak(await sb.from("rph").update({ tidak_dilaksanakan: true, sebab_tidak: sebab.trim() }).eq("id", x.id).select("id").single()); toast("Ditanda tidak dilaksanakan"); await LALUAN.karakter(); binaNav(); }, b);
+    }));
     $$("#app [data-g]").forEach((b) => (b.onclick = () => (location.hash = "#karakter" + (b.dataset.g ? "?g=1" : ""))));
     $$("#app [data-cetak]").forEach((b) => (b.onclick = () => cuba(() => pilih(b.dataset.cetak.split(",")), b)));
     $$("#app [data-buka]").forEach((d) => (d.onclick = () => (guruTab ? cuba(() => pilih([d.dataset.buka])) : (location.hash = `#karakter?id=${d.dataset.buka}`))));
@@ -194,11 +244,12 @@ html body .lk .lk-ttd :is(small,b),html body .lk .lk-kep b{color:#222}
       if (!r) { toast("Laporan tidak dijumpai", true); location.hash = "#karakter"; return; }
     } else {
       const tarikh = p.t || iso(new Date()), hari = new Date(tarikh + "T00:00:00").getDay();
-      const slot = slotPpk().find((j) => j.hari === hari && (!p.k || j.kelas === p.k)) || slotPpk().find((j) => !p.k || j.kelas === p.k);
-      r = { tarikh, kelas: p.k || slot?.kelas || "", masa_mula: slot?.masa_mula || null, masa_tamat: slot?.masa_tamat || null, kelas_ganti: false, elemen: [], kod: "", tajuk: "", konteks: "", amalan: "", bilangan_murid: null, hadir: null, catatan: "", gambar: [] };
+      const slot = p.ganti === "1" ? null : slotPpk().find((j) => j.hari === hari && (!p.k || j.kelas === p.k)) || slotPpk().find((j) => !p.k || j.kelas === p.k);
+      r = { tarikh, kelas: p.k || slot?.kelas || "", masa_mula: slot?.masa_mula || null, masa_tamat: slot?.masa_tamat || null, kelas_ganti: p.ganti === "1", elemen: [], kod: "", tajuk: "", konteks: "", amalan: "", bilangan_murid: null, hadir: null, catatan: "", gambar: [] };
     }
-    let rpt = r.kelas ? await daripadaRpt(r.tarikh, r.kelas).catch(() => null) : null;
+    let rpt = r.kelas ? await rancangan(r.tarikh, r.kelas) : null;
     if (!r.id && rpt) Object.assign(r, { elemen: rpt.elemen, kod: rpt.kod, tajuk: rpt.tajuk, konteks: rpt.konteks, amalan: rpt.amalan });
+    if (!r.id && rpt?.rph) Object.assign(r, { masa_mula: rpt.rph.masa_mula || r.masa_mula, masa_tamat: rpt.rph.masa_tamat || r.masa_tamat, bilangan_murid: rpt.rph.bilangan_murid });
     const lamaUrl = await urlGambar(r.gambar).catch(() => []);
     // Slot gambar: {laluan,url} sedia ada, atau {blob,url} baharu
     const foto = [0, 1].map((i) => (r.gambar[i] ? { laluan: r.gambar[i], url: lamaUrl[i] || "" } : null));
@@ -252,11 +303,11 @@ html body .lk .lk-ttd :is(small,b),html body .lk .lk-kep b{color:#222}
     }));
 
     function kadRpt() {
-      $("#lkRpt").innerHTML = rpt ? `<label for="lkS">Sesi daripada RPT</label><select id="lkS">${Array.from({ length: rpt.jumlah }, (_, i) => `<option value="${i}" ${i === rpt.sesi ? "selected" : ""}>Sesi ${i + 1}</option>`).join("")}</select>` : `<p class="kecil">Tiada RPT karakter untuk kelas dan minggu ini. Isi sendiri di bawah.</p>`;
-      if (rpt) $("#lkS").onchange = (e) => ambil(+e.target.value);
+      $("#lkRpt").innerHTML = rpt?.rph ? `<p class="kecil">Diisi daripada <a href="#rph?id=${rpt.rph.id}">RPH anda</a>. Ubah jika pelaksanaan berbeza daripada rancangan.</p>` : rpt ? `<label for="lkS">Sesi daripada RPT</label><select id="lkS">${Array.from({ length: rpt.jumlah }, (_, i) => `<option value="${i}" ${i === rpt.sesi ? "selected" : ""}>Sesi ${i + 1}</option>`).join("")}</select>` : `<p class="kecil">Tiada RPT karakter untuk kelas dan minggu ini. Isi sendiri di bawah.</p>`;
+      if ($("#lkS")) $("#lkS").onchange = (e) => ambil(+e.target.value);
     }
     async function ambil(sesi) {
-      const t = v("tarikh"), k = v("kelas"), d = t && k ? await daripadaRpt(t, k, sesi).catch(() => null) : null;
+      const t = v("tarikh"), k = v("kelas"), d = t && k ? await (sesi == null ? rancangan(t, k) : daripadaRpt(t, k, sesi).catch(() => null)) : null;
       if (!f.isConnected || t !== v("tarikh") || k !== v("kelas")) return;
       rpt = d; kadRpt();
       if (d) { ["kod", "tajuk", "konteks", "amalan"].forEach((x) => (f.elements[x].value = d[x])); f.querySelectorAll("[name=elemen]").forEach((x) => (x.checked = d.elemen.includes(x.value))); }
@@ -285,6 +336,7 @@ html body .lk .lk-ttd :is(small,b),html body .lk .lk-kep b{color:#222}
     async function simpan() {
       const d = baca();
       if (!d.tarikh || !d.kelas) throw new Error("Isi tarikh dan kelas dahulu.");
+      if (mulaPada(d.tarikh, d.masa_mula) > new Date()) throw new Error("Kelas ini belum bermula. Laporan diisi semasa atau selepas kelas.");
       if (d.hadir != null && d.bilangan_murid != null && d.hadir > d.bilangan_murid) throw new Error("Bilangan hadir melebihi bilangan murid.");
       const q = r.id ? sb.from("laporan_karakter").update(d).eq("id", r.id) : sb.from("laporan_karakter").insert({ ...d, user_id: S.user.id });
       const res = await q.select().single();
@@ -297,7 +349,7 @@ html body .lk .lk-ttd :is(small,b),html body .lk .lk-kep b{color:#222}
       const baharu = foto.filter(Boolean).map((x) => x.laluan), buang = lama.filter((x) => !baharu.includes(x));
       if (baharu.join() !== lama.join()) { semak(await sb.from("laporan_karakter").update({ gambar: baharu }).eq("id", r.id).select("id").single()); r.gambar = baharu; }
       if (buang.length) sb.storage.from(BALDI).remove(buang).then((x) => x?.error && console.error(x.error));
-      toast("Laporan disimpan");
+      toast("Laporan disimpan"); muatMenunggu(true).then(() => binaNav()).catch(() => {});
       // Kekal di borang; muat semula dan butang kembali membuka laporan yang sama
       if (!p.id) { history.replaceState(null, "", `#karakter?id=${r.id}`); p.id = r.id; }
     }
@@ -307,7 +359,7 @@ html body .lk .lk-ttd :is(small,b),html body .lk .lk-kep b{color:#222}
       if (!confirm("Padam laporan ini berserta gambarnya? Tindakan ini tidak boleh dibatalkan.")) return;
       cuba(async () => {
         if (r.gambar.length) semak(await sb.storage.from(BALDI).remove(r.gambar));
-        semak(await sb.from("laporan_karakter").delete().eq("id", r.id)); toast("Laporan dipadam"); location.hash = "#karakter";
+        semak(await sb.from("laporan_karakter").delete().eq("id", r.id)); simpananRph.pada = 0; toast("Laporan dipadam"); location.hash = "#karakter";
       }, e.currentTarget);
     };
     kadRpt(); lukisFoto(); susun(); pratonton();
@@ -323,21 +375,9 @@ html body .lk .lk-ttd :is(small,b),html body .lk .lk-kep b{color:#222}
     const h = asalNav.apply(this, a), aktif = location.hash.slice(1).split("?")[0] === "karakter";
     const selepas = $('#sisi a.sisi-item[href="#arkib"]') || $('#sisi a.sisi-item[href="#minggu"]');
     if (selepas && !$('#sisi a[href="#karakter"]')) selepas.insertAdjacentHTML("afterend", `<a href="#karakter" class="sisi-item ${aktif ? "aktif" : ""}" title="Laporan Karakter">${IKON_LK}<span>Laporan Karakter</span></a>`);
+    const n = menunggu().length, item = $('#sisi a[href="#karakter"]');
+    item?.querySelector(".sisi-bil")?.remove(); if (n) item?.insertAdjacentHTML("beforeend", `<b class="sisi-bil">${n}</b>`);
     return h;
   };
 
-  // Pautan dari borang RPH karakter
-  const asalRph = LALUAN.rph;
-  LALUAN.rph = async (...a) => {
-    const h = await asalRph(...a), kad = $("#app .ppk-kad"), f = $("#fRph");
-    if (kad && f) {
-      kad.insertAdjacentHTML("beforeend", `<p style="margin:12px 0 0"><button type="button" class="btn kecil garis" id="lkDariRph">Buat laporan pelaksanaan (catatan dan gambar)</button></p>`);
-      $("#lkDariRph").onclick = () => cuba(async () => {
-        const t = f.tarikh.value, k = f.kelas.value.trim();
-        const { data } = await sb.from("laporan_karakter").select("id").eq("user_id", S.user.id).eq("tarikh", t).eq("kelas", k).maybeSingle();
-        location.hash = data?.id ? `#karakter?id=${data.id}` : `#karakter?${new URLSearchParams({ baru: 1, t, k })}`;
-      });
-    }
-    return h;
-  };
 })();
