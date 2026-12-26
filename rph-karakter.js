@@ -2,7 +2,7 @@
  * - Sesi 15 minit: Pengenalan (3 minit) → Aktiviti amali (9 minit) → Refleksi dan rumusan (3 minit).
  * - Editor RPH: isi automatik daripada RPT templat (amalan minggu itu + aktiviti sesi hari itu), atau tekan "Isi daripada RPT".
  * - Halaman minggu: draf RPH subjek ini yang masih kosong (cth. hasil "Jana RPH minggu ini") diisi secara automatik.
- * - Cetakan / PDF: borang "Pelaksanaan Aktiviti Program Pembentukan Karakter (15 Minit)".
+ * - Cetakan / PDF: borang "Perancangan Aktiviti Program Pembentukan Karakter (15 Minit)".
  * Dimuatkan selepas templat.js, pdf-rph.js & rpt-templat.js.
  */
 "use strict";
@@ -77,7 +77,7 @@
     };
   }
 
-  window.KARAKTER = { NAMA, ELEMEN, PPK, ialah, isiDaripadaRpt }; // digunakan oleh laporan-karakter.js
+  window.KARAKTER = { NAMA, ELEMEN, PPK, ialah, rptTemplat, isiDaripadaRpt, isiBorang, halaman }; // digunakan oleh laporan-karakter.js & rencana-karakter.js
 
   /* ---------- Cetakan: borang 15 minit ---------- */
   const bahagianCatatan = (r) => {
@@ -86,7 +86,7 @@
   };
   function halaman(r) {
     const sek = S.sekolah, guru = S.profil, { konteks, rujukan } = bahagianCatatan(r);
-    const elemen = ELEMEN.map((e) => `${(r.tema || "").trim().toLowerCase() === e.toLowerCase() ? "☑" : "☐"} ${e}`).join("&nbsp;&nbsp; ");
+    const elemen = ELEMEN.map((e) => `${(r.tema || "").toLowerCase().split(/\s*,\s*/).includes(e.toLowerCase()) ? "☑" : "☐"} ${e}`).join("&nbsp;&nbsp; ");
     const aktiviti = (r.aktiviti || []).map((a) => nl(a.isi)).join("<br>") || "-";
     const catatan = r.tidak_dilaksanakan ? `<b>Aktiviti tidak dilaksanakan:</b> ${esc(r.sebab_tidak || "")}` :
       `${r.murid_capai != null ? `${r.murid_capai}/${r.bilangan_murid ?? (r.murid_capai + (r.murid_tidak_capai || 0))} murid melaksanakan amalan. ` : ""}${nl(r.refleksi || "")}${r.tindakan_susulan ? `<br><b>Tindakan susulan:</b> ${nl(r.tindakan_susulan)}` : ""}`;
@@ -95,7 +95,7 @@
       : "15 minit satu sesi, 5 hari seminggu (2.5 waktu), dilaksanakan sebelum waktu rehat — SPI KPM Bil. 7 Tahun 2026, Lampiran 1 dan Lampiran 18.";
     return `<div class="halaman rph-cetak rph-ppk">
     <div class="kepala">${sek?.logo_url ? `<img src="${esc(sek.logo_url)}" alt="">` : ""}<div>
-      <h2>PELAKSANAAN AKTIVITI PROGRAM PEMBENTUKAN KARAKTER (15 MINIT)</h2>
+      <h2>PERANCANGAN AKTIVITI PROGRAM PEMBENTUKAN KARAKTER (15 MINIT)</h2>
       <div>${esc(sek?.nama || guru.tetapan?.nama_sekolah || "")}</div></div></div>
     <table>
       <tr><th>Tarikh / Hari</th><td>${tarikhBM(r.tarikh)}</td><th style="width:14%">Masa</th><td>${masa(r.masa_mula)} – ${masa(r.masa_tamat)}</td></tr>
@@ -115,7 +115,7 @@
     <table>
       <tr><th>Bahan</th><td>${senaraiCetak(r.bbm)}</td></tr>
       <tr><th>Rujukan modul</th><td>${esc(rujukan || "-")}</td></tr>
-      <tr><th>Catatan Aktiviti</th><td>${catatan || "&nbsp;"}</td></tr>
+      ${catatan ? `<tr><th>Catatan Aktiviti</th><td>${catatan}</td></tr>` : ""}
       ${r.ulasan_penyemak ? `<tr><th>Ulasan penyemak</th><td>${nl(r.ulasan_penyemak)}</td></tr>` : ""}
     </table>
     <p class="ppk-nota">Aktiviti dirancang dan dijalankan secara praktikal (hands-on). Peruntukan: ${peruntukan}</p>
@@ -161,7 +161,7 @@
     const kad = document.createElement("div");
     kad.className = "kad ppk-kad";
     kad.innerHTML = `<h2>Program Pembentukan Karakter · sesi 15 minit</h2>
-      <p class="kecil">Pengenalan (3 minit) → Aktiviti amali (9 minit) → Refleksi dan rumusan (3 minit). Dicetak dalam borang Pelaksanaan Aktiviti 15 Minit.</p>
+      <p class="kecil">Pengenalan (3 minit) → Aktiviti amali (9 minit) → Refleksi dan rumusan (3 minit). Dicetak dalam borang Perancangan Aktiviti 15 Minit.</p>
       ${d ? `<div class="baris"><select id="ppkSesi">${Array.from({ length: d.jumlahSesi }, (_, i) => `<option value="${i}" ${i === d.sesi ? "selected" : ""}>Sesi ${i + 1}</option>`).join("")}</select>
       ${kunci ? "" : `<button type="button" class="btn kecil" id="ppkIsi">Isi daripada RPT</button>`}</div>`
       : `<p class="kecil">RPT minggu ini tiada dalam templat. Isi sendiri atau guna AI.</p>`}`;

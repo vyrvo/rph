@@ -171,7 +171,7 @@ window.MINGGU_PERTAMA = (() => {
   }
   const isi = (info, r) => dariRancangan(info, r) || templat(info, r);
 
-  // Jana RPH minggu ini: gantikan isi RPH pada hari program
+  // Jana RPH minggu ini: gantikan isi RPH pada hari program (Program Pembentukan Karakter ikut RPT sendiri sejak minggu 1)
   let aktifJana = false;
   if (typeof sb !== "undefined" && sb.from) {
     const asalFrom = sb.from.bind(sb);
@@ -182,7 +182,7 @@ window.MINGGU_PERTAMA = (() => {
         q.insert = (baris, ...o) => {
           if (!aktifJana) return ins(baris, ...o);
           aktifJana = false;
-          return ins((Array.isArray(baris) ? baris : [baris]).map((r) => { const p = pada(r.tarikh, r.kelas, r.subjek_id); return p ? { ...r, ...isi(p, r) } : r; }), ...o);
+          return ins((Array.isArray(baris) ? baris : [baris]).map((r) => { const p = !/pembentukan karakter/i.test(r.subjek_nama || "") && pada(r.tarikh, r.kelas, r.subjek_id); return p ? { ...r, ...isi(p, r) } : r; }), ...o);
         };
       }
       return q;
