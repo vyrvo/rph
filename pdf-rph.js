@@ -42,6 +42,7 @@
 
   async function janaBlob(r) {
     await muat();
+    await window.KARAKTER?.sedia([r]); // RPH karakter: sertakan laporan & gambar
     const html = htmlUntuk(r, await guruUntuk(r.user_id));
     const bekas = document.createElement("div");
     // Lebar kandungan A4 (210mm − margin 12mm × 2 = 186mm ≈ 703px)

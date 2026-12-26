@@ -55,35 +55,11 @@
 .lk-buang{position:absolute;right:8px;top:8px;z-index:2;border:0;border-radius:99px;background:rgba(17,22,51,.78);color:#fff;font:600 .76rem Sora,sans-serif;padding:7px 12px;cursor:pointer}
 .lk-bekas{overflow:hidden;border-radius:12px;border:1px solid var(--garis);background:#fff}
 .lk-kertas{width:703px;padding:26px;box-sizing:content-box;background:#fff;transform-origin:0 0}
-.rph-cetak.lk{font-family:Arial,sans-serif;color:#111}
-.lk .lk-kep{display:flex;align-items:center;gap:12px;border-bottom:1.5px solid #333;padding-bottom:9px}
-.lk .lk-kep img{height:42px;max-width:90px;object-fit:contain}.lk .lk-kep b{display:block;font-size:11.5pt}.lk .lk-kep span{font-size:9pt;color:#555}
-.lk .lk-tajuk{text-align:center;font-weight:700;font-size:13pt;line-height:1.4;margin:16px 0 12px;color:#111}
-.lk table.lk-j{margin:0}.lk .lk-j th,.lk .lk-j td{border:1px solid #888;padding:7px 9px;font-size:10pt;line-height:1.5;color:#111}
-.lk .lk-j th{width:27%;background:#EAF1F1;font-size:8.5pt;letter-spacing:.05em;color:#444;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.lk .lk-j p{margin:7px 0 0;text-align:justify}
-.lk .lk-foto{display:grid;grid-template-columns:1fr 1fr;gap:12px}.lk .lk-foto img{display:block;width:100%;height:186px;object-fit:cover;border-radius:7px;border:1px solid #bbb;box-sizing:border-box}
-.lk .lk-foto.satu{grid-template-columns:minmax(0,65%)}.lk .lk-foto.satu img{height:210px}
-.lk .lk-ttd{display:grid;grid-template-columns:1fr 1fr;gap:60px;margin-top:20px;font-size:10pt}.lk .lk-ttd i{display:block;height:46px;border-bottom:1px solid #555;margin-bottom:6px}
-.lk .lk-ttd small{font-size:9pt;color:#444;display:block;min-height:1.4em}
-.lk tr,.lk .lk-ttd{break-inside:avoid}
-/* catatan panjang: rapatkan supaya kekal satu muka surat */
-.lk.padat .lk-j th,.lk.padat .lk-j td{padding:4px 9px;line-height:1.32}.lk.padat .lk-j td{font-size:9.6pt}.lk.padat .lk-foto img{height:150px}.lk.padat .lk-ttd{margin-top:14px}.lk.padat .lk-ttd i{height:38px}.lk.padat .lk-tajuk{margin:10px 0 8px}
-html body .lk .lk-ttd :is(small,b),html body .lk .lk-kep b{color:#222}
 @media print{.toast{display:none!important}}`;
   document.head.append(css);
 
   /* ---------- Bantuan ---------- */
-  const TITIK = (t) => { const [j, m] = t.split(":").map(Number); return `${j % 12 || 12}.${String(m).padStart(2, "0")}`; };
-  const waktu = (t) => { const j = +t.slice(0, 2); return j < 12 ? "pagi" : j < 14 ? "tengah hari" : j < 19 ? "petang" : "malam"; };
-  const minit = (t) => { const [j, m] = t.split(":").map(Number); return j * 60 + m; };
-  function masaBM(a, b) {
-    if (!a) return "-";
-    a = a.slice(0, 5); b = (b || "").slice(0, 5);
-    if (!b) return `${TITIK(a)} ${waktu(a)}`;
-    const beza = minit(b) - minit(a);
-    return `${TITIK(a)}${waktu(a) === waktu(b) ? "" : " " + waktu(a)} – ${TITIK(b)} ${waktu(b)}${beza > 0 ? ` (${beza} minit)` : ""}`;
-  }
+  const { masaBM } = K, minit = (t) => { const [j, m] = t.split(":").map(Number); return j * 60 + m; };
   const tambah15 = (t) => { const n = minit(t) + 15; return `${String(Math.floor(n / 60) % 24).padStart(2, "0")}:${String(n % 60).padStart(2, "0")}`; };
   const slotPpk = () => S.jadual.filter((j) => K.ialah(j));
   const semuaKelas = () => [...new Set([...slotPpk().map((j) => j.kelas), ...(Array.isArray(S.sekolah?.kelas) ? S.sekolah.kelas : []).flatMap((d) => d.kelas || []), ...S.jadual.map((j) => j.kelas)])].filter(Boolean);
@@ -106,7 +82,7 @@ html body .lk .lk-ttd :is(small,b),html body .lk .lk-kep b{color:#222}
   // Perancangan guru sendiri (RPH) bagi tarikh & kelas ini mengatasi RPT
   async function daripadaRph(tarikh, kelas) {
     if (!tarikh || !kelas) return null;
-    const { data } = await sb.from("rph").select("id,tarikh,masa_mula,masa_tamat,kelas,bilangan_murid,tema,tajuk,sp_teks,aktiviti,subjek_nama").eq("user_id", S.user.id).eq("tarikh", tarikh).eq("kelas", kelas).ilike("subjek_nama", "%pembentukan karakter%").order("masa_mula").limit(1);
+    const { data } = await sb.from("rph").select("*").eq("user_id", S.user.id).eq("tarikh", tarikh).eq("kelas", kelas).ilike("subjek_nama", "%pembentukan karakter%").order("masa_mula").limit(1);
     const r = data?.[0];
     if (!r || !(r.sp_teks || r.tajuk)) return null;
     const amalan = r.sp_teks || "", kod = /^[A-Z]\d+E\d+N\d+(?:\.\d+)?/.exec(amalan)?.[0] || "", tema = (r.tema || "").toLowerCase().split(/\s*,\s*/);
@@ -170,34 +146,22 @@ html body .lk .lk-ttd :is(small,b),html body .lk .lk-kep b{color:#222}
     return blob;
   }
 
-  /* ---------- Kertas A4 ---------- */
-  function kertas(r, gambar, guru) {
-    const sek = S.sekolah, men = r.peringkat === "menengah", nama = sek?.nama || guru?.tetapan?.nama_sekolah || "";
-    const amalan = (r.amalan || "").trim().replace(/\.$/, "");
-    const kod = [r.kod, r.tajuk].filter(Boolean).map(esc).join(" | ");
-    const situasi = r.konteks || amalan ? `Situasi${r.konteks ? ` (${esc(r.konteks)})` : ""}${amalan ? `: ${esc(amalan)}.` : ""}` : "";
-    return `<div class="halaman rph-cetak lk ${(r.catatan || "").length > 850 ? "padat" : ""}">
-      <div class="lk-kep">${sek?.logo_url ? `<img src="${esc(sek.logo_url)}" alt="">` : ""}<div><b>${esc(nama)}${sek?.kod_sekolah ? ` (${esc(sek.kod_sekolah)})` : ""}</b><span>Rekod Program Pembentukan Karakter · Vyrvo RPH</span></div></div>
-      <div class="lk-tajuk">PELAKSANAAN<br>PROGRAM PEMBENTUKAN KARAKTER (15 MINIT)<br>SEKOLAH ${men ? "MENENGAH" : "RENDAH"}</div>
-      <table class="lk-j">
-        <tr><th>TARIKH</th><td>${r.tarikh ? tarikhBM(r.tarikh) : "-"}${r.minggu ? ` · M${String(r.minggu).padStart(2, "0")}` : ""}</td></tr>
-        <tr><th>MASA</th><td>${masaBM(r.masa_mula, r.masa_tamat)}</td></tr>
-        <tr><th>${men ? "TINGKATAN" : "TAHUN / KELAS"}</th><td>${esc(r.kelas || "-")}</td></tr>
-        <tr><th>ELEMEN TERAS KARAKTER</th><td>${K.ELEMEN.map((e) => `${(r.elemen || []).includes(e) ? "☑" : "☐"} ${e}`).join("<br>")}</td></tr>
-        <tr><th>CATATAN AKTIVITI</th><td>${kod ? `<b>${kod}</b>` : ""}${kod && situasi ? " – " : ""}${situasi}${r.catatan ? `<p>${nl(r.catatan)}</p>` : ""}${!kod && !situasi && !r.catatan ? "&nbsp;" : ""}</td></tr>
-        <tr><th>GAMBAR PELAKSANAAN</th><td>${gambar.length ? `<div class="lk-foto ${gambar.length === 1 ? "satu" : ""}">${gambar.map((u) => `<img src="${esc(u)}" alt="">`).join("")}</div>` : "Tiada gambar"}</td></tr>
-      </table>
-      <div class="lk-ttd"><div>Disediakan oleh:<i></i><b>${esc(guru?.nama || "")}</b><small>Guru ${r.kelas_ganti ? "Ganti " : ""}Program Pembentukan Karakter</small></div>
-        <div>Disemak oleh:<i></i><small>Nama:</small><small>Jawatan:</small></div></div>
-    </div>`;
-  }
+  /* ---------- Cetakan: dokumen yang sama dengan RPH (rph-karakter.js) ---------- */
   async function cetakLaporan(senarai) {
-    const bekas = document.getElementById("cetak");
-    const hal = [];
-    for (const { r, guru, gambar } of senarai) hal.push(kertas(r, gambar || await urlGambar(r.gambar), guru));
+    const bekas = document.getElementById("cetak"), hal = [];
+    const lap = senarai.map((x) => x.r);
+    const rph = (semak(await sb.from("rph").select("*").in("user_id", [...new Set(lap.map((x) => x.user_id))]).in("tarikh", [...new Set(lap.map((x) => x.tarikh))]).ilike("subjek_nama", "%pembentukan karakter%")) || []);
+    for (const { r, guru, gambar } of senarai) hal.push(K.dokumen(rph.find((x) => x.user_id === r.user_id && x.tarikh === r.tarikh && x.kelas === r.kelas) || null, r, gambar || await urlGambar(r.gambar), guru));
     bekas.innerHTML = hal.join("");
     await Promise.all([...bekas.querySelectorAll("img")].map((i) => (i.complete ? null : new Promise((ok) => { i.onload = i.onerror = ok; setTimeout(ok, 8000); }))));
     window.print();
+  }
+  // Selepas laporan disimpan: PDF RPH (semakan & Google Drive) dijana semula dengan bahagian laporan yang sudah lengkap
+  async function lengkapkanRph(rph, catatan) {
+    if (!rph?.id || rph.diarkib_pada) return;
+    if (["dihantar", "disahkan"].includes(rph.status)) { await window.PDF_RPH?.janaSimpan(rph); await new Promise((ok) => setTimeout(ok, 600)); }
+    // refleksi bukan medan yang memerlukan semakan semula; kemas kini ini juga menandakan salinan Drive perlu diganti
+    semak(await sb.from("rph").update({ refleksi: catatan || null }).eq("id", rph.id).select("id").single());
   }
 
   /* ---------- Senarai ---------- */
@@ -211,7 +175,7 @@ html body .lk .lk-ttd :is(small,b),html body .lk .lk-kep b{color:#222}
     const nama = new Map([[S.user.id, S.profil]]);
     if (guruTab && data.length) (semak(await sb.from("profil").select("id,nama,jawatan,tetapan").in("id", [...new Set(data.map((x) => x.user_id))])) || []).forEach((g) => nama.set(g.id, g));
     const kump = new Map(); data.forEach((x) => { const m = x.minggu || 0; kump.set(m, [...(kump.get(m) || []), x]); });
-    app().innerHTML = `<div class="baris ruang"><div><h1>Laporan Karakter</h1><p class="kecil">Laporan pelaksanaan Program Pembentukan Karakter 15 minit, dengan catatan dan gambar.</p></div>
+    app().innerHTML = `<div class="baris ruang"><div><h1>Laporan Karakter</h1><p class="kecil">Isi bahagian laporan dalam dokumen RPH karakter pada hari kelas berlangsung.</p></div>
         <div class="baris"><a class="btn" href="#karakter?baru=1&ganti=1">+ Laporan kelas ganti</a></div></div>
       ${bolehGuru ? `<div class="tab"><button class="${guruTab ? "" : "aktif"}" data-g="">Laporan saya</button><button class="${guruTab ? "aktif" : ""}" data-g="1">Laporan guru</button></div>` : ""}
       ${!guruTab && tunggu.length ? `<div class="rp-minggu"><h3>Menunggu laporan <span class="kecil">${tunggu.length} kelas</span></h3></div>
@@ -249,6 +213,8 @@ html body .lk .lk-ttd :is(small,b),html body .lk .lk-kep b{color:#222}
     }
     let rpt = r.kelas ? await rancangan(r.tarikh, r.kelas) : null;
     if (!r.id && rpt) Object.assign(r, { elemen: rpt.elemen, kod: rpt.kod, tajuk: rpt.tajuk, konteks: rpt.konteks, amalan: rpt.amalan });
+    const ikutRph = () => rpt?.rph && { elemen: rpt.elemen, kod: rpt.kod, tajuk: rpt.tajuk, konteks: rpt.konteks, amalan: rpt.amalan };
+    if (rpt?.rph) Object.assign(r, ikutRph());
     if (!r.id && rpt?.rph) Object.assign(r, { masa_mula: rpt.rph.masa_mula || r.masa_mula, masa_tamat: rpt.rph.masa_tamat || r.masa_tamat, bilangan_murid: rpt.rph.bilangan_murid });
     const lamaUrl = await urlGambar(r.gambar).catch(() => []);
     // Slot gambar: {laluan,url} sedia ada, atau {blob,url} baharu
@@ -256,16 +222,17 @@ html body .lk .lk-ttd :is(small,b),html body .lk .lk-kep b{color:#222}
     const pilih = new Set(SEMUA_AYAT.filter((a) => (r.catatan || "").includes(a)));
     let auto = !r.catatan; // catatan disusun sendiri selagi guru belum menaipnya
 
-    app().innerHTML = `<div class="baris ruang"><div><h1>${r.id ? "Laporan Karakter" : "Laporan karakter baharu"}</h1><p class="kecil">Isi selepas sesi selesai. Pratonton menunjukkan cetakan sebenar.</p></div>
+    app().innerHTML = `<div class="baris ruang"><div><h1>${r.id ? "Laporan Karakter" : "Isi laporan karakter"}</h1><p class="kecil">Laporan melengkapkan bahagian B dalam dokumen RPH yang sama.</p></div>
         <div class="baris"><a class="btn garis" href="#karakter">← Senarai</a></div></div>
       <div class="lk-susun"><form id="fLk" class="lk-borang" autocomplete="off">
-        <div class="kad"><h2>Maklumat sesi</h2>
+        <div class="kad" id="lkRph" hidden></div>
+        <div class="kad" data-sesi><h2>Maklumat sesi</h2>
           <div class="lk-g"><div><label for="lkT">Tarikh</label><input id="lkT" name="tarikh" type="date" required value="${esc(r.tarikh)}"></div>
             <div><label for="lkK">${menengah() ? "Tingkatan" : "Kelas"}</label><input id="lkK" name="kelas" required maxlength="60" list="lkKelas" value="${esc(r.kelas)}"><datalist id="lkKelas">${semuaKelas().map((k) => `<option value="${esc(k)}">`).join("")}</datalist></div>
             <div><label for="lkM">Masa mula</label><input id="lkM" name="masa_mula" type="time" value="${masa(r.masa_mula)}"></div>
             <div><label for="lkH">Masa tamat</label><input id="lkH" name="masa_tamat" type="time" value="${masa(r.masa_tamat)}"></div></div>
           <label class="lk-ganti"><input type="checkbox" name="kelas_ganti" ${r.kelas_ganti ? "checked" : ""}> Dilaksanakan semasa kelas ganti</label></div>
-        <div class="kad"><h2>Aktiviti</h2><div id="lkRpt"></div>
+        <div class="kad" data-sesi><h2>Aktiviti</h2><div id="lkRpt"></div>
           <label>Elemen teras karakter</label><div class="lk-tanda">${K.ELEMEN.map((e) => `<label><input type="checkbox" name="elemen" value="${e}" ${r.elemen.includes(e) ? "checked" : ""}> ${e}</label>`).join("")}</div>
           <div class="lk-g"><div><label for="lkKod">Kod amalan</label><input id="lkKod" name="kod" maxlength="30" value="${esc(r.kod)}"></div><div><label for="lkKon">Situasi / konteks</label><input id="lkKon" name="konteks" maxlength="120" value="${esc(r.konteks)}"></div></div>
           <label for="lkTj">Tajuk aktiviti</label><input id="lkTj" name="tajuk" maxlength="200" value="${esc(r.tajuk)}">
@@ -278,14 +245,14 @@ html body .lk .lk-ttd :is(small,b),html body .lk .lk-kep b{color:#222}
           <label for="lkC" style="margin-top:14px">Catatan aktiviti</label><textarea id="lkC" name="catatan" rows="8" maxlength="1400">${esc(r.catatan)}</textarea></div>
         <div class="kad"><h2>Gambar pelaksanaan</h2><p class="kecil">Sehingga 2 gambar. Gambar dikecilkan sendiri dan hanya boleh dilihat oleh anda, penyemak dan admin sekolah.</p><div class="lk-gambar" id="lkG"></div></div>
         <div class="melekat"><div class="baris"><button class="btn">Simpan</button><button type="button" class="btn garis" id="lkCetak">🖨️ Simpan &amp; cetak</button>${r.id ? `<button type="button" class="btn merah" id="lkPadam">Padam</button>` : ""}</div></div>
-      </form><aside class="lk-pra no-print"><div class="kad"><h2>Pratonton</h2><div class="lk-bekas"><div class="lk-kertas"></div></div></div></aside></div>`;
+      </form><aside class="lk-pra no-print"><div class="kad"><h2>Pratonton dokumen</h2><div class="lk-bekas"><div class="lk-kertas"></div></div></div></aside></div>`;
 
     const f = $("#fLk"), v = (k) => f.elements[k].value.trim(), no = (k) => (v(k) === "" ? null : Math.max(0, Math.round(+v(k))));
     const baca = () => ({ tarikh: v("tarikh"), minggu: v("tarikh") ? mingguKe(v("tarikh")) : null, kelas: v("kelas"), masa_mula: v("masa_mula") || null, masa_tamat: v("masa_tamat") || null, peringkat: menengah() ? "menengah" : "rendah",
       kelas_ganti: f.elements.kelas_ganti.checked, elemen: [...f.querySelectorAll("[name=elemen]:checked")].map((x) => x.value), kod: v("kod"), tajuk: v("tajuk"), konteks: v("konteks"), amalan: v("amalan"), bilangan_murid: no("bilangan_murid"), hadir: no("hadir"), catatan: v("catatan").slice(0, 1600) });
     const bekas = $(".lk-bekas"), kt = $(".lk-kertas");
     const skala = () => { const s = bekas.clientWidth / 755; kt.style.transform = `scale(${s})`; bekas.style.height = kt.offsetHeight * s + "px"; };
-    const pratonton = () => { kt.innerHTML = kertas(baca(), foto.filter(Boolean).map((x) => x.url), S.profil); skala(); };
+    const pratonton = () => { kt.innerHTML = K.dokumen(rpt?.rph || null, baca(), foto.filter(Boolean).map((x) => x.url), S.profil); skala(); };
     new ResizeObserver(() => kt.isConnected && skala()).observe(bekas);
     const susun = () => { if (auto) f.elements.catatan.value = [ayatHadir(baca()), ...SEMUA_AYAT.filter((a) => pilih.has(a))].filter(Boolean).join(" "); };
     // Selepas guru menaip sendiri: tukar hanya ayat kehadiran / ayat yang ditekan, jangan sentuh ayat guru
@@ -303,13 +270,19 @@ html body .lk .lk-ttd :is(small,b),html body .lk .lk-kep b{color:#222}
     }));
 
     function kadRpt() {
-      $("#lkRpt").innerHTML = rpt?.rph ? `<p class="kecil">Diisi daripada <a href="#rph?id=${rpt.rph.id}">RPH anda</a>. Ubah jika pelaksanaan berbeza daripada rancangan.</p>` : rpt ? `<label for="lkS">Sesi daripada RPT</label><select id="lkS">${Array.from({ length: rpt.jumlah }, (_, i) => `<option value="${i}" ${i === rpt.sesi ? "selected" : ""}>Sesi ${i + 1}</option>`).join("")}</select>` : `<p class="kecil">Tiada RPT karakter untuk kelas dan minggu ini. Isi sendiri di bawah.</p>`;
+      const x = rpt?.rph, kad = $("#lkRph");
+      // Ada RPH: perancangan sudah lengkap, guru hanya isi bahagian laporan
+      f.querySelectorAll("[data-sesi]").forEach((d) => (d.hidden = !!x)); kad.hidden = !x;
+      if (x) kad.innerHTML = `<div class="baris ruang"><h2 style="margin:0">Perancangan</h2><a class="btn kecil garis" href="#rph?id=${x.id}">Buka RPH</a></div>
+        <p style="margin:10px 0 2px"><b>${esc(x.kelas)}</b> · ${tarikhBM(x.tarikh)}, ${masaBM(x.masa_mula, x.masa_tamat)}</p><p class="kecil" style="margin:0">${esc([rpt.kod, rpt.tajuk].filter(Boolean).join(" | "))}</p>`;
+      $("#lkRpt").innerHTML = rpt ? `<label for="lkS">Sesi daripada RPT</label><select id="lkS">${Array.from({ length: rpt.jumlah }, (_, i) => `<option value="${i}" ${i === rpt.sesi ? "selected" : ""}>Sesi ${i + 1}</option>`).join("")}</select>` : `<p class="kecil">Tiada RPT karakter untuk kelas dan minggu ini. Isi sendiri di bawah.</p>`;
       if ($("#lkS")) $("#lkS").onchange = (e) => ambil(+e.target.value);
     }
     async function ambil(sesi) {
       const t = v("tarikh"), k = v("kelas"), d = t && k ? await (sesi == null ? rancangan(t, k) : daripadaRpt(t, k, sesi).catch(() => null)) : null;
       if (!f.isConnected || t !== v("tarikh") || k !== v("kelas")) return;
       rpt = d; kadRpt();
+      if (d?.rph) { f.elements.masa_mula.value = masa(d.rph.masa_mula); f.elements.masa_tamat.value = masa(d.rph.masa_tamat); }
       if (d) { ["kod", "tajuk", "konteks", "amalan"].forEach((x) => (f.elements[x].value = d[x])); f.querySelectorAll("[name=elemen]").forEach((x) => (x.checked = d.elemen.includes(x.value))); }
       pratonton();
     }
@@ -333,7 +306,7 @@ html body .lk .lk-ttd :is(small,b),html body .lk .lk-kep b{color:#222}
       })));
     }
 
-    async function simpan() {
+    async function simpan(sebelumCetak) {
       const d = baca();
       if (!d.tarikh || !d.kelas) throw new Error("Isi tarikh dan kelas dahulu.");
       if (mulaPada(d.tarikh, d.masa_mula) > new Date()) throw new Error("Kelas ini belum bermula. Laporan diisi semasa atau selepas kelas.");
@@ -350,16 +323,20 @@ html body .lk .lk-ttd :is(small,b),html body .lk .lk-kep b{color:#222}
       if (baharu.join() !== lama.join()) { semak(await sb.from("laporan_karakter").update({ gambar: baharu }).eq("id", r.id).select("id").single()); r.gambar = baharu; }
       if (buang.length) sb.storage.from(BALDI).remove(buang).then((x) => x?.error && console.error(x.error));
       toast("Laporan disimpan"); muatMenunggu(true).then(() => binaNav()).catch(() => {});
+      if (rpt?.rph) {
+        const kerja = lengkapkanRph(rpt.rph, d.catatan).catch((e) => console.error("Dokumen RPH:", e));
+        if (sebelumCetak === true) await kerja; // PDF & cetakan berkongsi ruang cetak yang sama
+      }
       // Kekal di borang; muat semula dan butang kembali membuka laporan yang sama
       if (!p.id) { history.replaceState(null, "", `#karakter?id=${r.id}`); p.id = r.id; }
     }
-    f.onsubmit = (e) => { e.preventDefault(); cuba(simpan, f.querySelector(".melekat .btn")); };
-    $("#lkCetak").onclick = (e) => { if (f.reportValidity()) cuba(async () => { await simpan(); await cetakLaporan([{ r, guru: S.profil, gambar: foto.filter(Boolean).map((x) => x.url) }]); }, e.currentTarget); };
+    f.onsubmit = (e) => { e.preventDefault(); cuba(() => simpan(), f.querySelector(".melekat .btn")); };
+    $("#lkCetak").onclick = (e) => { if (f.reportValidity()) cuba(async () => { await simpan(true); await cetakLaporan([{ r, guru: S.profil, gambar: foto.filter(Boolean).map((x) => x.url) }]); }, e.currentTarget); };
     if ($("#lkPadam")) $("#lkPadam").onclick = (e) => {
       if (!confirm("Padam laporan ini berserta gambarnya? Tindakan ini tidak boleh dibatalkan.")) return;
       cuba(async () => {
         if (r.gambar.length) semak(await sb.storage.from(BALDI).remove(r.gambar));
-        semak(await sb.from("laporan_karakter").delete().eq("id", r.id)); simpananRph.pada = 0; toast("Laporan dipadam"); location.hash = "#karakter";
+        semak(await sb.from("laporan_karakter").delete().eq("id", r.id)); simpananRph.pada = 0; toast("Laporan dipadam"); if (rpt?.rph) lengkapkanRph(rpt.rph, null).catch((x) => console.error(x)); location.hash = "#karakter";
       }, e.currentTarget);
     };
     kadRpt(); lukisFoto(); susun(); pratonton();
