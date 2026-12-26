@@ -59,6 +59,13 @@
         "Tekan <b>Simpan</b>. Guna <b>Salin ke kelas/tarikh lain</b> jika RPH yang sama digunakan untuk kelas lain.",
       ],
       tip: "Di telefon, tekan ikon 🎤 pada ruangan teks untuk menaip dengan suara." },
+    { id: "karakter", tajuk: "Laporan karakter", ringkas: "Laporan pelaksanaan Program Pembentukan Karakter dengan catatan dan gambar.", label: "Pengguna", pergi: ["karakter", "Buka Laporan Karakter"],
+      langkah: [
+        "Buka <b>Laporan Karakter</b> dan tekan <b>+ Laporan baharu</b>.",
+        "Pilih tarikh dan kelas. Elemen, kod amalan dan tajuk diisi daripada RPT jika ada.",
+        "Isi bilangan murid dan kehadiran, kemudian tekan perkara yang berlaku dalam sesi. Ayat catatan disusun sendiri dan boleh diubah.",
+        "Tambah sehingga dua gambar, kemudian tekan <b>Simpan &amp; cetak</b>.",
+      ] },
     { id: "hantar", tajuk: "Hantar untuk semakan", ringkas: "Hantar RPH kepada GB/PK dan ikuti statusnya.", label: "Pengguna", pergi: ["minggu", "Buka RPH Mingguan"],
       langkah: [
         "Dalam RPH, tekan <b>Hantar untuk semakan</b>. Untuk semua RPH seminggu, tekan <b>Hantar semua untuk semakan</b> di RPH Mingguan.",
