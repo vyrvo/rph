@@ -99,10 +99,6 @@
 .mik.dengar{background:var(--merah);color:#fff;border-color:var(--merah);animation:denyut 1s infinite}
 @keyframes denyut{50%{box-shadow:0 0 0 8px rgba(229,72,77,.2)}}
 .ada-mik{position:relative}.ada-mik textarea{padding-right:48px}
-/* ---- Peralihan halaman ---- */
-#app.masuk-hal>*{animation:halMasuk .28s ease both}
-@keyframes halMasuk{from{opacity:0;transform:translateY(8px)}}
-@media (prefers-reduced-motion:reduce){#app.masuk-hal>*{animation:none}}
 /* ---- Suis tema ---- */
 .tema-suis{display:inline-grid;place-items:center;width:32px;height:28px;margin:6px 0 8px 0;border-radius:99px;border:1px solid rgba(255,255,255,.2);background:transparent;color:#cfd3ef;cursor:pointer;font-size:14px;vertical-align:top}
 .sisi-kaki .tema-baris{display:flex;gap:6px;align-items:center;padding:0 12px}
@@ -179,7 +175,6 @@ body.gelap .gy-tema button,body.gelap .gy-susun button{background:#1d2350;color:
     document.querySelectorAll(".nav-bawah a").forEach((a) => a.classList.toggle("aktif", a.getAttribute("href") === "#" + halaman() || (a.getAttribute("href") === "#minggu" && ["rph", "arkib"].includes(halaman()))));
     const fab = document.querySelector(".fab"); if (fab) fab.hidden = !["utama", "minggu", "arkib"].includes(halaman());
     document.body.classList.remove("sisi-buka");
-    const app = document.getElementById("app"); app.classList.remove("masuk-hal"); void app.offsetWidth; app.classList.add("masuk-hal");
   });
 
   /* ---------- Minggu: senarai ikut hari + leret ---------- */
