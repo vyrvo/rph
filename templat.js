@@ -17,18 +17,33 @@
 .rph-cetak td[dir=auto]{unicode-bidi:plaintext}
 .rph-cetak.rtl-penuh th,.rph-cetak.rtl-penuh td{text-align:right}
 .rph-cetak.rtl-penuh .kepala{flex-direction:row-reverse;text-align:right}
-.tp-susun{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:16px;align-items:start}
-.tp-kumpulan{margin:0 0 14px}
+.tp-susun{display:grid;grid-template-columns:minmax(0,332px) minmax(0,1fr);gap:14px;align-items:start}
+.tp-susun>*{min-width:0}
+.tp-kumpulan{margin:0 0 20px}
 .tp-kumpulan h3{margin:0 0 6px;font-size:.78rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--kelabu)}
 .tp-suis{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 2px;border-bottom:1px solid var(--garis,#E3E5EF);font-size:.88rem;margin:0;cursor:pointer}
-.tp-suis input{width:auto;margin:0;accent-color:var(--ungu,#6d4aff);transform:scale(1.15)}
-.tp-suis.wajib{opacity:.55;cursor:default}
+.tp-suis:last-child{border-bottom:0}
+html body .tp-suis input{appearance:none;-webkit-appearance:none;flex:none;width:38px;height:22px;min-height:0;margin:0;padding:0;border:0;border-radius:99px;background:#C3C7DA;position:relative;cursor:pointer;transition:background .2s;box-shadow:none}
+html body .tp-suis input::after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .2s}
+html body .tp-suis input:checked{background:var(--ungu,#6d4aff)}
+html body .tp-suis input:checked::after{left:19px}
+body.gelap .tp-suis input:not(:checked){background:#3A4170}
+.tp-suis input:focus-visible,.tp-tab button:focus-visible{outline:2px solid var(--ungu,#6d4aff);outline-offset:2px}
+.tp-tab{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;margin:0 0 18px;border-radius:14px;background:color-mix(in srgb,var(--garis,#E3E5EF) 45%,transparent)}
+.tp-tab button{display:flex;align-items:center;justify-content:center;gap:5px;min-height:38px;padding:6px 2px;border:0;border-radius:10px;background:none;color:var(--kelabu);font:inherit;font-size:.76rem;font-weight:600;white-space:nowrap;cursor:pointer}
+.tp-tab button svg{flex:none}
+.tp-tab button[aria-selected=true]{background:var(--kad,#fff);color:var(--teks);box-shadow:0 1px 4px rgba(20,24,60,.16)}
+body.gelap .tp-tab button[aria-selected=true]{background:var(--ungu);color:#fff}
+.tp-susun [data-rp][hidden],.tp-susun [hidden]{display:none!important}
+.tp-simpan{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 0;padding-top:16px;border-top:1px solid var(--garis,#E3E5EF)}
+.tp-simpan .btn{margin:0}
+.tp-suis.wajib{opacity:.55;cursor:default}html body .tp-suis.wajib input{cursor:default}
 .tp-pratonton{position:sticky;top:12px}
 .tp-alat{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:10px}
 .tp-alat select{width:auto;margin:0}
-.tp-kertas{background:#fff;border:1px solid var(--garis,#E3E5EF);border-radius:12px;box-shadow:0 6px 24px rgba(17,22,51,.08);padding:28px 30px;max-height:78vh;overflow:auto}
-.tp-kertas .rph-cetak{max-width:760px;margin:0 auto}
-@media (max-width:980px){.tp-susun{grid-template-columns:1fr}.tp-pratonton{position:static}}`;
+.tp-kertas{background:#fff;border:1px solid var(--garis,#E3E5EF);border-radius:12px;box-shadow:0 6px 24px rgba(17,22,51,.08);padding:18px;max-height:78vh;overflow:auto}
+.tp-kertas .rph-cetak{width:703px;margin:0 auto}
+@media (max-width:980px){.tp-susun{grid-template-columns:minmax(0,1fr)}.tp-pratonton{position:static}}`;
   document.head.append(gaya);
 
   /* ---------- Definisi bahagian ---------- */
@@ -40,6 +55,16 @@
     ["Elemen", [["bbm", "BBM"], ["emk", "EMK"], ["nilai", "Nilai murni"], ["kbat", "KBAT / i-Think"], ["pak21", "PAK21"], ["pentaksiran", "Pentaksiran"]]],
     ["Penutup", [["refleksi", "Refleksi & tindakan susulan"], ["ulasan", "Ulasan penyemak"], ["tandatangan", "Ruang tandatangan"], ["kaki", "Nota \"Dijana oleh Vyrvo RPH\""]]],
   ];
+  // Tab reka bentuk (corak sama dengan Vyrvo Jadual) dan kumpulan BAHAGIAN dalam setiap tab. "Kepala" dipapar dalam tab Header.
+  const TAB = [
+    ["umum", "Umum", '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>'],
+    ["header", "Header", '<rect x="3" y="4" width="18" height="6" rx="1.5"/><path d="M3 15h18M3 20h12"/>'],
+    ["jadual", "Jadual", '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/>'],
+    ["kandungan", "Kandungan", '<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>', ["Maklumat kelas", "Kurikulum"]],
+    ["aktiviti", "Aktiviti", '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>', ["Aktiviti", "Elemen"]],
+    ["sah", "Pengesahan", '<path d="M3 17c3-6 5-9 6.5-9S10 15 12 15s2-3 3.500-3 1.500 2 5.500 2M3 21h18"/>', ["Penutup"]],
+  ];
+  let tabTp = "umum";
   const LALAI = Object.fromEntries(BAHAGIAN.flatMap(([, s]) => s.map(([k]) => [k, true])));
   const templat = (sumber) => {
     const t = sumber || S.sekolah?.templat_rph || {};
@@ -186,32 +211,49 @@
     menu.querySelectorAll("a").forEach((x) => x.classList.toggle("aktif", x === pautan));
     pautan.scrollIntoView({ block: "nearest", inline: "nearest" });
     const t = templat();
+    const kumpulan = (nama, tajuk = nama) => `<div class="tp-kumpulan"><h3>${tajuk}</h3>${BAHAGIAN.find((x) => x[0] === nama)[1].map(([k, l, wajib]) =>
+      `<label class="tp-suis${wajib ? " wajib" : ""}"><span>${l}${wajib ? " (wajib)" : ""}</span><input type="checkbox" role="switch" data-m="${k}" ${t.medan[k] ? "checked" : ""} ${wajib ? "disabled" : ""}></label>`).join("")}</div>`;
     $(".sek-isi").innerHTML = `<div class="tp-susun">
       <div class="kad"><h2>Templat RPH</h2>
-        <p class="kecil">Pilih bahagian yang dipaparkan dalam cetakan dan PDF RPH semua guru di sekolah ini. Isian guru tidak dipadam; bahagian yang dimatikan hanya tidak dicetak.</p>
-        <label>Tajuk dokumen</label><input id="tpTajuk" value="${esc(t.tajuk)}">
-        ${BAHAGIAN.map(([nama, s]) => `<div class="tp-kumpulan"><h3>${nama}</h3>${s.map(([k, l, wajib]) =>
-          `<label class="tp-suis${wajib ? " wajib" : ""}"><span>${l}${wajib ? " (wajib)" : ""}</span><input type="checkbox" data-m="${k}" ${t.medan[k] ? "checked" : ""} ${wajib ? "disabled" : ""}></label>`).join("")}</div>`).join("")}
-        <div class="tp-kumpulan"><h3>Bahasa label</h3>
-          <label class="tp-suis"><span>Label ikut bahasa subjek (cth. Arab, Jawi, Inggeris, Cina, Tamil)</span><input type="checkbox" id="tpLabel" ${t.label_bahasa ? "checked" : ""}></label></div>
-        <div class="tp-kumpulan"><h3>Bahasa Arab & Pendidikan Islam (Jawi)</h3>
-          <p class="kecil" style="margin:0 0 6px">Teks tulisan Arab/Jawi sentiasa ditulis kanan-ke-kiri dalam ruangannya, manakala susun atur borang bermula dari kiri.</p>
-          <label class="tp-suis"><span>Terbalikkan susun atur borang (kanan-ke-kiri penuh)</span><input type="checkbox" id="tpRtl" ${t.rtl_penuh ? "checked" : ""}></label></div>
+        <p class="kecil">Reka bentuk cetakan dan PDF RPH untuk semua guru di sekolah ini. Isian guru tidak dipadam; bahagian yang dimatikan hanya tidak dicetak.</p>
+        <div class="tp-tab" role="tablist" aria-label="Reka bentuk">${TAB.map(([k, l, ik]) => `<button type="button" role="tab" data-rt="${k}"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ik}</svg><span>${l}</span></button>`).join("")}</div>
+        <div data-rp="header"><div class="tp-kumpulan"><h3>Tajuk dokumen</h3><input id="tpTajuk" aria-label="Tajuk dokumen" value="${esc(t.tajuk)}" style="margin:0"></div></div>
         <div id="gyPanel">${window.GAYA_RPH ? GAYA_RPH.ui(t.gaya) : ""}</div>
-        <p class="baris" style="margin-top:14px"><button class="btn" id="bTpSimpan">Simpan templat</button><button class="btn garis" id="bTpLalai">Tetapkan semula</button></p></div>
+        <div data-rp="header" id="tpKepalaAsal">${kumpulan("Kepala", "Paparkan dalam header")}</div>
+        <div data-rp="umum">
+          <div class="tp-kumpulan"><h3>Bahasa label</h3>
+            <label class="tp-suis"><span>Label ikut bahasa subjek (cth. Arab, Jawi, Inggeris, Cina, Tamil)</span><input type="checkbox" role="switch" id="tpLabel" ${t.label_bahasa ? "checked" : ""}></label></div>
+          <div class="tp-kumpulan"><h3>Bahasa Arab & Pendidikan Islam (Jawi)</h3>
+            <p class="kecil" style="margin:0 0 6px">Teks tulisan Arab/Jawi sentiasa ditulis kanan-ke-kiri dalam ruangannya, manakala susun atur borang bermula dari kiri.</p>
+            <label class="tp-suis"><span>Terbalikkan susun atur borang (kanan-ke-kiri penuh)</span><input type="checkbox" role="switch" id="tpRtl" ${t.rtl_penuh ? "checked" : ""}></label></div></div>
+        ${TAB.filter((x) => x[3]).map(([k, , , isi]) => `<div data-rp="${k}">${isi.map((n) => kumpulan(n)).join("")}</div>`).join("")}
+        <p class="tp-simpan"><button class="btn" id="bTpSimpan">Simpan templat</button><button class="btn garis" id="bTpLalai">Tetapkan semula</button></p></div>
       <div class="tp-pratonton"><div class="tp-alat"><b>Pratonton</b>
         <select id="tpContoh"><option value="bm">Contoh: Bahasa Melayu</option><option value="ba">Contoh: Bahasa Arab</option><option value="pi">Contoh: Pendidikan Islam (Jawi)</option><option value="bi">Contoh: Bahasa Inggeris</option></select></div>
         <div class="tp-kertas" id="tpKertas"></div></div></div>`;
 
     const baca = () => ({ tajuk: $("#tpTajuk").value.trim() || "RANCANGAN PENGAJARAN HARIAN (RPH)", rtl_penuh: $("#tpRtl").checked, label_bahasa: $("#tpLabel").checked, gaya: window.GAYA_RPH ? GAYA_RPH.baca() : (t.gaya || null),
       medan: Object.fromEntries($$("[data-m]").map((c) => [c.dataset.m, c.checked])) });
-    const lukis = () => { $("#tpKertas").innerHTML = binaHalaman(CONTOH[$("#tpContoh").value], templat(baca()), S.sekolah, S.profil); };
+    // Pratonton dilukis pada lebar sebenar A4 (703 px selepas jidar) kemudian dikecilkan, supaya header & banner sama seperti cetakan
+    const muat = () => { const k = $("#tpKertas"), h = k?.firstElementChild; if (h) h.style.zoom = Math.min(1, (k.clientWidth - 38) / 703); };
+    const lukis = () => { $("#tpKertas").innerHTML = binaHalaman(CONTOH[$("#tpContoh").value], templat(baca()), S.sekolah, S.profil); muat(); };
     $$(".tp-susun input, #tpContoh").forEach((i) => (i.oninput = i.onchange = lukis));
+    if (window.ResizeObserver) new ResizeObserver(muat).observe($(".tp-pratonton"));
+    const paparTab = () => {
+      $$(".tp-tab [data-rt]").forEach((b) => { const ya = b.dataset.rt === tabTp; b.setAttribute("aria-selected", ya); b.tabIndex = ya ? 0 : -1; });
+      $$(".tp-susun [data-rp]").forEach((x) => (x.hidden = x.dataset.rp !== tabTp));
+      // Logo & nama sekolah di sini hanya untuk header asal; header tersuai ada pilihan sendiri
+      if (window.GAYA_RPH && GAYA_RPH.semasa().header.susun !== "lalai") $("#tpKepalaAsal").hidden = true;
+    };
+    $$(".tp-tab [data-rt]").forEach((b, i, semua) => {
+      b.onclick = () => { tabTp = b.dataset.rt; paparTab(); };
+      b.onkeydown = (e) => { const d = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 3, ArrowUp: -3 }[e.key]; if (!d) return; e.preventDefault(); const n = semua[(i + d + semua.length) % semua.length]; n.click(); n.focus(); };
+    });
     const panel = $("#gyPanel");
-    const lukisSemula = () => { panel.innerHTML = GAYA_RPH.ui(GAYA_RPH.semasa()); GAYA_RPH.ikat(panel, lukis, lukisSemula); lukis(); };
+    const lukisSemula = () => { panel.innerHTML = GAYA_RPH.ui(GAYA_RPH.semasa()); GAYA_RPH.ikat(panel, lukis, lukisSemula); paparTab(); lukis(); };
     if (window.GAYA_RPH) GAYA_RPH.ikat(panel, lukis, lukisSemula);
-    lukis();
-    $("#bTpLalai").onclick = () => { if (window.GAYA_RPH) { panel.innerHTML = GAYA_RPH.ui(null); GAYA_RPH.ikat(panel, lukis, lukisSemula); } $$("[data-m]").forEach((c) => (c.checked = true)); $("#tpRtl").checked = false; $("#tpLabel").checked = true; $("#tpTajuk").value = "RANCANGAN PENGAJARAN HARIAN (RPH)"; lukis(); };
+    paparTab(); lukis();
+    $("#bTpLalai").onclick = () => { if (window.GAYA_RPH) { panel.innerHTML = GAYA_RPH.ui(null); GAYA_RPH.ikat(panel, lukis, lukisSemula); paparTab(); } $$("[data-m]").forEach((c) => (c.checked = true)); $("#tpRtl").checked = false; $("#tpLabel").checked = true; $("#tpTajuk").value = "RANCANGAN PENGAJARAN HARIAN (RPH)"; lukis(); };
     $("#bTpSimpan").onclick = (e) => cuba(async () => {
       S.sekolah = semak(await sb.from("sekolah").update({ templat_rph: baca() }).eq("id", S.sekolah.id).select().single());
       toast("Templat RPH disimpan");

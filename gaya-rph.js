@@ -121,23 +121,26 @@ window.GAYA_RPH = (() => {
     G = gabung(gSumber); const h = G.header;
     const slotGambar = (k, label) => `<div class="gy-gambar" data-slot="${k}">${h[k] ? `<img src="${h[k]}" alt="">` : '<span class="kosong">Tiada</span>'}
       <span style="flex:1">${label}</span><label class="btn kecil garis" style="margin:0">Pilih<input type="file" accept="image/*" data-up="${k}"></label>${h[k] ? `<button type="button" class="btn kecil garis" data-buang="${k}">Buang</button>` : ""}</div>`;
-    return `<div class="tp-kumpulan" id="gyRupa"><h3>Rupa & gaya</h3>
-      <label style="font-size:.8rem;color:var(--kelabu)">Tema warna</label>
+    // Setiap bahagian ditanda data-rp: dipaparkan ikut tab dalam Templat RPH (Umum, Jadual, Header)
+    return `<div data-rp="umum"><div class="tp-kumpulan"><h3>Tema warna</h3>
       <div class="gy-tema">${Object.entries(TEMA).map(([k, t]) => `<button type="button" data-tema="${k}" class="${G.tema === k ? "aktif" : ""}"><i style="background:${t[1]}"></i>${t[0]}</button>`).join("")}
-        <button type="button" data-tema="sendiri" class="${G.tema === "sendiri" ? "aktif" : ""}"><input type="color" id="gyWarna" value="${G.warna}" style="width:18px;height:18px;padding:0;border:0;margin:0;background:none">Warna sendiri</button></div>
-      <div class="gy-pilih">
+        <button type="button" data-tema="sendiri" class="${G.tema === "sendiri" ? "aktif" : ""}"><input type="color" id="gyWarna" value="${G.warna}" aria-label="Warna sendiri" style="width:18px;height:18px;padding:0;border:0;margin:0;background:none">Warna sendiri</button></div></div>
+      <div class="tp-kumpulan"><h3>Tulisan</h3><div class="gy-pilih">
         <label>Fon teks<select id="gyFon">${pilihan(FON, G.fon)}</select></label>
         <label>Fon Arab / Jawi<select id="gyFonA">${pilihan(FON_A, G.fon_arab)}</select></label>
         <label>Saiz fon<select id="gySaiz">${pilihan(SAIZ, G.saiz)}</select></label>
-        <label>Jarak baris<select id="gyJarak">${pilihan({ padat: "Padat", biasa: "Biasa", lapang: "Lapang" }, G.jarak)}</select></label>
+      </div></div></div>
+      <div data-rp="jadual"><div class="tp-kumpulan"><h3>Bentuk</h3><div class="gy-pilih">
         <label>Bentuk jadual<select id="gyJadual">${pilihan({ grid: "Grid penuh", mendatar: "Garis mendatar", kad: "Kad bulat", minimal: "Minimal (selang-seli)" }, G.jadual)}</select></label>
-        <label>Kepala jadual<select id="gyKj">${pilihan({ penuh: "Warna penuh", lembut: "Warna lembut", tebal: "Tebal tanpa warna" }, G.kepala_jadual)}</select></label>
+        <label>Kepala jadual<select id="gyKj">${pilihan({ penuh: "Warna penuh", lembut: "Warna lembut", tebal: "Tebal tanpa warna" }, G.kepala_jadual)}</select></label></div></div>
+        <div class="tp-kumpulan"><h3>Garisan & jarak</h3><div class="gy-pilih">
         <label>Tebal garisan<select id="gyGaris">${pilihan({ nipis: "Nipis", tebal: "Tebal" }, G.garis)}</select></label>
+        <label>Jarak baris<select id="gyJarak">${pilihan({ padat: "Padat", biasa: "Biasa", lapang: "Lapang" }, G.jarak)}</select></label>
         <label>Susunan label<select id="gyLabel">${pilihan({ kiri: "Label di kiri", atas: "Label di atas" }, G.label)}</select></label>
-      </div></div>
-      <div class="tp-kumpulan" id="gyHeader"><h3>Header</h3>
+      </div></div></div>
+      <div data-rp="header" id="gyHeader"><div class="tp-kumpulan"><h3>Susun atur header</h3>
       <div class="gy-susun">${Object.entries(SUSUN).map(([k, s]) => `<button type="button" data-susun="${k}" class="${h.susun === k ? "aktif" : ""}"><svg viewBox="0 0 24 16" width="38" height="25" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">${s[1]}</svg>${s[0]}</button>`).join("")}</div>
-      ${h.susun === "lalai" ? `<p class="kecil" style="margin:0">Header asal guna logo & nama sekolah dari bahagian "Kepala" di atas. Pilih susun atur lain untuk header tersuai.</p>` : `
+      ${h.susun === "lalai" ? `<p class="kecil" style="margin:0">Header asal guna logo & nama sekolah. Pilih susun atur lain untuk header tersuai.</p>` : `
       ${h.susun === "A" ? slotGambar("img1", "Logo kiri (cth. logo sekolah)") + slotGambar("img2", "Logo kanan (cth. logo KPM)") : ""}
       ${h.susun === "B" ? slotGambar("img1", "Logo tengah") : ""}
       ${h.susun === "C" ? slotGambar("banner", "Banner penuh (saiz cadangan 1600×190 px)") + `<div class="gy-pilih">
@@ -153,7 +156,7 @@ window.GAYA_RPH = (() => {
         <label>Warna sendiri<input type="color" id="ghLatarW" value="${h.latar_warna}" style="height:34px;padding:2px"></label>
         <label>Garisan bawah<select id="ghGaris">${pilihan({ tiada: "Tiada", nipis: "Nipis", berganda: "Berganda (rasmi)" }, h.garis_bawah)}</select></label>
         <label>Saiz header<select id="ghSaiz">${pilihan({ kecil: "Kecil", besar: "Besar" }, h.saiz)}</select></label>
-      </div>`}</div>`;
+      </div>`}</div></div>`;
   }
   function baca() {
     const v = (id, lalai) => { const e = document.getElementById(id); return e ? (e.type === "checkbox" ? e.checked : e.value) : lalai; };
@@ -183,7 +186,7 @@ window.GAYA_RPH = (() => {
   }
   // Ikat acara editor. lukis(): kemas kini pratonton. lukisSemula(): bina semula panel (bila susun atur header berubah)
   function ikat(akar, lukis, lukisSemula) {
-    akar.querySelectorAll("#gyRupa select, #gyHeader select, #gyHeader input:not([type=file]), #gyWarna").forEach((e) => (e.oninput = e.onchange = () => {
+    akar.querySelectorAll("select, input:not([type=file])").forEach((e) => (e.oninput = e.onchange = () => {
       if (e.id === "gyWarna") { G.tema = "sendiri"; akar.querySelectorAll("[data-tema]").forEach((b) => b.classList.toggle("aktif", b.dataset.tema === "sendiri")); }
       baca(); lukis(); }));
     akar.querySelectorAll("[data-tema]").forEach((b) => (b.onclick = (e) => { if (e.target.id === "gyWarna") return; baca(); G.tema = b.dataset.tema;
