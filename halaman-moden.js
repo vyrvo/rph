@@ -133,7 +133,7 @@ html body #app .pd .kad{border-radius:24px}
 #app .pd-list button{border-radius:13px}
 body.gelap #app .pd-list button:not([aria-current="true"]) i{color:#D5CCFF}
 /* ---- tulis RPH ---- */
-html body #app .hm-lompat{max-width:100%}
+html body #app .hm-lompat{max-width:100%;margin-left:0}
 .hm-lompat{position:sticky;top:10px;z-index:6;display:flex;gap:4px;width:fit-content;max-width:100%;box-sizing:border-box;margin:0 0 14px;padding:5px;border-radius:17px;overflow-x:auto;scrollbar-width:none;background:color-mix(in srgb,var(--kad) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--garis);box-shadow:0 14px 30px -20px rgba(15,18,50,.6)}
 .hm-lompat::-webkit-scrollbar{display:none}
 .hm-lompat button{flex:none;border:0;background:none;color:var(--kelabu);font:inherit;font-size:.82rem;font-weight:600;padding:8px 14px;border-radius:12px;cursor:pointer;white-space:nowrap}
