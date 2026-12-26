@@ -50,7 +50,7 @@
       return { nama: c.nama, dari: c.dari, hingga: c.hingga || c.dari, jenis };
     });
     const ujian = (Array.isArray(S.sekolah?.takwim) ? S.sekolah.takwim : []).filter((u) => u.dari)
-      .map((u) => ({ nama: u.nama || "Ujian", dari: u.dari, hingga: u.hingga || u.dari, jenis: "ujian", akhir: u.akhir }));
+      .map((u) => ({ nama: u.nama || "Ujian", dari: u.dari, hingga: u.hingga || u.dari, jenis: "ujian", akhir: u.akhir, darjah: window.TAKWIM_UJIAN?.labelDarjah(u) || "" }));
     return [...cuti, ...ujian].sort((a, b) => a.dari.localeCompare(b.dari) || a.hingga.localeCompare(b.hingga));
   }
   const notaMinggu = (e) => {
@@ -72,7 +72,7 @@
       const kelas = e.hingga < hariIni ? "lepas" : e.dari <= hariIni ? "kini" : "";
       senarai += `<li class="tk-item ${kelas}" ${kelas === "kini" || (!kini && e === seterusnya) ? 'id="tkFokus"' : ""}>
         <div class="tk-tarikh"><b>${julat(e.dari, e.hingga)}</b><span class="kecil">${esc(notaMinggu(e))}</span></div>
-        <div><b>${esc(e.nama)}</b>${e.akhir ? '<span class="kecil">Silibus perlu tamat sebelum ujian ini</span>' : ""}</div>
+        <div><b>${esc(e.nama)}</b>${e.darjah ? `<span class="kecil">${esc(e.darjah)}${e.akhir ? " · " : ""}</span>` : ""}${e.akhir ? '<span class="kecil">Silibus perlu tamat sebelum ujian ini</span>' : ""}</div>
         <span class="tk-cip ${e.jenis}">${JENIS[e.jenis]}</span></li>`;
     });
     if (bulan) senarai += "</ul>";

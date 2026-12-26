@@ -8,8 +8,9 @@
 (() => {
   const gaya = document.createElement("style");
   gaya.textContent = `
-.tw-baris{display:grid;grid-template-columns:minmax(0,1.4fr) 150px 150px auto auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--garis,#E3E5EF)}
-.tw-baris input{margin:0}
+.tw-baris{display:grid;grid-template-columns:minmax(0,1fr) 150px 150px 150px 44px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--garis,#E3E5EF)}
+.tw-baris input{margin:0;min-width:0;box-sizing:border-box}
+.tw-baris>[data-buang]{text-align:center;justify-content:center}
 .tw-baris label.tw-akhir{display:flex;gap:6px;align-items:center;font-size:.82rem;white-space:nowrap;margin:0}
 .tw-baris label.tw-akhir input{width:auto}
 .tw-kepala{font-size:.75rem;font-weight:700;color:var(--kelabu);border-bottom:0;padding-bottom:0}
@@ -19,24 +20,42 @@ tr.tw-ujian td{background:#fff4e5}
 tr.tw-selepas td{background:#f4f5f9;opacity:.85}
 .tw-lencana{display:inline-block;margin-top:4px;font-size:.72rem;font-weight:700;padding:2px 8px;border-radius:99px;background:#ffe2b8;color:#8a4b00}
 tr.tw-selepas .tw-lencana{background:#e3e5ef;color:#555b72}
-@media (max-width:700px){.tw-baris{grid-template-columns:1fr 1fr}.tw-baris>:first-child{grid-column:1/-1}.tw-kepala{display:none}}`;
+.tw-darjah{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding-bottom:4px}
+.tw-darjah>span{font-size:.8rem;font-weight:600;color:var(--kelabu);margin-right:4px}
+.tw-darjah button.chip{font-family:inherit;font-weight:600;min-height:34px;padding:5px 14px}
+@media (max-width:700px){.tw-baris{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.tw-baris>[data-buang]{justify-self:end}.tw-baris>:first-child{grid-column:1/-1}.tw-kepala{display:none}}`;
   document.head.append(gaya);
 
   const takwim = () => (Array.isArray(S.sekolah?.takwim) ? S.sekolah.takwim : []).filter((u) => u.dari);
   const hariMinggu = (m) => [0, 1, 2, 3, 4, 5, 6].map((h) => tarikhHari(m, h));
-  const ujianPada = (m) => { const h = hariMinggu(m); return takwim().find((u) => h.some((d) => d >= u.dari && d <= (u.hingga || u.dari))); };
+  /* Setiap ujian boleh terhad kepada darjah tertentu: u.darjah = ["4","5","6"]; kosong / tiada = semua darjah */
+  const AWALAN = () => (S.sekolah?.peringkat === "menengah" ? "Tingkatan" : "Tahun");
+  function senaraiDarjah() {
+    const ada = (Array.isArray(S.sekolah?.kelas) ? S.sekolah.kelas : []).filter((d) => d.kelas?.length).map((d) => [String(d.darjah), d.label || `${AWALAN()} ${d.darjah}`]);
+    return ada.length ? ada : (S.sekolah?.peringkat === "menengah" ? [1, 2, 3, 4, 5] : [1, 2, 3, 4, 5, 6]).map((n) => [String(n), `${AWALAN()} ${n}`]);
+  }
+  const darjahKelas = (kelas) => { const d = (Array.isArray(S.sekolah?.kelas) ? S.sekolah.kelas : []).find((x) => (x.kelas || []).includes(kelas)); return d ? String(d.darjah) : /\d/.exec(kelas || "")?.[0] || ""; };
+  const untukKelas = (u, kelas) => !u.darjah?.length || !kelas || !darjahKelas(kelas) || u.darjah.includes(darjahKelas(kelas));
+  function labelDarjah(u) { // "Tahun 1, 2 dan 3"
+    if (!u.darjah?.length) return "";
+    const nama = new Map(senaraiDarjah()), a = AWALAN() + " ", x = u.darjah.map((d) => nama.get(d) || a + d), no = x.filter((n) => n.startsWith(a)).map((n) => n.slice(a.length)), lain = x.filter((n) => !n.startsWith(a));
+    const sambung = (l) => (l.length > 1 ? l.slice(0, -1).join(", ") + " dan " + l[l.length - 1] : l[0]);
+    return sambung([...lain, ...(no.length ? [a + (lain.length ? no.join(", ") : sambung(no))] : [])]);
+  }
+  window.TAKWIM_UJIAN = { labelDarjah };
+  const ujianPada = (m, kelas) => { const h = hariMinggu(m); return takwim().find((u) => untukKelas(u, kelas) && h.some((d) => d >= u.dari && d <= (u.hingga || u.dari))); };
   // Minggu yang semua hari persekolahannya hari Program Minggu Pertama (SPI 5/2023) bagi kelas ini
   const mingguProgram = (m, kelas, subjekId) => { const MP = window.MINGGU_PERTAMA; if (!MP) return false;
     const p = MP.program(kelas, subjekId); if (!p.length) return false;
     const h = hariSekolah().map((x) => tarikhHari(m, x)).filter((d) => S.sesi && d >= S.sesi.mula && !cutiPada(d));
     return h.length > 0 && h.every((d) => p.includes(d)); };
   function analisis(jm, kelas, subjekId) {
-    const akhir = takwim().filter((u) => u.akhir).sort((a, b) => a.dari.localeCompare(b.dari))[0];
+    const akhir = takwim().filter((u) => u.akhir && untukKelas(u, kelas)).sort((a, b) => a.dari.localeCompare(b.dari))[0];
     let had = jm + 1;
     if (akhir) for (let m = 1; m <= jm; m++) if (hariMinggu(m).some((d) => d >= akhir.dari)) { had = m; break; }
     const status = {};
     for (let m = 1; m <= jm; m++) {
-      const u = ujianPada(m);
+      const u = ujianPada(m, kelas);
       if (mingguProgram(m, kelas, subjekId)) status[m] = { jenis: "ujian", nama: MINGGU_PERTAMA.tahun1(kelas, subjekId) ? "Program Transisi Tahun 1" : "Program Minggu Pertama" };
       else if (u) status[m] = { jenis: "ujian", nama: u.nama || "Ujian" };
       else if (m > had) status[m] = { jenis: "selepas", nama: "Selepas " + (akhir.nama || "ujian akhir") };
@@ -126,22 +145,33 @@ tr.tw-selepas .tw-lencana{background:#e3e5ef;color:#555b72}
       <input data-n value="${esc(u.nama || "")}" placeholder="cth. Ujian Akhir Tahun">
       <input data-d type="date" value="${esc(u.dari || "")}"><input data-h type="date" value="${esc(u.hingga || "")}">
       <label class="tw-akhir"><input type="checkbox" data-a ${u.akhir ? "checked" : ""}> Ujian akhir tahun</label>
-      <button type="button" class="btn kecil merah" data-buang>✕</button></div>`;
+      <button type="button" class="btn kecil merah" data-buang aria-label="Buang ujian">✕</button>
+      <div class="tw-darjah"><span>Darjah terlibat</span><button type="button" class="chip ${u.darjah?.length ? "" : "pilih"}" data-semua>Semua</button>${senaraiDarjah().map(([k, l]) => `<button type="button" class="chip ${u.darjah?.includes(k) ? "pilih" : ""}" data-dj="${esc(k)}">${esc(l)}</button>`).join("")}</div></div>`;
     $(".sek-isi").innerHTML = `<div class="kad"><h2>Takwim ujian sekolah</h2>
-      <p class="kecil"><b>Pilihan.</b> Masukkan tarikh ujian sekolah. Semasa guru menjana RPT dengan AI, minggu ujian tidak diisi dengan SK.
-        Jika satu ujian ditanda <b>ujian akhir tahun</b>, AI akan menghabiskan silibus sebelum ujian tersebut; minggu selepasnya ditanda ulangkaji.
-        Guru masih boleh mematikan pilihan ini di halaman RPT. Biarkan kosong jika sekolah tidak memerlukannya.</p>
+      <p class="kecil"><b>Pilihan.</b> Masukkan tarikh ujian dan pilih darjah yang terlibat. Minggu ujian ditanda dalam RPT kelas darjah itu sahaja.
+        Jika darjah berlainan ada ujian berlainan pada minggu yang sama, tambah satu baris bagi setiap ujian.
+        <b>Ujian akhir tahun</b>: minggu selepasnya ditanda ulangkaji.</p>
       <div class="tw-baris tw-kepala"><span>Nama ujian</span><span>Dari</span><span>Hingga</span><span></span><span></span></div>
       <div id="twSenarai">${(takwim().length ? takwim() : [{}]).map(baris).join("")}</div>
       <p class="baris" style="margin-top:14px"><button class="btn garis" id="bTwTambah">+ Tambah ujian</button><button class="btn" id="bTwSimpan">Simpan takwim</button></p></div>`;
     const ikatBuang = () => $$("[data-buang]").forEach((b) => (b.onclick = () => b.closest("[data-tw]").remove()));
     ikatBuang();
+    // Semua ⇄ darjah tertentu. Semua darjah ditanda satu per satu = Semua
+    $("#twSenarai").addEventListener("click", (e) => {
+      const c = e.target.closest(".tw-darjah .chip"); if (!c) return;
+      const k = c.parentElement, semuaB = $("[data-semua]", k), dj = $$("[data-dj]", k);
+      if (c === semuaB) dj.forEach((x) => x.classList.remove("pilih")); else c.classList.toggle("pilih");
+      const n = dj.filter((x) => x.classList.contains("pilih")).length;
+      if (n === dj.length) dj.forEach((x) => x.classList.remove("pilih"));
+      semuaB.classList.toggle("pilih", !n || n === dj.length);
+      [semuaB, ...dj].forEach((x) => x.setAttribute("aria-pressed", x.classList.contains("pilih")));
+    });
     $("#bTwTambah").onclick = () => { $("#twSenarai").insertAdjacentHTML("beforeend", baris()); ikatBuang(); };
     $("#bTwSimpan").onclick = (e) => cuba(async () => {
-      const data = $$("[data-tw]").map((b) => ({ nama: $("[data-n]", b).value.trim(), dari: $("[data-d]", b).value, hingga: $("[data-h]", b).value || $("[data-d]", b).value, akhir: $("[data-a]", b).checked }))
+      const data = $$("[data-tw]").map((b) => ({ nama: $("[data-n]", b).value.trim(), dari: $("[data-d]", b).value, hingga: $("[data-h]", b).value || $("[data-d]", b).value, akhir: $("[data-a]", b).checked, darjah: $$("[data-dj].pilih", b).map((x) => x.dataset.dj) }))
         .filter((u) => u.dari);
       for (const u of data) if (u.hingga < u.dari) throw new Error(`Tarikh "hingga" lebih awal daripada "dari" (${u.nama || "ujian"})`);
-      if (data.filter((u) => u.akhir).length > 1) throw new Error("Tanda satu ujian sahaja sebagai ujian akhir tahun");
+      for (const [k, l] of senaraiDarjah()) if (data.filter((u) => u.akhir && (!u.darjah.length || u.darjah.includes(k))).length > 1) throw new Error(`${l} ada lebih daripada satu ujian akhir tahun. Tanda satu sahaja.`);
       data.sort((x, y) => x.dari.localeCompare(y.dari));
       S.sekolah = semak(await sb.from("sekolah").update({ takwim: data }).eq("id", S.sekolah.id).select().single());
       toast(data.length ? `${data.length} ujian disimpan` : "Takwim ujian dikosongkan"); LALUAN.sekolah(...a);
