@@ -5,7 +5,7 @@
 "use strict";
 (() => {
   const TOPIK = [
-    { id: "masuk", tajuk: "Log masuk", ringkas: "Cara log masuk ke aplikasi Vyrvo RPH.", label: "Pengguna",
+    { id: "masuk", video: "TjOf3UrJehA", tajuk: "Log masuk", ringkas: "Cara log masuk ke aplikasi Vyrvo RPH.", label: "Pengguna",
       langkah: [
         "Buka aplikasi Vyrvo RPH di pelayar telefon atau komputer.",
         "Tekan <b>Teruskan dengan Google</b> dan pilih akaun Gmail atau DELIMa (@moe-dl.edu.my) anda.",
@@ -89,7 +89,7 @@
         "Untuk mengesahkan banyak RPH sekali gus, tekan <b>✔ Sahkan semua</b> di tab Dihantar.",
         "Kad <b>Laporan gred guru</b> memaparkan gred mengikut minggu atau sesi dan boleh dieksport ke CSV.",
       ] },
-    { id: "sekolah", tajuk: "Urus sekolah", ringkas: "Untuk admin sekolah: guru, peranan, kelas dan takwim.", label: "Admin sekolah", pergi: ["sekolah", "Buka Sekolah"],
+    { id: "sekolah", video: "B8K6-6M0GWk", tajuk: "Urus sekolah", ringkas: "Untuk admin sekolah: guru, peranan, kelas dan takwim.", label: "Admin sekolah", pergi: ["sekolah", "Buka Sekolah"],
       langkah: [
         "Buka <b>Sekolah</b>. Di <b>Jemput guru</b>, tekan <b>Salin mesej jemputan</b> dan kongsi kod jemputan kepada guru melalui WhatsApp.",
         "Tetapkan peranan setiap guru: <b>Guru</b>, <b>Penyemak (GB/PK)</b> atau <b>Admin</b>.",
@@ -178,7 +178,7 @@
       const i = idx(), t = TOPIK[i], prev = TOPIK[i - 1], next = TOPIK[i + 1];
       $("#pdMain").innerHTML = `
         <div class="pd-hd"><div><h2>${i + 1}. ${t.tajuk}</h2><p class="kecil" style="margin:4px 0 0">${t.ringkas}</p></div><span class="pd-tag">${t.label}</span></div>
-        ${t.video ? `<div class="pd-vid"><iframe src="https://www.youtube-nocookie.com/embed/${t.video}?rel=0" title="Video panduan: ${t.tajuk}" allow="encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>` : ""}
+        ${t.video ? `<div class="pd-vid"><iframe src="https://www.youtube-nocookie.com/embed/${t.video}?rel=0" title="Video panduan: ${t.tajuk}" allow="encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" loading="lazy"></iframe></div>` : ""}
         <h3>Langkah-langkah</h3>
         <ol class="pd-steps">${t.langkah.map((l) => `<li><span>${l}</span></li>`).join("")}</ol>
         ${t.tip ? `<div class="pd-tip">💡 ${t.tip}</div>` : ""}
