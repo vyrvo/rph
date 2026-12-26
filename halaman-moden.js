@@ -6,10 +6,15 @@
 (() => {
   const css = document.createElement("style");
   css.textContent = `
-#app.hm-bina:not(:has(>.hm-kepala))>*:not(.muat){visibility:hidden}
-#app.hm-masuk>*{animation:hmNaik .28s cubic-bezier(.2,.8,.3,1) both}
-#app.hm-masuk>*:nth-child(2){animation-delay:.05s}#app.hm-masuk>*:nth-child(n+3){animation-delay:.09s}
-@keyframes hmNaik{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+/* rangka kandungan semasa halaman dibina: tiada skrin kosong */
+#app:is(.hm-bina:not(:has(>.hm-kepala)),.um-bina:not(:has(>.um))){position:relative;min-height:80vh}
+#app:is(.hm-bina:not(:has(>.hm-kepala)),.um-bina:not(:has(>.um)))>*{visibility:hidden!important;animation:none!important}
+#app:is(.hm-bina:not(:has(>.hm-kepala)),.um-bina:not(:has(>.um)))::before,#app:is(.hm-bina:not(:has(>.hm-kepala)),.um-bina:not(:has(>.um)))::after{content:"";position:absolute;z-index:1;left:var(--rk,0);right:var(--rk,0);top:var(--rk,0);height:102px;border-radius:26px;pointer-events:none;background:#1B2258;animation:hmRangka 1.1s ease-in-out infinite alternate}
+#app:is(.hm-bina:not(:has(>.hm-kepala)),.um-bina:not(:has(>.um)))::after{--r:color-mix(in srgb,var(--ungu) 13%,var(--kad));top:calc(var(--rk,0px) + 118px);height:500px;border-radius:22px;background:linear-gradient(var(--r),var(--r)) 0 0/100% 64px no-repeat,linear-gradient(var(--r),var(--r)) 0 80px/64% 420px no-repeat,linear-gradient(var(--r),var(--r)) 100% 80px/calc(36% - 16px) 420px no-repeat}
+#app.um-bina:not(:has(>.um))::before{height:262px}#app.um-bina:not(:has(>.um))::after{top:calc(var(--rk,0px) + 276px)}
+@keyframes hmRangka{from{opacity:.95}to{opacity:.55}}
+#app.hm-masuk>*{animation:hmNaik .22s cubic-bezier(.2,.8,.3,1) both}
+@keyframes hmNaik{from{opacity:.35;transform:translateY(10px)}to{opacity:1;transform:none}}
 /* ---- sepanduk ---- */
 .hm-kepala{position:relative;overflow:hidden;border-radius:26px;margin:0 0 16px;color:#fff;box-shadow:0 22px 44px -30px rgba(20,24,60,.7);
   background:radial-gradient(560px 260px at 0% 0%,color-mix(in srgb,var(--ungu) 62%,transparent),transparent 65%),radial-gradient(460px 260px at 100% 110%,color-mix(in srgb,var(--hijau) 34%,transparent),transparent 62%),var(--hm-latar,var(--malam,#111633))}
@@ -168,7 +173,7 @@ html body #app #fRph>.kad{border-radius:24px;padding:22px}
   html body #app .hm-rpt td:nth-child(1){grid-row:1/4}
   html body #app .hm-rpt td:nth-child(n+2){grid-column:2}
 }
-@media (prefers-reduced-motion:reduce){#app.hm-masuk>*{animation:none}}`;
+@media (prefers-reduced-motion:reduce){#app.hm-masuk>*{animation:none}#app::before,#app::after{animation:none!important}}`;
   document.head.append(css);
 
   const el = (h) => { const t = document.createElement("template"); t.innerHTML = h.trim(); return t.content.firstElementChild; };
@@ -250,17 +255,18 @@ html body #app #fRph>.kad{border-radius:24px;padding:22px}
     },
   };
 
+  const rangkaTepi = (a) => a.style.setProperty("--rk", getComputedStyle(a).paddingTop);
   Object.keys(LALUAN).filter((k) => k !== "utama").forEach((k) => {
     const asal = LALUAN[k];
     LALUAN[k] = async (...a) => {
       const akar = $("#app"), baru = !!akar.querySelector(":scope>.muat");
-      akar.classList.remove("hm-masuk"); akar.classList.add("hm-bina");
+      akar.classList.remove("hm-masuk"); akar.classList.add("hm-bina"); rangkaTepi(akar); if (baru) window.PANTAS?.mula();
       try {
         const r = await asal(...a);
         try { kepala(k); KHAS[k]?.(); } catch (e) { console.error("halaman-moden", k, e); }
         if (baru) { akar.classList.add("hm-masuk"); setTimeout(() => akar.classList.remove("hm-masuk"), 700); }
         return r;
-      } finally { akar.classList.remove("hm-bina"); }
+      } finally { akar.classList.remove("hm-bina"); if (baru) window.PANTAS?.siap(); }
     };
   });
 })();

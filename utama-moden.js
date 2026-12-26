@@ -7,11 +7,10 @@
 (() => {
   const css = document.createElement("style");
   css.textContent = `
-#app.um-bina:not(:has(>.um))>*:not(.muat){visibility:hidden}
 .um{--um-r:24px}
 .um>*{animation:umNaik .28s cubic-bezier(.2,.8,.3,1) both}
 .um>*:nth-child(2){animation-delay:.03s}.um>*:nth-child(3){animation-delay:.06s}.um>*:nth-child(4){animation-delay:.09s}
-@keyframes umNaik{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes umNaik{from{opacity:.35;transform:translateY(8px)}to{opacity:1;transform:none}}
 /* hero */
 html body .um .ut-hero{padding:0;margin-bottom:14px;border-radius:28px;border-bottom:0;box-shadow:0 24px 50px -30px rgba(20,24,60,.7)}
 .um .ut-hero::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.16) 1px,transparent 1.4px);background-size:22px 22px;-webkit-mask:linear-gradient(100deg,transparent 35%,#000);mask:linear-gradient(100deg,transparent 35%,#000);opacity:.55}
@@ -241,11 +240,11 @@ body.gelap .um .ur-item.ur-belum .ur-tambah{color:#B3A6FF}
   const asal = LALUAN.utama;
   LALUAN.utama = async (...a) => {
     const akar = $("#app");
-    akar.classList.add("um-bina");
+    akar.classList.add("um-bina"); akar.style.setProperty("--rk", getComputedStyle(akar).paddingTop); window.PANTAS?.mula();
     try {
       const r = await asal(...a);
       try { susun(); } catch (e) { console.error("utama-moden", e); }
       return r;
-    } finally { akar.classList.remove("um-bina"); }
+    } finally { akar.classList.remove("um-bina"); window.PANTAS?.siap(); }
   };
 })();
