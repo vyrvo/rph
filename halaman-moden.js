@@ -214,11 +214,22 @@ html body #app #fRph>.kad{border-radius:24px;padding:22px}
     return head;
   }
 
+  // Gulir bekas mendatar supaya item aktif kelihatan di kiri
+  const gulirKe = (a) => { const b = a?.parentElement; if (b) b.scrollLeft += a.getBoundingClientRect().left - b.getBoundingClientRect().left - 12; };
+
   const KHAS = {
     rpt() {
       const t = $("#app .jadual-minggu"); t?.classList.add("hm-rpt");
       $("#app>.tab")?.classList.add("hm-gulir");
-      const a = $("#app>.tab .aktif"); if (a) a.parentElement.scrollLeft = a.offsetLeft - 12;
+      const a = $("#app>.tab .aktif"); gulirKe(a);
+      // Agihan SK dengan AI tidak ditawarkan lagi (RPT siap digunakan): buang butang, pilihan "Langkau minggu" & teks AI.
+      // Dibuang paling akhir kerana takwim.js & rpt-utama.js mencari butang ini dahulu.
+      const ai = $("#bAIrpt"), bar = ai?.closest(".baris");
+      if (bar) {
+        const tw = $("#twIkut"); if (tw && !tw.checked) { tw.checked = true; tw.onchange?.({ target: tw }); } // tanda minggu ujian sentiasa dipaparkan
+        ai.remove(); bar.querySelectorAll("label:has(input[type=checkbox])").forEach((x) => x.remove());
+        bar.querySelectorAll(".kecil").forEach((x) => { if (/AI/.test(x.textContent)) x.textContent = x.textContent.split(" — ")[0]; });
+      }
     },
     arkib() { $("#app>.tab")?.classList.add("hm-gulir"); },
     jadual() { document.querySelectorAll("#app .jb-slot").forEach((x) => { const w = x.style.backgroundColor || x.style.background; if (w) x.style.setProperty("--c", w); }); },
@@ -230,7 +241,7 @@ html body #app #fRph>.kad{border-radius:24px;padding:22px}
       const susun = el(`<div class="hm-tetapan"></div>`), isi = el(`<div class="hm-isi"></div>`);
       const baki = []; for (let n = menu.nextElementSibling; n; n = n.nextElementSibling) baki.push(n);
       menu.before(susun); susun.append(menu, isi); isi.append(...baki);
-      const a = menu.querySelector(".aktif"); if (a) menu.scrollLeft = a.offsetLeft - 12;
+      const a = menu.querySelector(".aktif"); gulirKe(a);
     },
     /* Borang RPH panjang: pautan lompat ke setiap bahagian */
     rph() {

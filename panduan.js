@@ -39,7 +39,7 @@
       langkah: [
         "Buka <b>RPT Tahunan</b>. Pilih kelas dan subjek daripada jadual waktu anda.",
         "Jika ada <b>RPT siap</b> untuk subjek tersebut, tekan <b>Lihat / Cetak</b> untuk melihatnya, atau <b>Guna</b> untuk mengisi tema, tajuk, SK dan SP setiap minggu secara automatik.",
-        "Jika tiada, tekan <b>✨ Agih SK … dengan AI</b> untuk mendapat cadangan bagi setiap minggu, kemudian semak dan ubah mengikut keperluan.",
+        "Jika tiada, isi sendiri tema, tajuk dan SK bagi setiap minggu.",
         "Tekan <b>Simpan</b>. Maklumat RPT diambil terus apabila RPH dijana.",
       ] },
     { id: "jana", tajuk: "Jana RPH mingguan", ringkas: "Hasilkan draf RPH seminggu daripada jadual dan RPT.", label: "Pengguna", pergi: ["minggu", "Buka RPH Mingguan"],
