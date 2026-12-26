@@ -61,6 +61,7 @@ dialog[open]{animation:none!important}
   const BUKAN = 'nav,aside,header,footer,dialog,.modal,.toast,[aria-hidden=true],#cetak,#printArea,.cetak-sahaja,.halaman,.rph-cetak,.kertas';
   let tamat = 0, sudah = new Set();
   const lata = () => {
+    if ('tanpaLata' in document.documentElement.dataset) return; // aplikasi memilih tanpa senarai berperingkat
     if (performance.now() > tamat || tenang.matches || document.hidden) return;
     const kumpulan = new Map();
     for (const el of document.querySelectorAll(ITEM)) {
