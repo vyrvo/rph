@@ -110,7 +110,7 @@
       : `<tr><th>CATATAN AKTIVITI</th><td>${lap?.id || lap?.catatan ? `<p>${nl(lap.catatan || "-")}</p>` : catatanLama ? `<p>${nl(catatanLama)}</p>` : `Bilangan murid: ……………&emsp;Hadir: ……………&emsp;Tidak hadir: ……………${garis}`}</td></tr>
         <tr><th>GAMBAR PELAKSANAAN</th><td>${gambar.length ? `<div class="dk-foto ${gambar.length === 1 ? "satu" : ""}">${gambar.map((u) => `<img src="${esc(u)}" alt="">`).join("")}</div>` : lap?.id ? "Tiada gambar" : `<div class="dk-foto"><span>Gambar 1</span><span>Gambar 2</span></div>`}</td></tr>`;
     const html = (saiz) => `<div class="halaman rph-cetak rph-ppk dk" style="font-size:${saiz}px">
-      <div class="dk-kep">${sek?.logo_url ? `<img src="${esc(sek.logo_url)}" alt="" crossorigin="anonymous">` : ""}<div><b>${esc(sek?.nama || guru?.tetapan?.nama_sekolah || "")}${sek?.kod_sekolah ? ` (${esc(sek.kod_sekolah)})` : ""}</b><span>Rekod Program Pembentukan Karakter · Vyrvo RPH</span></div></div>
+      <div class="dk-kep">${sek?.logo_url ? `<img src="${esc(sek.logo_url)}" alt="" crossorigin="anonymous">` : ""}<div><b>${esc(sek?.nama || guru?.tetapan?.nama_sekolah || "")}${sek?.kod_sekolah ? ` (${esc(sek.kod_sekolah)})` : ""}</b><span>Rekod Program Pembentukan Karakter</span></div></div>
       <div class="dk-tajuk">PERANCANGAN DAN PELAKSANAAN<br>PROGRAM PEMBENTUKAN KARAKTER (15 MINIT)<br>SEKOLAH ${men ? "MENENGAH" : "RENDAH"}</div>
       <table>
         <tr><th>TARIKH</th><td>${r.tarikh ? tarikhBM(r.tarikh) : "-"}${minggu ? ` · M${String(minggu).padStart(2, "0")}` : ""}</td></tr>
