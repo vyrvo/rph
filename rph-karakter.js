@@ -77,6 +77,8 @@
     };
   }
 
+  window.KARAKTER = { NAMA, ELEMEN, PPK, ialah, isiDaripadaRpt }; // digunakan oleh laporan-karakter.js
+
   /* ---------- Cetakan: borang 15 minit ---------- */
   const bahagianCatatan = (r) => {
     const c = r.aktiviti?.[0]?.catatan || "";
