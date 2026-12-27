@@ -129,8 +129,8 @@ a.ur-item:hover{border-color:rgba(109,74,255,.35);box-shadow:0 4px 14px rgba(17,
       isi = `<div class="ut-kosong">${T(`Belum ada RPT disimpan. <a href="#jadual">Masukkan jadual waktu</a> dahulu, kemudian jana RPT di halaman <a href="#rpt">RPT Tahunan</a>.`,
         `No yearly plan saved yet. <a href="#jadual">Enter your timetable</a> first, then generate one on the <a href="#rpt">Yearly Plan</a> page.`)}</div>`;
     } else if (!simpan.length) {
-      isi = `<div class="ut-kosong" style="margin-bottom:10px">${T("Belum ada RPT disimpan. Pilih kelas di bawah untuk jana dengan AI atau guna RPT siap.",
-        "No yearly plan saved yet. Pick a class below to generate one with AI or use a ready-made plan.")}</div><div class="ur-grid">${belum.map(jubinBelum).join("")}</div>`;
+      isi = `<div class="ut-kosong" style="margin-bottom:10px">${T("Belum ada RPT disimpan. Pilih kelas di bawah untuk guna RPT siap.",
+        "No yearly plan saved yet. Pick a class below to use a ready-made plan.")}</div><div class="ur-grid">${belum.map(jubinBelum).join("")}</div>`;
     } else {
       isi = `<p class="ur-ringkas">${T(`<b>${simpan.length} RPT</b> disimpan untuk sesi ${TAHUN}${belum.length ? ` · <b>${belum.length}</b> kelas belum ada RPT` : ""} · tekan RPT untuk lihat PDF`,
         `<b>${simpan.length} plan${simpan.length > 1 ? "s" : ""}</b> saved for session ${TAHUN}${belum.length ? ` · <b>${belum.length}</b> class${belum.length > 1 ? "es" : ""} without a plan` : ""} · tap a plan to view it as PDF`)}</p>

@@ -214,7 +214,7 @@
       ? `<div class="ut-semak"><div>🔍 <b>${S.bilSemakan} RPH</b> menunggu semakan anda</div><a class="btn kecil" href="#semakan">Semak sekarang</a></div>` : "";
 
     const jadual = !S.jadual.length
-      ? `<div class="ut-kosong">Belum ada jadual waktu. <a href="#jadual">Masukkan jadual</a> secara manual, atau muat naik gambar/PDF jadual dan biar AI bacakan.</div>`
+      ? `<div class="ut-kosong">Belum ada jadual waktu. <a href="#jadual">Masukkan jadual</a> anda.</div>`
       : (() => {
           // Grid: baris = hari, lajur = waktu PdPC (semua julat masa unik dalam jadual minggu ini)
           const kunciM = (j) => `${masa(j.masa_mula)}–${masa(j.masa_tamat)}`;

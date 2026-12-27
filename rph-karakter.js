@@ -220,7 +220,7 @@ html body .dk .dk-ttd b{display:block;color:#111}html body .dk .dk-ttd small{dis
       <p class="kecil">Pengenalan (3 minit) → Aktiviti amali (9 minit) → Refleksi dan rumusan (3 minit). </p>
       ${d ? `<div class="baris"><select id="ppkSesi">${Array.from({ length: d.jumlahSesi }, (_, i) => `<option value="${i}" ${i === d.sesi ? "selected" : ""}>Sesi ${i + 1}</option>`).join("")}</select>
       ${kunci ? "" : `<button type="button" class="btn kecil" id="ppkIsi">Isi daripada RPT</button>`}</div>`
-      : `<p class="kecil">RPT minggu ini tiada dalam templat. Isi sendiri atau guna AI.</p>`}`;
+      : `<p class="kecil">RPT minggu ini tiada dalam templat. Isi sendiri.</p>`}`;
     f.querySelector(".kad")?.after(kad);
     if (!d || kunci) return;
     $("#ppkIsi").onclick = () => cuba(async () => {
