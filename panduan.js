@@ -47,7 +47,8 @@
       langkah: [
         "Buka <b>RPH Mingguan</b> dan pilih minggu dengan butang ◀ ▶ atau senarai minggu.",
         "Pilih <b>model PdP</b> jika mahu aktiviti mengikut fasa model tertentu.",
-        "Tekan <b>⚡ Jana RPH minggu ini</b>. Draf RPH dicipta bagi setiap slot dalam jadual waktu.",
+        "Tekan <b>⚡ Jana RPH minggu ini</b>. Draf RPH dicipta bagi setiap slot dalam jadual waktu, kemudian AI mengisi objektif, aktiviti dan elemen PdP. Jangan tutup halaman sehingga siap.",
+        "Jika AI terhenti, tekan <b>⚡ Jana RPH minggu ini</b> sekali lagi. RPH yang masih kosong akan diisi; RPH yang sudah ada tidak berubah.",
         "Hari cuti atau program sekolah yang ditetapkan admin tidak dijana.",
       ],
       tip: "Pada minggu pertama persekolahan, RPH diisi aktiviti program minggu pertama mengikut tetapan sekolah." },
@@ -55,8 +56,8 @@
       langkah: [
         "Di RPH Mingguan, tekan RPH yang mahu diisi.",
         "Semak maklumat kelas. Di <b>Standard Kandungan &amp; Pembelajaran</b>, cari dan tanda SK/SP terus daripada DSKP (cth. taip 2.1.3 atau kata kunci).",
-        "Tekan <b>✨ Jana dengan AI</b> untuk cadangan objektif, kriteria kejayaan dan aktiviti. Semak dan ubah ikut kelas anda.",
-        "Selepas mengajar, isi refleksi atau tekan <b>✨ Cadang refleksi</b>.",
+        "Semak objektif, kriteria kejayaan dan aktiviti yang diisi semasa RPH dijana. Ubah ikut kelas anda.",
+        "Selepas mengajar, isi bilangan murid yang mencapai objektif dan tulis refleksi.",
         "Tekan <b>Simpan</b>. Guna <b>Salin ke kelas/tarikh lain</b> jika RPH yang sama digunakan untuk kelas lain.",
       ],
       tip: "Di telefon, tekan ikon 🎤 pada ruangan teks untuk menaip dengan suara." },

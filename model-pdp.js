@@ -1,5 +1,5 @@
 /* Vyrvo RPH — Model PdP dalam editor RPH & jana RPH mingguan
- * - Editor RPH: dropdown "Model" di sebelah butang Jana AI; butang "Isi rangka" ikut model; pilihan diingat ikut subjek.
+ * - Editor RPH: dropdown "Model" (tiada butang AI; AI hanya melalui Jana RPH minggu ini); butang "Isi rangka" ikut model; pilihan diingat ikut subjek.
  * - AI (ai-jana) menerima `model`, `model_nama` & `model_fasa` dan menjana aktiviti ikut fasa model.
  * - Halaman Minggu: dropdown model di sebelah "Jana RPH minggu ini"; draf yang dijana terus diisi rangka fasa model.
  * Dimuatkan selepas app.js.
@@ -87,7 +87,7 @@
     } });
   }
   // Jana RPH minggu ini: isi rangka model pada draf baharu
-  let modelMinggu = null;
+  let modelMinggu = null, sediaIsi = [], mengisi = false;
   if (typeof sb !== "undefined" && sb.from) {
     const asalFrom = sb.from.bind(sb);
     sb.from = (jadual) => {
@@ -101,7 +101,7 @@
           if (r.aktiviti?.length) return r;
           const k = kModel(r);
           return MODEL[k] ? { ...r, aktiviti: rangka(k, bahasaEn(r.subjek_nama)).map(({ panduan, ...a }) => a) } : r;
-        }), o0, ...o).select().then((res) => { if (!res.error && res.data?.length) setTimeout(() => isiAI(res.data, kModel), 300); return res; }); };
+        }), o0, ...o).select().then((res) => { if (!res.error && res.data?.length) { const semua = res.data.concat(sediaIsi); sediaIsi = []; setTimeout(() => isiAI(semua, kModel), 300); } return res; }); };
       }
       return q;
     };
@@ -110,9 +110,14 @@
 
   // Selepas Jana RPH minggu ini: AI isi kandungan setiap draf baharu (satu demi satu, dikira dalam kuota AI)
   async function isiAI(baris, kModel) {
+    if (mengisi) return;
+    mengisi = true;
+    try { await isiSemua(baris, kModel); } finally { mengisi = false; }
+  }
+  async function isiSemua(baris, kModel) {
     const sasaran = baris.filter((r) => !r.objektif && !/^Program (Minggu Pertama|Transisi)/.test(r.tema || ""));
     if (!sasaran.length) return;
-    let siap = 0;
+    let siap = 0, henti = false;
     const papar = () => toast(`✨ AI mengisi RPH ${siap}/${sasaran.length}… jangan tutup halaman`);
     papar();
     for (const r of sasaran) {
@@ -123,7 +128,7 @@
       const { data, error } = await sb.functions.invoke("ai-jana", { body });
       let ralat = data?.ralat;
       if (error) { ralat = error.message; try { ralat = (await error.context.json()).ralat || ralat; } catch { /* */ } }
-      if (ralat) { toast(`AI berhenti selepas ${siap} RPH: ${ralat}`, true); break; }
+      if (ralat) { henti = true; toast(`AI berhenti selepas ${siap} RPH: ${ralat} Tekan Jana RPH minggu ini untuk menyambung.`, true); break; }
       const h = data.hasil || {};
       const kemas = { objektif: h.objektif || null, kriteria_kejayaan: h.kriteria_kejayaan || null, set_induksi: h.set_induksi || null,
         penutup: h.penutup || null, aktiviti: h.aktiviti || [], tp_sasaran: (h.tp_sasaran || []).map(Number).filter(Boolean) };
@@ -131,12 +136,12 @@
       if (!r.sk_teks && h.cadangan_sk) kemas.sk_teks = h.cadangan_sk;
       if (!r.sp_teks && h.cadangan_sp) kemas.sp_teks = h.cadangan_sp;
       const { error: e2 } = await sb.from("rph").update(kemas).eq("id", r.id);
-      if (e2) { toast(`Gagal simpan isi AI: ${e2.message}`, true); break; }
+      if (e2) { henti = true; toast(`Gagal simpan isi AI: ${e2.message}`, true); break; }
       siap++; papar();
       if (S.status) S.status.ai_bulan_ini = (S.status.ai_bulan_ini || 0) + 1;
-      if (data.baki <= 0 && siap < sasaran.length) { toast(`Kuota AI bulan ini habis selepas ${siap} RPH`, true); break; }
+      if (data.baki <= 0 && siap < sasaran.length) { henti = true; toast(`Kuota AI bulan ini habis selepas ${siap} RPH`, true); break; }
     }
-    if (siap) { toast(`✨ AI siap mengisi ${siap} RPH`); if (location.hash.startsWith("#minggu")) LALUAN.minggu(); }
+    if (siap) { if (!henti) toast(`✨ AI siap mengisi ${siap} RPH`); if (location.hash.startsWith("#minggu")) LALUAN.minggu(); }
   }
 
   const gaya = document.createElement("style");
@@ -154,7 +159,11 @@
     const alat = document.createElement("div");
     alat.className = "mp-alat";
     alat.innerHTML = `<select id="modelPdp" title="Model PdP">${SENARAI}</select>`;
-    bAI.before(alat); alat.append(bAI);
+    bAI.before(alat);
+    // AI hanya melalui "Jana RPH minggu ini" (keputusan pemilik, 27 Dis 2026): tiada butang AI dalam borang RPH.
+    bAI.remove(); $("#bAIRef")?.remove();
+    const info = $("#dskpInfo");
+    if (info) { const betul = () => { if (/ atau guna AI/.test(info.textContent)) info.textContent = info.textContent.replace(" atau guna AI", ""); }; betul(); new MutationObserver(betul).observe(info, { childList: true, characterData: true, subtree: true }); }
     const sel = $("#modelPdp");
     sel.value = kesan($$("[data-akt]").map((d) => ({ langkah: $('[data-k="langkah"]', d).value }))) || ingat(pilihS?.value);
     const tambah = $("#bTambahAkt");
@@ -176,8 +185,8 @@
     }
     const kemas = () => {
       const k = sel.value, m = MODEL[k];
-      if (b) { b.hidden = !m; b.textContent = m ? `Isi rangka ${m.nama.split(" (")[0]}` : ""; }
-      const n = $("#mpNota"); if (n) n.textContent = m ? `${m.nama}: ${fasa(k, en()).map((f) => f[0]).join(" → ")}. Jana AI akan ikut fasa ini.` : "";
+      if (b) { b.hidden = !m; b.style.display = m ? "" : "none"; b.textContent = m ? `Isi rangka ${m.nama.split(" (")[0]}` : ""; }
+      const n = $("#mpNota"); if (n) n.textContent = m ? `${m.nama}: ${fasa(k, en()).map((f) => f[0]).join(" → ")}. Tekan Isi rangka untuk memasukkan fasa ini.` : "";
     };
     // Model Inkuiri (5E/7E): Penglibatan/Engage menggantikan set induksi, Penilaian/Evaluate menggantikan penutup
     const simpanan = {};
@@ -208,26 +217,22 @@
     try { const k = localStorage.getItem("vyrvo-model-minggu"); s.value = k && (k === "subjek" || k === "biasa" || MODEL[k]) ? k : "subjek"; } catch { /* */ }
     s.onchange = () => { try { localStorage.setItem("vyrvo-model-minggu", s.value); } catch { /* */ } };
     bJ.after(s);
-    // Isi semua draf minggu ini yang masih kosong dengan AI (draf sedia ada)
+    // Satu butang AI sahaja: jika ada draf kosong (cth. AI terhenti separuh jalan), tekan Jana sekali lagi untuk menyambung.
     const m = +(new URLSearchParams(location.hash.split("?")[1] || "").get("m") || $("#pilihM")?.value || 0);
-    if (m) try {
-      const kosong = semak(await sb.from("rph").select("*").eq("user_id", S.user.id).eq("minggu", m).eq("status", "draf").is("objektif", null))
-        .filter((r) => !/^Program (Minggu Pertama|Transisi)/.test(r.tema || ""));
-      if (kosong.length) {
-        const b = document.createElement("button");
-        b.type = "button"; b.className = "btn"; b.id = "bIsiAI";
-        b.textContent = `✨ Isi ${kosong.length} RPH kosong dengan AI`;
-        s.after(b);
-        b.onclick = async () => {
-          if (!confirm(`AI akan mengisi ${kosong.length} RPH draf yang masih kosong minggu ini (dikira dalam kuota AI). Teruskan?`)) return;
-          b.disabled = true;
-          const pilih = s.value;
-          await isiAI(kosong, (r) => (pilih === "subjek" ? ingat(r.subjek_id) : pilih));
-          b.disabled = false;
-        };
+    const drafKosong = async () => semak(await sb.from("rph").select("*").eq("user_id", S.user.id).eq("minggu", m).eq("status", "draf").is("objektif", null))
+      .filter((r) => !/^Program (Minggu Pertama|Transisi)/.test(r.tema || "") && !/^Program Pembentukan Karakter/i.test(r.subjek_nama || "")
+        && !["kriteria_kejayaan", "set_induksi", "penutup"].some((k) => r[k]?.trim()) && !(r.aktiviti || []).some((x) => (x.isi || "").split("\n").some((l) => l.replace(/^[^:]*:\s*/, "").trim())));
+    const jana = bJ.onclick;
+    bJ.onclick = async (e) => {
+      if (mengisi) return toast("AI masih mengisi RPH. Tunggu sehingga siap.");
+      const pilih = s.value;
+      try { sediaIsi = m ? await drafKosong() : []; } catch (x) { sediaIsi = []; console.warn("Draf kosong:", x); }
+      modelMinggu = pilih;
+      try { await jana(e); } finally {
+        const belumGuna = modelMinggu; modelMinggu = null; // masih ada = tiada RPH baharu dicipta
+        if (belumGuna && sediaIsi.length) { const k = sediaIsi; sediaIsi = []; await isiAI(k, (r) => (pilih === "subjek" ? ingat(r.subjek_id) : pilih)); }
       }
-    } catch (e) { console.warn("Isi AI:", e); }
-    bJ.addEventListener("click", () => { modelMinggu = s.value; setTimeout(() => { modelMinggu = null; }, 20000); }, true);
+    };
     return r0;
   };
 })();

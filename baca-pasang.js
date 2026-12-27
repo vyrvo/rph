@@ -1,6 +1,6 @@
 /* Vyrvo RPH — Isi takwim, orientasi & transisi daripada fail TANPA AI (tiada token, tiada baki AI digunakan)
  * - Sekolah → Takwim ujian: pilih fail takwim, tanda ujian & cuti yang mahu disimpan (sekolah.takwim & jadual cuti).
- * - Sekolah → Minggu pertama: "Baca fail" guna kod; "Guna AI" kekal untuk gambar / imbasan.
+ * - Sekolah → Minggu pertama: "Baca fail" guna kod sahaja (butang AI dibuang 27 Dis 2026).
  * Tiada apa-apa disimpan sebelum admin menyemak dan menekan Simpan.
  * Enjin: baca-dokumen.js (dimuat apabila perlu sahaja). Dimuatkan selepas takwim.js, minggu-pertama.js & halaman-moden.js.
  */
@@ -111,7 +111,7 @@
     hari.forEach((h) => { if (!h.tarikh) return guna.push(h); const i = hp.indexOf(h.tarikh); i < 0 ? luar.push(h) : guna.push({ ...h, hari_ke: i + 1 }); });
     guna.splice(0, guna.length, ...guna.filter((h) => h.hari_ke <= hp.length).sort((x, y) => x.hari_ke - y.hari_ke));
     const notaLuar = luar.length ? `<div class="bd-amaran">${luar.length} hari dalam fail berada di luar tempoh program (${hp.length ? `${esc(pendek(hp[0]))} – ${esc(pendek(hp[hp.length - 1]))}` : "0 hari"}) dan tidak digunakan: ${luar.slice(0, 8).map((h) => esc(h.tarikh.split("-").reverse().join("/"))).join(", ")}${luar.length > 8 ? "…" : ""}. Semak tahun dalam fail atau tukar tempoh program di atas.</div>` : "";
-    if (!guna.length) { kotak.innerHTML = notaLuar || `<div class="bd-amaran">Tiada aktiviti harian dikenal pasti. Pastikan fail ada hari atau tarikh, dan masa aktiviti. Anda juga boleh cuba <b>Guna AI</b>.</div>${tinggalHtml(tinggal)}`; return; }
+    if (!guna.length) { kotak.innerHTML = notaLuar || `<div class="bd-amaran">Tiada aktiviti harian dikenal pasti. Pastikan fail ada hari atau tarikh, dan masa aktiviti. Fail Excel atau Word biasanya paling mudah dibaca.</div>${tinggalHtml(tinggal)}`; return; }
     const lukis = () => {
       kotak.innerHTML = `<div class="bd-kotak"><h3>${guna.reduce((n, h) => n + h.aktiviti.length, 0)} aktiviti dalam ${guna.length} hari</h3><p class="kecil">Semak dan betulkan sebelum menyimpan. RPH guru akan diisi ikut hari dan masa ini.</p>${notaLuar}
         <div class="bd-gulung">${guna.map((h, i) => `<h3>Hari ${h.hari_ke}${h.tarikh ? ` · ${esc(pendek(h.tarikh))}` : ""}${h.fasa ? ` · ${esc(h.fasa)}` : ""}</h3>${h.aktiviti.map((x, j) => `<div class="bd-a" data-i="${i}" data-a="${j}"><input type="time" data-k="mula" aria-label="Mula" value="${esc(x.mula)}"><input type="time" data-k="tamat" aria-label="Tamat" value="${esc(x.tamat)}"><textarea rows="1" data-k="tajuk" aria-label="Aktiviti">${esc(x.tajuk)}</textarea><textarea rows="1" data-k="catatan" aria-label="Catatan">${esc(x.catatan)}</textarea><button type="button" class="btn kecil merah" data-x aria-label="Buang aktiviti">✕</button>${x.huraian ? `<textarea rows="1" data-k="huraian" aria-label="Huraian" style="grid-column:1/-1">${esc(x.huraian)}</textarea>` : ""}</div>`).join("")}`).join("")}</div>
@@ -133,19 +133,19 @@
   function pasangMinggu(a) {
     $$("[data-baca]").forEach((ai) => {
       const k = ai.dataset.baca, kad = ai.closest(".kad"), input = $(`[data-fail="${k}"]`); if (!kad || !input || $("[data-bd]", kad)) return;
-      input.accept = `image/*,${TERIMA}`;
+      input.accept = TERIMA;
       const b = document.createElement("button"); b.type = "button"; b.className = "btn kecil"; b.dataset.bd = k; b.textContent = "Baca fail";
-      ai.before(b); ai.textContent = "✨ Guna AI"; ai.classList.remove("ai"); ai.classList.add("garis"); ai.title = "Untuk gambar atau imbasan sahaja. Menggunakan baki AI.";
+      ai.before(b); ai.remove();
       const hasil = document.createElement("div"); kad.append(hasil);
       if (S.sekolah?.minggu_pertama?.rancangan?.[k]?.cara === "kod") { const n = $(".mp1-nota", kad), w = n && document.createTreeWalker(n, NodeFilter.SHOW_TEXT); let t; while (w && (t = w.nextNode())) t.data = t.data.replace("dibaca AI", "dibaca tanpa AI"); }
       b.onclick = () => cuba(async () => { b.textContent = "Membaca…"; hasil.innerHTML = "";
-        try { const f = input.files[0]; if (f && /^image\//.test(f.type)) throw new Error("Gambar perlu dibaca dengan Guna AI");
-          const { baris, imbasan } = await bacaFail(f); if (imbasan) throw new Error("PDF ini ialah imbasan. Tekan Guna AI, atau muat naik fail Word atau Excel asal.");
+        try { const f = input.files[0]; if (f && /^image\//.test(f.type)) throw new Error("Gambar tidak dapat dibaca. Guna fail Excel, Word atau PDF asal");
+          const { baris, imbasan } = await bacaFail(f); if (imbasan) throw new Error("PDF ini ialah imbasan. Muat naik fail Word, Excel atau PDF asal.");
           const r = BACA_DOKUMEN.rancangan(baris, TAHUN); papRancangan(hasil, k, f.name, [...r], r.tinggal, () => LALUAN.sekolah(...a));
         } finally { b.textContent = "Baca fail"; } }, b);
     });
     const p = $$(".sek-isi > p.kecil").find((x) => /AI membacanya/.test(x.textContent));
-    if (p) p.innerHTML = "Muat naik rancangan / tentatif program sekolah (PDF, Word atau Excel). <b>Baca fail</b> tidak menggunakan AI; semak hasilnya sebelum menyimpan. <b>Guna AI</b> hanya untuk gambar atau imbasan. RPH guru pada hari program diisi mengikut hari dan masa dalam rancangan ini. Jika tiada, templat lalai digunakan.";
+    if (p) p.innerHTML = "Muat naik rancangan / tentatif program sekolah (PDF, Word atau Excel). Tekan <b>Baca fail</b> dan semak hasilnya sebelum menyimpan. RPH guru pada hari program diisi mengikut hari dan masa dalam rancangan ini. Jika tiada, templat lalai digunakan.";
   }
 
   const asal = LALUAN.sekolah;
