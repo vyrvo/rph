@@ -1,6 +1,7 @@
 /* Vyrvo RPH — Rekod penghantaran RPH mingguan + tarikh hantar
  * Semakan RPH (penyemak/admin): tab di atas — 1. Rekod penghantaran (jadual semua guru × minggu), 2. Papan level guru (level.js),
  *   3. Semak RPH (penapis status, senarai RPH guru dan Laporan gred guru).
+ * Rekod RPH (guru): tab 1 dan 2 sahaja, untuk semua guru sekolah. Data ringkas daripada RPC rekod_sekolah (level.js).
  *   ✓ hijau = semua RPH minggu itu dihantar sebelum atau tepat pada tarikh hantar
  *   ✓ merah = ada RPH minggu itu dihantar selepas tarikh hantar
  *   ★ = purata gred RPH minggu itu,  – = tiada RPH dihantar dan tarikh hantar sudah lepas
@@ -35,6 +36,7 @@
 .rh-jadual thead .rh-nama{z-index:2}
 .rh-jadual td.rh-m{min-width:42px}
 .rh-jadual .rh-jum{font-weight:700;min-width:44px}
+.rh-jadual tr.saya td,.rh-jadual tr.saya .rh-nama{background:color-mix(in srgb,var(--ungu) 9%,var(--kad));font-weight:600}
 .rh-tick{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;color:#fff;font-weight:800;font-size:.8rem;line-height:1}
 .rh-tick.tepat{background:#1fa971}.rh-tick.lewat{background:#d9534f}
 .rh-b{display:block;color:#f5a524;font-size:.7rem;font-weight:700;line-height:1.2}
@@ -96,22 +98,13 @@ body.gelap .rh-amaran,body.gelap .rh-tetap tr.cuti{background:#3a2f12;color:#ffd
     .filter((m) => { const h = tarikhHantar(m, t); return !h.manual && h.cuti; });
 
   /* ---------- Semakan RPH: rekod penghantaran ---------- */
-  async function ambilRph() {
-    const out = [];
-    for (let i = 0; ; i += 1000) {
-      const d = semak(await sb.from("rph").select("user_id,tarikh,status,dihantar_pada,gred").eq("sekolah_id", S.profil.sekolah_id)
-        .neq("status", "draf").gte("tarikh", S.sesi.mula).order("tarikh").range(i, i + 999));
-      out.push(...d); if (d.length < 1000) break;
-    }
-    return out;
-  }
   const purataTeks = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
   async function kadRekod() {
     const t = tetapan(), jm = jumlahMinggu(), mNow = mingguSemasa(), kini = Date.now();
     const [guru, rph, peta] = await Promise.all([
       sb.from("profil").select("id,nama,peranan").eq("sekolah_id", S.profil.sekolah_id).then((x) => semak(x) || []),
-      ambilRph(),
+      window.rekodSekolah().then((x) => x.rph),
       sb.from("penyemak_guru").select("penyemak_id,guru_id").eq("sekolah_id", S.profil.sekolah_id).then((x) => (x.error ? [] : x.data || [])),
     ]);
     const tarikh = Array.from({ length: jm + 1 }, (_, m) => (m ? tarikhHantar(m, t) : null));
@@ -139,7 +132,7 @@ body.gelap .rh-amaran,body.gelap .rh-tetap tr.cuti{background:#3a2f12;color:#ffd
           sel.push(`<td class="${kelas}" title="Tiada RPH dihantar · tarikh hantar ${esc(fmtPenuh(h.masa))}"><span class="rh-tiada">–</span></td>`);
         } else sel.push(`<td class="${kelas}"></td>`);
       }
-      return `<tr><td class="rh-nama" title="${esc(g.nama)}">${esc(g.nama || "-")}</td><td class="rh-jum" style="color:#1fa971">${jum.tepat}</td><td class="rh-jum" style="color:#d9534f">${jum.lewat}</td><td class="rh-jum rh-tiada">${jum.tiada}</td>${sel.join("")}</tr>`;
+      return `<tr${g.id === S.user.id ? ' class="saya"' : ""}><td class="rh-nama" title="${esc(g.nama)}">${esc(g.nama || "-")}${g.id === S.user.id ? " (anda)" : ""}</td><td class="rh-jum" style="color:#1fa971">${jum.tepat}</td><td class="rh-jum" style="color:#d9534f">${jum.lewat}</td><td class="rh-jum rh-tiada">${jum.tiada}</td>${sel.join("")}</tr>`;
     };
     // Susun guru ikut penyemak: satu kumpulan bagi setiap penyemak, kemudian guru tanpa penyemak, kemudian pentadbir
     const ikutNama = (a, b) => (a.nama || "").localeCompare(b.nama || "", "ms");
@@ -148,7 +141,7 @@ body.gelap .rh-amaran,body.gelap .rh-tetap tr.cuti{background:#3a2f12;color:#ffd
     peta.forEach((x) => { const g = peti.get(x.guru_id); if (g) (ahli.get(x.penyemak_id) || ahli.set(x.penyemak_id, []).get(x.penyemak_id)).push(g); });
     const adaPy = new Set(peta.filter((x) => peti.has(x.guru_id)).map((x) => x.guru_id));
     const kumpulanPy = [...ahli.entries()].map(([id, senarai]) => ({ id, label: `Penyemak: <b>${esc(peti.get(id)?.nama || "Penyemak lain")}</b>`, nama: peti.get(id)?.nama || "~", senarai }))
-      .sort((a, b) => (b.id === S.user.id) - (a.id === S.user.id) || a.nama.localeCompare(b.nama, "ms"));
+      .sort((a, b) => (b.id === S.user.id) - (a.id === S.user.id) || b.senarai.some((g) => g.id === S.user.id) - a.senarai.some((g) => g.id === S.user.id) || a.nama.localeCompare(b.nama, "ms"));
     const bukanGuru = (g) => ["penyemak", "admin_sekolah"].includes(g.peranan);
     const tanpa = guru.filter((g) => !adaPy.has(g.id));
     const kumpulanSemua = [...kumpulanPy,
@@ -156,15 +149,15 @@ body.gelap .rh-amaran,body.gelap .rh-tetap tr.cuti{background:#3a2f12;color:#ffd
       { label: "<b>Pentadbir</b>", senarai: tanpa.filter(bukanGuru) }].filter((k) => k.senarai.length);
     const lajur = 4 + jm;
     const baris = kumpulanSemua.map((k) => `<tr class="rh-kump"><td colspan="${lajur}"><span>${k.label} · ${k.senarai.length} guru</span></td></tr>`
-      + [...k.senarai].sort(ikutNama).map(barisGuru).join(""));
+      + [...k.senarai].sort((a, b) => (b.id === S.user.id) - (a.id === S.user.id) || ikutNama(a, b)).map(barisGuru).join(""));
     const kepala = Array.from({ length: jm }, (_, i) => {
       const m = i + 1, h = tarikh[m], amaran = !h.manual && h.cuti;
       const tip = `Minggu ${m} (${julatMinggu(m)}) · hantar sebelum ${fmtPenuh(h.masa)}${h.manual ? " · diubah oleh admin" : ""}${h.cuti ? ` · jatuh pada cuti: ${h.cuti.nama}` : ""}`;
       return `<th class="${m === mNow ? "kini" : ""}" title="${esc(tip)}">M${m}${amaran ? ' <span class="rh-cuti">⚠</span>' : ""}<small>${esc(fmt(h.masa, { day: "numeric", month: "numeric" }))}</small></th>`;
     }).join("");
-    const cuti = mingguCuti(t, mNow), admin = S.profil.peranan === "admin_sekolah";
+    const admin = S.profil.peranan === "admin_sekolah", guruSahaja = S.profil.peranan === "guru", cuti = guruSahaja ? [] : mingguCuti(t, mNow);
     app().insertAdjacentHTML("beforeend", `<div class="kad" id="rhKad"><div class="baris ruang"><h2>Rekod penghantaran RPH</h2>
-      <div class="baris"><button class="btn kecil" id="rhPdf" title="Muat turun rekod penghantaran sebagai PDF landskap">⬇ Muat turun PDF</button>
+      <div class="baris">${guruSahaja ? "" : `<button class="btn kecil" id="rhPdf" title="Muat turun rekod penghantaran sebagai PDF landskap">⬇ Muat turun PDF</button>`}
       ${admin ? `<a class="btn kecil garis" href="#sekolah?t=hantar">⚙ Tarikh hantar</a>` : ""}</div></div>
       <p class="kecil" style="margin:0">Tarikh hantar: <b>${esc(ringkasTetapan(t))}</b>. Tarikh di bawah setiap minggu ialah tarikh hantar minggu itu.</p>
       <div class="rh-petunjuk"><span><span class="rh-tick tepat">✓</span> Hantar sebelum tarikh hantar</span><span><span class="rh-tick lewat">✓</span> Hantar selepas tarikh hantar</span>
@@ -173,7 +166,7 @@ body.gelap .rh-amaran,body.gelap .rh-tetap tr.cuti{background:#3a2f12;color:#ffd
         ${admin ? `<a href="#sekolah?t=hantar">Ubah tarikh hantar</a>` : "Admin sekolah boleh mengubahnya."}</div>` : ""}
       <div class="rh-skrol"><table class="rh-jadual"><thead><tr><th class="rh-nama">Guru</th><th title="Minggu dihantar sebelum tarikh hantar">Tepat</th><th title="Minggu dihantar selepas tarikh hantar">Lewat</th><th title="Minggu tiada RPH dihantar">Tiada</th>${kepala}</tr></thead>
       <tbody>${baris.join("") || `<tr><td class="rh-nama kecil">Tiada guru.</td></tr>`}</tbody></table></div></div>`);
-    $("#rhPdf").onclick = (e) => cuba(muatTurunPdf, e.currentTarget);
+    if ($("#rhPdf")) $("#rhPdf").onclick = (e) => cuba(muatTurunPdf, e.currentTarget);
     return $("#rhKad");
   }
   // PDF dijana oleh pelayan (laporan-hantar) supaya sama dengan laporan mingguan di Google Drive
@@ -191,7 +184,7 @@ body.gelap .rh-amaran,body.gelap .rh-tetap tr.cuti{background:#3a2f12;color:#ffd
   // Skrol jadual ke minggu semasa (hanya bila kad kelihatan)
   function skrolKini() {
     const skrol = $("#rhKad .rh-skrol"), th = $("#rhKad thead th.kini"), nama = $("#rhKad thead .rh-nama");
-    if (skrol && th && skrol.offsetWidth) skrol.scrollLeft = Math.max(0, th.offsetLeft - (nama?.offsetWidth || 0) - 140);
+    if (skrol && th && skrol.offsetWidth) skrol.scrollLeft += th.getBoundingClientRect().left - skrol.getBoundingClientRect().left - (nama?.offsetWidth || 0) - 92; // dua minggu sebelumnya kekal kelihatan
   }
 
   // Tab di atas Semakan RPH: 1. Rekod penghantaran  2. Papan level guru  3. Semak RPH
@@ -232,12 +225,32 @@ body.gelap .rh-amaran,body.gelap .rh-tetap tr.cuti{background:#3a2f12;color:#ffd
 
   const asalSemakan = LALUAN.semakan;
   LALUAN.semakan = async (...a) => {
+    // Guru biasa: Rekod penghantaran dan Papan level semua guru sahaja, tanpa senarai semakan
+    if (S.profil?.peranan === "guru" && S.profil.sekolah_id && S.sesi) {
+      app().innerHTML = `<h1>Rekod RPH</h1>`;
+      let rekod = null;
+      try { await window.papanLevel(); } catch (e) { console.warn("papan level", e); }
+      try { rekod = await kadRekod(); } catch (e) { console.warn("rekod hantar", e); }
+      if (!rekod && !$("#app > .kad")) { app().insertAdjacentHTML("beforeend", `<div class="kad">Rekod tidak dapat dimuatkan. Semak sambungan internet, kemudian muat semula halaman.</div>`); return; }
+      susunTab(rekod);
+      return;
+    }
     const r0 = await asalSemakan(...a);
     if (!["penyemak", "admin_sekolah"].includes(S.profil?.peranan) || !S.profil.sekolah_id || !S.sesi) return r0;
     let rekod = null;
     try { rekod = await kadRekod(); } catch (e) { console.warn("rekod hantar", e); }
     try { susunTab(rekod); } catch (e) { console.warn("tab semakan", e); }
     return r0;
+  };
+
+  // Menu guru: "Rekod RPH" selepas Laporan Karakter / Arkib
+  const asalNav = binaNav;
+  binaNav = function (...a) {
+    const h = asalNav.apply(this, a);
+    if (S.profil?.peranan !== "guru" || !S.profil.sekolah_id || $('#sisi a[href="#semakan"]')) return h;
+    const selepas = $('#sisi a.sisi-item[href="#arkib"]') || $('#sisi a.sisi-item[href="#minggu"]'), aktif = location.hash.slice(1).split("?")[0] === "semakan";
+    selepas?.insertAdjacentHTML("afterend", `<a href="#semakan" class="sisi-item ${aktif ? "aktif" : ""}" title="Rekod RPH">${ikon("semakan")}<span>Rekod RPH</span></a>`);
+    return h;
   };
 
   /* ---------- Sekolah → Tarikh hantar (admin sekolah) ---------- */

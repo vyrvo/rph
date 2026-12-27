@@ -5,7 +5,7 @@
  * Level 4 Elite       : Pro + sekurang-kurangnya X RPH bergred 5 bintang dalam sesi
  * Level 5 Legend      : Elite + purata gred sesi >= Y
  * Level boleh turun (dikira semula setiap kali). Admin sekolah ubah N/X/Y di Sekolah → Level guru.
- * Lencana di hero Utama; papan level guru di Semakan RPH (penyemak/admin).
+ * Lencana di hero Utama; papan level guru di Semakan RPH (penyemak/admin) dan Rekod RPH (guru).
  * Dimuatkan selepas utama.js, gred.js.
  */
 "use strict";
@@ -51,7 +51,7 @@
 .lv-semak{list-style:none;padding:0;margin:8px 0 0;font-size:.85rem}.lv-semak li{padding:3px 0}
 .lv-cip{display:inline-flex;align-items:center;gap:6px;font-size:.78rem;font-weight:700;padding:3px 10px;border-radius:99px;color:#111633;background:color-mix(in srgb,var(--lv) 22%,#fff)}
 .lv-papan{width:100%;border-collapse:collapse;font-size:.88rem}.lv-papan th,.lv-papan td{padding:8px 6px;border-bottom:1px solid var(--garis,#E3E5EF);text-align:left}
-.lv-papan th{font-size:.75rem;color:var(--kelabu)}
+.lv-papan th{font-size:.75rem;color:var(--kelabu)}.lv-papan tr.saya td{background:color-mix(in srgb,var(--ungu) 9%,var(--kad));font-weight:600}.lv-papan .lv-cip{white-space:nowrap}
 .lv-ringkas{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}
 .lv-tahniah{position:fixed;left:50%;top:22%;transform:translate(-50%,0) scale(.8);z-index:99;background:#111633;color:#fff;border-radius:20px;padding:22px 28px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.35);opacity:0;transition:.35s}
 .lv-tahniah.tunjuk{opacity:1;transform:translate(-50%,0) scale(1)}.lv-tahniah div{font-size:2.6rem}
@@ -161,26 +161,41 @@
   LALUAN.semakan = async (...a) => {
     const r0 = await asalSemakan(...a);
     if (!["penyemak", "admin_sekolah"].includes(S.profil?.peranan) || !S.profil.sekolah_id) return r0;
-    const [guru, rph, mk, jd] = await Promise.all([
+    await papanLevel();
+    return r0;
+  };
+  // Ringkasan penghantaran semua guru sekolah (RPC rekod_sekolah; tiada isi RPH, ulasan atau draf). Dikongsi dengan rekod-hantar.js.
+  let cacheRekod = null;
+  window.rekodSekolah = () => {
+    if (cacheRekod && Date.now() - cacheRekod.pada < 15000) return cacheRekod.janji;
+    const janji = sb.rpc("rekod_sekolah", { p_dari: S.sesi?.mula || `${TAHUN}-01-01` }).then((x) => {
+      const d = semak(x) || {};
+      return { maklumat: new Set(d.maklumat || []), jadual: new Set(d.jadual || []),
+        rph: (d.rph || []).flatMap(([user_id, tarikh, n, dihantar_pada, gred, prog]) => Array.from({ length: n }, (_, i) =>
+          ({ user_id, tarikh, status: "dihantar", dihantar_pada, gred: gred[i] || null, tema: prog ? "Program Minggu Pertama" : null }))) };
+    });
+    cacheRekod = { pada: Date.now(), janji };
+    janji.then(null, () => { cacheRekod = null; });
+    return janji;
+  };
+  async function papanLevel() {
+    const [guru, rek, saya] = await Promise.all([
       sb.from("profil").select("id,nama").eq("sekolah_id", S.profil.sekolah_id).then((x) => x.data || []),
-      ambilRph((q) => q.eq("sekolah_id", S.profil.sekolah_id)),
-      sb.from("maklumat_guru").select("*").eq("sekolah_id", S.profil.sekolah_id).then((x) => x.data || []),
-      sb.from("jadual").select("user_id").then((x) => (x.error ? null : x.data || [])),
+      window.rekodSekolah(), kiraSaya(),
     ]);
-    const adaJ = new Set((jd || []).map((x) => x.user_id));
-    const jdSah = jd && [...adaJ].some((u) => u !== S.user.id);
-    const baris = guru.map((g) => ({ g, h: kira(rph.filter((x) => x.user_id === g.id), mk.find((x) => x.user_id === g.id), jdSah ? adaJ.has(g.id) : (g.id === S.user.id ? S.jadual.length > 0 : rph.some((x) => x.user_id === g.id))) }))
-      .sort((x, y) => y.h.lv - x.h.lv || y.h.st.purata - x.h.st.purata);
+    const penuh = { no_kp: 1, jantina: 1, opsyen: 1 };
+    const baris = guru.map((g) => ({ g, h: g.id === S.user.id ? saya : kira(rek.rph.filter((x) => x.user_id === g.id), rek.maklumat.has(g.id) ? penuh : null, rek.jadual.has(g.id)) }))
+      .sort((x, y) => y.h.lv - x.h.lv || y.h.st.purata - x.h.st.purata || (x.g.nama || "").localeCompare(y.g.nama || "", "ms"));
     const bil = [0, 0, 0, 0, 0, 0]; baris.forEach((b) => bil[b.h.lv]++);
     app().insertAdjacentHTML("beforeend", `<div class="kad"><div class="baris ruang"><h2>Papan level guru</h2>
       ${S.profil.peranan === "admin_sekolah" ? `<a class="btn kecil garis" href="#sekolah?t=level">⚙ Tetapan level</a>` : ""}</div>
       <div class="lv-ringkas">${LEVEL.slice(1).reverse().map((L) => `<span class="lv-cip" style="--lv:${L.warna}">${lencanaSVG(L.n, 20)} ${L.nama} · ${bil[L.n]}</span>`).join("")}</div>
-      <table class="lv-papan"><thead><tr><th>Guru</th><th>Level</th><th>Minggu tepat</th><th>RPH ★5</th><th>Purata</th><th>Seterusnya</th></tr></thead><tbody>
-      ${baris.map(({ g, h }) => `<tr><td>${esc(g.nama)}</td><td><span class="lv-cip" style="--lv:${LEVEL[h.lv].warna}">${lencanaSVG(h.lv, 20)} ${h.lv} · ${LEVEL[h.lv].nama}</span></td>
+      <div style="overflow-x:auto"><table class="lv-papan"><thead><tr><th>Guru</th><th>Level</th><th>Minggu tepat</th><th>RPH ★5</th><th>Purata</th><th>Seterusnya</th></tr></thead><tbody>
+      ${baris.map(({ g, h }) => `<tr${g.id === S.user.id ? ' class="saya"' : ""}><td>${esc(g.nama)}${g.id === S.user.id ? " <small>(anda)</small>" : ""}</td><td><span class="lv-cip" style="--lv:${LEVEL[h.lv].warna}">${lencanaSVG(h.lv, 20)} ${h.lv} · ${LEVEL[h.lv].nama}</span></td>
         <td>${h.st.tepat}</td><td>${h.st.rph5}</td><td>${h.st.bilGred ? h.st.purata.toFixed(1) : "-"}</td><td class="kecil">${esc(h.nota)}</td></tr>`).join("")}
-      </tbody></table></div>`);
-    return r0;
-  };
+      </tbody></table></div></div>`);
+  }
+  window.papanLevel = papanLevel;
 
   /* ---------- Sekolah → Level guru (tetapan) ---------- */
   const asalSekolah = LALUAN.sekolah;

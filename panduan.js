@@ -84,6 +84,13 @@
         "Dalam tetingkap cetak, pilih pencetak atau <b>Simpan sebagai PDF</b>.",
         "RPH minggu lepas boleh dicari dan dicetak semula dari <b>Arkib RPH</b>.",
       ] },
+    { id: "rekod", tajuk: "Rekod RPH dan level guru", ringkas: "Lihat rekod penghantaran dan level semua guru sekolah.", label: "Pengguna", pergi: ["semakan", "Buka Rekod RPH"],
+      langkah: [
+        "Buka menu <b>Rekod RPH</b>. Baris anda ditanda <b>(anda)</b>.",
+        "Tab <b>Rekod penghantaran</b>: tanda hijau bermaksud dihantar sebelum tarikh hantar, tanda merah bermaksud lewat, dan bintang ialah purata gred minggu itu.",
+        "Tab <b>Papan level guru</b>: lihat level setiap guru dan apa yang diperlukan untuk naik level.",
+      ],
+      tip: "Semua guru sekolah boleh melihat rekod ini. Isi RPH dan ulasan penyemak tidak dipaparkan kepada guru lain." },
     { id: "semakan", tajuk: "Semakan RPH (GB/PK)", ringkas: "Untuk penyemak dan admin sekolah.", label: "Penyemak", pergi: ["semakan", "Buka Semakan RPH"],
       langkah: [
         "Buka <b>Semakan RPH</b>. Bilangan RPH menunggu dipaparkan di menu.",
