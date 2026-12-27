@@ -1,5 +1,5 @@
-/* Vyrvo RPH — ambil jadual waktu guru daripada CikguHub (sumbernya Vyrvo Jadual).
- * Pelayar menghantar token sesi RPH kepada fungsi jadual-guru di CikguHub; fungsi itu mengesahkannya dengan RPH dan hanya memulangkan jadual e-mel yang sama.
+/* Vyrvo RPH — ambil jadual waktu guru daripada MejaGuru (sumbernya Vyrvo Jadual).
+ * Pelayar menghantar token sesi RPH kepada fungsi jadual-guru di MejaGuru; fungsi itu mengesahkannya dengan RPH dan hanya memulangkan jadual e-mel yang sama.
  * Pratonton dahulu. Slot yang sudah sama tidak disentuh, supaya RPH yang terikat dengannya kekal. Dimuat selepas jadual-borang.js dan kelas.js.
  */
 "use strict";
@@ -35,13 +35,13 @@
 
   async function ambil() {
     const { data } = await sb.auth.getSession(), token = data?.session?.access_token; if (!token) throw new Error("Sila log masuk semula");
-    let r; try { r = await fetch(HUB, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ token }) }); } catch { throw new Error("Tidak dapat menghubungi CikguHub. Semak sambungan internet."); }
-    const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.ralat || "CikguHub tidak dapat dihubungi. Cuba sebentar lagi."); return d;
+    let r; try { r = await fetch(HUB, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ token }) }); } catch { throw new Error("Tidak dapat menghubungi MejaGuru. Semak sambungan internet."); }
+    const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.ralat || "MejaGuru tidak dapat dihubungi. Cuba sebentar lagi."); return d;
   }
 
   function pratonton(d) {
     const kotak = $("#jcPratonton"), dapat = [...new Map(d.slot.filter((x) => !LANGKAU.test(x.subjek)).map(padan).map((j) => [kunci(j), j])).values()];
-    if (!dapat.length) { kotak.innerHTML = `<div class="amaran" style="margin-top:12px">Tiada waktu mengajar untuk anda dalam CikguHub. Minta admin sekolah menghantar jadual daripada Vyrvo Jadual.</div>`; return; }
+    if (!dapat.length) { kotak.innerHTML = `<div class="amaran" style="margin-top:12px">Tiada waktu mengajar untuk anda dalam MejaGuru. Minta admin sekolah menghantar jadual daripada Vyrvo Jadual.</div>`; return; }
     const ada = new Map(S.jadual.map((j) => [kunci(j), j])), baru = dapat.filter((j) => !ada.has(kunci(j))), set = new Set(dapat.map(kunci)), lama = S.jadual.filter((j) => !set.has(kunci(j)));
     const bertindih = lama.filter((j) => dapat.some((b) => tindih(j, b))).length, sama = dapat.length - baru.length;
     const baris = (L, nama, tanda) => hariSekolah().concat([0, 1, 2, 3, 4, 5, 6].filter((h) => !hariSekolah().includes(h))).map((h) => { const H = L.map((j, i) => [j, i]).filter(([j]) => j.hari === h).sort(([a], [b]) => m5(a.masa_mula).localeCompare(m5(b.masa_mula)));
@@ -50,7 +50,7 @@
       ${sama ? `<p>${sama} waktu sudah sama dan tidak akan diubah.</p>` : ""}
       ${baru.length ? `<h3>${baru.length} waktu baharu</h3>${baris(baru, "baru", true)}` : ""}
       ${lama.length ? `<h3 style="margin-top:18px">${lama.length} waktu sedia ada tiada dalam jadual sekolah</h3><p class="kecil">${bertindih ? `${bertindih} daripadanya bertindih dengan jadual sekolah. ` : ""}Tanda waktu yang mahu dibuang. RPH yang sudah ditulis tidak dipadam.</p><button type="button" class="btn kecil garis" id="jcSemua">Tanda semua</button>${baris(lama, "lama", false)}` : ""}
-      ${!baru.length && !lama.length ? `<p><b>Jadual anda sudah sama dengan CikguHub.</b></p>` : `<div class="baris" style="margin-top:14px"><button class="btn garis" id="jcBatal">Batal</button><button class="btn hijau" id="jcSimpan">Simpan ke jadual</button></div>`}`;
+      ${!baru.length && !lama.length ? `<p><b>Jadual anda sudah sama dengan MejaGuru.</b></p>` : `<div class="baris" style="margin-top:14px"><button class="btn garis" id="jcBatal">Batal</button><button class="btn hijau" id="jcSimpan">Simpan ke jadual</button></div>`}`;
     if ($("#jcSemua")) $("#jcSemua").onclick = () => $$("[data-lama]", kotak).forEach((x) => (x.checked = true));
     if ($("#jcBatal")) $("#jcBatal").onclick = () => (kotak.innerHTML = "");
     if ($("#jcSimpan")) $("#jcSimpan").onclick = (e) => cuba(async () => {
@@ -70,7 +70,7 @@
 
   function kad() {
     if (!S.sekolah || $("#jcAmbil")) return; const s = $$("#app .kad").find((k) => /waktu mengajar/.test(k.querySelector("h2")?.textContent || "")); if (!s) return;
-    s.insertAdjacentHTML("beforebegin", `<div class="kad"><h2>Ambil jadual dari CikguHub</h2>
+    s.insertAdjacentHTML("beforebegin", `<div class="kad"><h2>Ambil jadual dari MejaGuru</h2>
       <p class="kecil">Jadual anda yang disusun oleh sekolah, lengkap dengan kelas, subjek dan masa. Semak dahulu sebelum disimpan.</p>
       <button class="btn" id="jcAmbil">Ambil jadual saya</button><div id="jcPratonton" aria-live="polite"></div></div>`);
     $("#jcAmbil").onclick = (e) => { const b = e.currentTarget; cuba(async () => { const t = b.textContent; b.textContent = "Mengambil…"; try { pratonton(await ambil()); } finally { b.textContent = t; } }, b); };

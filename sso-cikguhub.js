@@ -1,5 +1,5 @@
-/* Vyrvo RPH — log masuk terus daripada CikguHub (hub.vyrvo.my).
- * CikguHub membuka rph.vyrvo.my/#cikguhub=<token>. Token ditandatangani CikguHub, luput 60 saat dan sekali guna.
+/* Vyrvo RPH — log masuk terus daripada MejaGuru (hub.vyrvo.my).
+ * MejaGuru membuka rph.vyrvo.my/#cikguhub=<token>. Token ditandatangani MejaGuru, luput 60 saat dan sekali guna.
  * Fungsi sso-cikguhub mengesahkannya dan memulangkan token_hash; verifyOtp membuka sesi untuk emel yang sama.
  */
 (() => {
@@ -12,7 +12,7 @@
   const lapis = document.createElement("div");
   lapis.setAttribute("role", "status");
   lapis.style.cssText = "position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:rgba(245,246,250,.96);font:600 15px/1.5 system-ui,sans-serif;color:#111633;text-align:center;padding:24px";
-  lapis.innerHTML = '<div><div style="width:34px;height:34px;margin:0 auto 12px;border:3px solid #C9BEFF;border-top-color:#6D4AFF;border-radius:50%;animation:ssoPusing .8s linear infinite"></div>Log masuk melalui CikguHub…</div><style>@keyframes ssoPusing{to{transform:rotate(360deg)}}</style>';
+  lapis.innerHTML = '<div><div style="width:34px;height:34px;margin:0 auto 12px;border:3px solid #C9BEFF;border-top-color:#6D4AFF;border-radius:50%;animation:ssoPusing .8s linear infinite"></div>Log masuk melalui MejaGuru…</div><style>@keyframes ssoPusing{to{transform:rotate(360deg)}}</style>';
   document.body.appendChild(lapis);
 
   (async () => {
@@ -32,17 +32,17 @@
       }
     } catch (e) {
       console.error(e);
-      // emel CikguHub boleh dibaca daripada token (bukan rahsia) — amaran jika RPH masih pada akaun lain
+      // emel MejaGuru boleh dibaca daripada token (bukan rahsia) — amaran jika RPH masih pada akaun lain
       let emelCH = "";
       try { emelCH = JSON.parse(atob(token.split(".")[0].replace(/-/g, "+").replace(/_/g, "/"))).e || ""; } catch {}
       const { data: kini } = await sb.auth.getSession().catch(() => ({ data: {} }));
       const emelRPH = kini?.session?.user?.email?.toLowerCase() || "";
       if (emelCH && emelRPH && emelRPH !== emelCH) {
-        if (confirm(`Log masuk melalui CikguHub gagal (${e.message || e}).\n\nRPH sedang log masuk sebagai ${emelRPH}, bukan ${emelCH}.\n\nLog keluar sekarang supaya anda boleh log masuk dengan akaun yang betul?`)) {
+        if (confirm(`Log masuk melalui MejaGuru gagal (${e.message || e}).\n\nRPH sedang log masuk sebagai ${emelRPH}, bukan ${emelCH}.\n\nLog keluar sekarang supaya anda boleh log masuk dengan akaun yang betul?`)) {
           await sb.auth.signOut({ scope: "local" });
         }
       } else if (typeof toast === "function") {
-        toast("Log masuk melalui CikguHub gagal: " + (e.message || e) + ". Sila log masuk biasa.", true);
+        toast("Log masuk melalui MejaGuru gagal: " + (e.message || e) + ". Sila log masuk biasa.", true);
       }
     } finally {
       lapis.remove();
