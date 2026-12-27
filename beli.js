@@ -71,6 +71,15 @@
       <div class="baris"><button type="button" class="btn garis" id="bBeliTidak">Nanti dulu</button><button type="button" class="btn hijau" id="bBeliYa">Bayar RM${jumlah(n)}</button></div>
     </div>`;
     document.body.appendChild(lapik);
+    if (n.jenis === "sekolah") { // tolak baki lesen MejaGuru (jika ada)
+      sb.functions.invoke("stripe", { body: { action: "kredit", kuota: n.kuota } }).then(({ data }) => {
+        if (!data?.kredit_sen || !lapik.isConnected) return;
+        const rm = (x) => (x / 100).toFixed(2).replace(/\.00$/, "");
+        lapik.querySelector(".beli-rm").innerHTML = `RM${rm(data.jumlah_sen)} <s style="font-size:1.1rem;opacity:.5;font-weight:600">RM${rm(data.asal_sen)}</s>`;
+        lapik.querySelector(".beli-rm").insertAdjacentHTML("afterend", `<p class="kecil" style="color:#15803d;font-weight:700;margin:0">Kredit baki lesen MejaGuru −RM${rm(data.kredit_sen)}. MejaGuru kini percuma bersama RPH.</p>`);
+        lapik.querySelector("#bBeliYa").textContent = `Bayar RM${rm(data.jumlah_sen)}`;
+      }).catch(() => {});
+    }
     const tutup = () => { lapik.remove(); terbuka = false; };
     lapik.querySelector("#bBeliTidak").onclick = () => { simpan(null); tutup(); };
     lapik.querySelector("#bBeliYa").onclick = async (e) => {
