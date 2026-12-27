@@ -49,6 +49,7 @@
         "Pilih <b>model PdP</b> jika mahu aktiviti mengikut fasa model tertentu.",
         "Tekan <b>⚡ Jana RPH minggu ini</b>. Draf RPH dicipta bagi setiap slot dalam jadual waktu, kemudian AI mengisi objektif, aktiviti dan elemen PdP. Jangan tutup halaman sehingga siap.",
         "Jika AI terhenti, tekan <b>⚡ Jana RPH minggu ini</b> sekali lagi. RPH yang masih kosong akan diisi; RPH yang sudah ada tidak berubah.",
+        "<b>Baki token AI</b> di sebelah butang menunjukkan bilangan RPH yang masih boleh diisi AI bulan ini. Satu token untuk satu RPH; baki diset semula pada awal bulan.",
         "Hari cuti atau program sekolah yang ditetapkan admin tidak dijana.",
       ],
       tip: "Pada minggu pertama persekolahan, RPH diisi aktiviti program minggu pertama mengikut tetapan sekolah." },

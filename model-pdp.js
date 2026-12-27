@@ -109,6 +109,17 @@
 
 
   // Selepas Jana RPH minggu ini: AI isi kandungan setiap draf baharu (satu demi satu, dikira dalam kuota AI)
+  // Baki token AI di sebelah butang Jana (1 token = 1 RPH diisi AI). Had bulanan datang daripada status_akaun().ai_had.
+  function paparBaki() {
+    const had = Number(S.status?.ai_had), bJ = $("#bJana"); if (!had || !bJ) return;
+    let b = $("#bakiAI");
+    if (!b) { b = document.createElement("span"); b.id = "bakiAI"; b.setAttribute("role", "status"); bJ.after(b); }
+    const baki = Math.max(0, had - (S.status.ai_bulan_ini || 0)), en = EN_UI, d = new Date(), t = new Date(d.getFullYear(), d.getMonth() + 1, 1);
+    const semula = t.toLocaleDateString(en ? "en-GB" : "ms-MY", { day: "numeric", month: "short" });
+    b.className = baki === 0 ? "habis" : baki <= had * 0.15 ? "sikit" : "";
+    b.innerHTML = `<b>${en ? "AI tokens left" : "Baki token AI"}: ${baki} / ${had}</b><small>${baki === 0 ? (en ? `Resets on ${semula}` : `Diset semula ${semula}`) : (en ? "1 token = 1 lesson plan" : "1 token = 1 RPH")}</small>`;
+    b.title = en ? `Used this month: ${S.status.ai_bulan_ini || 0}. Resets on ${semula}.` : `Diguna bulan ini: ${S.status.ai_bulan_ini || 0}. Diset semula ${semula}.`;
+  }
   async function isiAI(baris, kModel) {
     if (mengisi) return;
     mengisi = true;
@@ -138,7 +149,8 @@
       const { error: e2 } = await sb.from("rph").update(kemas).eq("id", r.id);
       if (e2) { henti = true; toast(`Gagal simpan isi AI: ${e2.message}`, true); break; }
       siap++; papar();
-      if (S.status) S.status.ai_bulan_ini = (S.status.ai_bulan_ini || 0) + 1;
+      if (S.status) S.status.ai_bulan_ini = S.status.ai_had && Number.isFinite(data.baki) ? S.status.ai_had - data.baki : (S.status.ai_bulan_ini || 0) + 1;
+      paparBaki();
       if (data.baki <= 0 && siap < sasaran.length) { henti = true; toast(`Kuota AI bulan ini habis selepas ${siap} RPH`, true); break; }
     }
     if (siap) { if (!henti) toast(`✨ AI siap mengisi ${siap} RPH`); if (location.hash.startsWith("#minggu")) LALUAN.minggu(); }
@@ -146,7 +158,10 @@
 
   const gaya = document.createElement("style");
   gaya.textContent = `.mp-alat{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.mp-alat select{width:auto;max-width:300px;margin:0;padding:6px 10px;font-size:.85rem}
-.mp-nota{font-size:.78rem;color:var(--kelabu);margin:4px 0 0}#modelMinggu{width:auto;max-width:280px;margin:0}`;
+.mp-nota{font-size:.78rem;color:var(--kelabu);margin:4px 0 0}#modelMinggu{width:auto;max-width:280px;margin:0}
+#bakiAI{display:inline-flex;flex-direction:column;justify-content:center;gap:1px;padding:6px 14px;border-radius:12px;background:#E9FBF4;color:#0B5A40;border:1px solid #A9E6CF;line-height:1.25;white-space:nowrap}
+#bakiAI b{font-size:.86rem}#bakiAI small{font-size:.74rem;color:inherit;opacity:.85}#bakiAI.sikit{background:#FFF4D6;color:#6B4300;border-color:#F3CF7A}#bakiAI.habis{background:#FDE5E5;color:#8E1B1B;border-color:#F2AFAF}
+/* telefon: senarai minggu mengecil supaya butang minggu depan kelihatan */@media(max-width:640px){html body #app .hm-kepala #pilihM{min-width:0;flex:1 1 0;width:0}.hm-aksi>.baris:has(#pilihM){width:100%;min-width:0;flex-wrap:nowrap}}`;
   document.head.append(gaya);
 
   /* ---------- Editor RPH ---------- */
@@ -217,6 +232,7 @@
     try { const k = localStorage.getItem("vyrvo-model-minggu"); s.value = k && (k === "subjek" || k === "biasa" || MODEL[k]) ? k : "subjek"; } catch { /* */ }
     s.onchange = () => { try { localStorage.setItem("vyrvo-model-minggu", s.value); } catch { /* */ } };
     bJ.after(s);
+    paparBaki();
     // Satu butang AI sahaja: jika ada draf kosong (cth. AI terhenti separuh jalan), tekan Jana sekali lagi untuk menyambung.
     const m = +(new URLSearchParams(location.hash.split("?")[1] || "").get("m") || $("#pilihM")?.value || 0);
     const drafKosong = async () => semak(await sb.from("rph").select("*").eq("user_id", S.user.id).eq("minggu", m).eq("status", "draf").is("objektif", null))
