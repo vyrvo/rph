@@ -161,7 +161,7 @@ body.gelap .rh-amaran,body.gelap .rh-tetap tr.cuti{background:#3a2f12;color:#ffd
       ${admin ? `<a class="btn kecil garis" href="#sekolah?t=hantar">⚙ Tarikh hantar</a>` : ""}</div></div>
       <p class="kecil" style="margin:0">Tarikh hantar: <b>${esc(ringkasTetapan(t))}</b>. Tarikh di bawah setiap minggu ialah tarikh hantar minggu itu.</p>
       <div class="rh-petunjuk"><span><span class="rh-tick tepat">✓</span> Hantar sebelum tarikh hantar</span><span><span class="rh-tick lewat">✓</span> Hantar selepas tarikh hantar</span>
-        <span><b style="color:#f5a524">★</b> Purata gred minggu itu</span><span><span class="rh-tiada">–</span> Tiada RPH dihantar</span></div>
+        <span><b style="color:#f5a524">★</b> Purata gred minggu itu${guruSahaja ? " (RPH anda sahaja)" : ""}</span><span><span class="rh-tiada">–</span> Tiada RPH dihantar</span></div>
       ${cuti.length ? `<div class="rh-amaran">⚠ Tarikh hantar ${cuti.length} minggu akan datang jatuh pada hari cuti: ${cuti.map((m) => `Minggu ${m}`).join(", ")}.
         ${admin ? `<a href="#sekolah?t=hantar">Ubah tarikh hantar</a>` : "Admin sekolah boleh mengubahnya."}</div>` : ""}
       <div class="rh-skrol"><table class="rh-jadual"><thead><tr><th class="rh-nama">Guru</th><th title="Minggu dihantar sebelum tarikh hantar">Tepat</th><th title="Minggu dihantar selepas tarikh hantar">Lewat</th><th title="Minggu tiada RPH dihantar">Tiada</th>${kepala}</tr></thead>

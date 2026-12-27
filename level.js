@@ -73,7 +73,8 @@
     return out;
   }
   const lengkap = (mk) => !!(mk && mk.no_kp && mk.jantina && mk.opsyen);
-  function kira(rph, mk, adaJadual) {
+  // aras: tahap syarat gred daripada pelayan (1 = cukup RPH 5 bintang, 2 = purata juga cukup) apabila gred guru lain disembunyikan
+  function kira(rph, mk, adaJadual, aras = null) {
     const t = tetapan(), hariIni = iso(new Date());
     const st = { maklumat: lengkap(mk), jadual: adaJadual, tepat: 0, rph5: 0, purata: 0, bilGred: 0 };
     // minggu tepat masa berturut (minggu lengkap terakhir)
@@ -92,8 +93,8 @@
     let lv = 1;
     if (st.maklumat && st.jadual) lv = 2;
     if (lv === 2 && st.tepat >= t.minggu_tepat) lv = 3;
-    if (lv === 3 && st.rph5 >= t.rph5) lv = 4;
-    if (lv === 4 && st.purata >= t.purata) lv = 5;
+    if (lv === 3 && (aras === null ? st.rph5 >= t.rph5 : aras >= 1)) lv = 4;
+    if (lv === 4 && (aras === null ? st.purata >= t.purata : aras >= 2)) lv = 5;
     // kemajuan ke level seterusnya
     let maju = 1, nota = "Level tertinggi dicapai 🎉";
     if (lv === 1) { const n = (st.maklumat ? 1 : 0) + (st.jadual ? 1 : 0); maju = n / 2; nota = !st.maklumat ? "Lengkapkan Maklumat Guru ke Level 2" : "Masukkan jadual waktu ke Level 2"; }
@@ -170,7 +171,7 @@
     if (cacheRekod && Date.now() - cacheRekod.pada < 15000) return cacheRekod.janji;
     const janji = sb.rpc("rekod_sekolah", { p_dari: S.sesi?.mula || `${TAHUN}-01-01` }).then((x) => {
       const d = semak(x) || {};
-      return { maklumat: new Set(d.maklumat || []), jadual: new Set(d.jadual || []),
+      return { aras: d.aras || {}, maklumat: new Set(d.maklumat || []), jadual: new Set(d.jadual || []),
         rph: (d.rph || []).flatMap(([user_id, tarikh, n, dihantar_pada, gred, prog]) => Array.from({ length: n }, (_, i) =>
           ({ user_id, tarikh, status: "dihantar", dihantar_pada, gred: gred[i] || null, tema: prog ? "Program Minggu Pertama" : null }))) };
     });
@@ -183,16 +184,17 @@
       sb.from("profil").select("id,nama").eq("sekolah_id", S.profil.sekolah_id).then((x) => x.data || []),
       window.rekodSekolah(), kiraSaya(),
     ]);
+    const guruSahaja = S.profil.peranan === "guru"; // guru tidak nampak gred guru lain
     const penuh = { no_kp: 1, jantina: 1, opsyen: 1 };
-    const baris = guru.map((g) => ({ g, h: g.id === S.user.id ? saya : kira(rek.rph.filter((x) => x.user_id === g.id), rek.maklumat.has(g.id) ? penuh : null, rek.jadual.has(g.id)) }))
-      .sort((x, y) => y.h.lv - x.h.lv || y.h.st.purata - x.h.st.purata || (x.g.nama || "").localeCompare(y.g.nama || "", "ms"));
+    const baris = guru.map((g) => ({ g, h: g.id === S.user.id ? saya : kira(rek.rph.filter((x) => x.user_id === g.id), rek.maklumat.has(g.id) ? penuh : null, rek.jadual.has(g.id), guruSahaja ? rek.aras[g.id] || 0 : null) }))
+      .sort((x, y) => y.h.lv - x.h.lv || (guruSahaja ? y.h.st.tepat - x.h.st.tepat : y.h.st.purata - x.h.st.purata) || (x.g.nama || "").localeCompare(y.g.nama || "", "ms"));
     const bil = [0, 0, 0, 0, 0, 0]; baris.forEach((b) => bil[b.h.lv]++);
     app().insertAdjacentHTML("beforeend", `<div class="kad"><div class="baris ruang"><h2>Papan level guru</h2>
       ${S.profil.peranan === "admin_sekolah" ? `<a class="btn kecil garis" href="#sekolah?t=level">⚙ Tetapan level</a>` : ""}</div>
       <div class="lv-ringkas">${LEVEL.slice(1).reverse().map((L) => `<span class="lv-cip" style="--lv:${L.warna}">${lencanaSVG(L.n, 20)} ${L.nama} · ${bil[L.n]}</span>`).join("")}</div>
-      <div style="overflow-x:auto"><table class="lv-papan"><thead><tr><th>Guru</th><th>Level</th><th>Minggu tepat</th><th>RPH ★5</th><th>Purata</th><th>Seterusnya</th></tr></thead><tbody>
+      <div style="overflow-x:auto"><table class="lv-papan"><thead><tr><th>Guru</th><th>Level</th><th>Minggu tepat</th>${guruSahaja ? "" : "<th>RPH ★5</th><th>Purata</th><th>Seterusnya</th>"}</tr></thead><tbody>
       ${baris.map(({ g, h }) => `<tr${g.id === S.user.id ? ' class="saya"' : ""}><td>${esc(g.nama)}${g.id === S.user.id ? " <small>(anda)</small>" : ""}</td><td><span class="lv-cip" style="--lv:${LEVEL[h.lv].warna}">${lencanaSVG(h.lv, 20)} ${h.lv} · ${LEVEL[h.lv].nama}</span></td>
-        <td>${h.st.tepat}</td><td>${h.st.rph5}</td><td>${h.st.bilGred ? h.st.purata.toFixed(1) : "-"}</td><td class="kecil">${esc(h.nota)}</td></tr>`).join("")}
+        <td>${h.st.tepat}</td>${guruSahaja ? "" : `<td>${h.st.rph5}</td><td>${h.st.bilGred ? h.st.purata.toFixed(1) : "-"}</td><td class="kecil">${esc(h.nota)}</td>`}</tr>`).join("")}
       </tbody></table></div></div>`);
   }
   window.papanLevel = papanLevel;
