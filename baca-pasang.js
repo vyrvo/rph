@@ -36,8 +36,12 @@
     if (f.size > 30e6) throw new Error("Fail terlalu besar (had 30MB). Guna fail jadual atau takwim sahaja.");
     await Promise.all(PUSTAKA.map(muat));
     let r; try { r = await BACA_DOKUMEN.fail(f); } catch (e) { throw e?.name === "PasswordException" ? new Error("PDF ini dikunci dengan kata laluan") : e; }
+    r.baris = bersih(r.baris);
     return r;
   }
+  // Sesetengah PDF membawa aksara kawalan (cth. U+0000) atau separuh emoji yang ditolak pangkalan data: "unsupported Unicode escape sequence"
+  const bersih = (x) => (Array.isArray(x) ? x.map(bersih) : typeof x !== "string" ? x
+    : x.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\uFFFE\uFFFF]+/g, " ").replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "").replace(/ {2,}/g, " ").replace(/^ +| +$/gm, ""));
   const TERIMA = ".pdf,.docx,.xlsx";
   const pendek = (d) => new Date(d + "T00:00:00").toLocaleDateString("ms-MY", { weekday: "short", day: "numeric", month: "short" });
   const hariDalam = (a, b) => { const o = []; const x = new Date(a + "T00:00:00"); for (let i = 0; i < 366 && iso(x) <= b; i++) { if (hariSekolah().includes(x.getDay())) o.push(iso(x)); x.setDate(x.getDate() + 1); } return o; };
