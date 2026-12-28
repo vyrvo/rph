@@ -173,8 +173,16 @@ body.ada-sisi #app>.mk-grid,body.ada-sisi #app>.ut-grid{width:100%}
 <script src="jadual-cikguhub.js?v=2"></script>
 <script src="baca-pasang.js"></script>
 <script>
-(() => { const asal = halamanMasuk; halamanMasuk = function () { asal(); const p = document.querySelector(".masuk-terma");
-  if (p) p.innerHTML = 'Dengan log masuk, anda bersetuju dengan <a href="https://vyrvo.my/terma" target="_blank" rel="noopener">Terma Perkhidmatan</a> dan <a href="https://vyrvo.my/privasi" target="_blank" rel="noopener">Dasar Privasi</a> Vyrvo.'; }; })();
+// Ayat persetujuan di halaman log masuk. Jalan terus juga, kerana halaman log masuk boleh siap dipapar sebelum skrip ini dimuat.
+(() => {
+  const en = document.documentElement.lang === "en" || (() => { try { return localStorage.getItem("vyrvo-bahasa") === "en"; } catch { return false; } })();
+  const a = (u, t) => `<a href="https://vyrvo.my/${u}" target="_blank" rel="noopener">${t}</a>`;
+  const papar = () => { const p = document.querySelector(".masuk-terma"); if (!p) return; p.classList.add("no-i18n");
+    p.innerHTML = en ? `By logging in, you agree to Vyrvo's ${a("terma", "Terms of Service")} and ${a("privasi", "Privacy Policy")}.`
+      : `Dengan log masuk, anda bersetuju dengan ${a("terma", "Terma Perkhidmatan")} dan ${a("privasi", "Dasar Privasi")} Vyrvo.`; };
+  const asal = halamanMasuk; halamanMasuk = function (...x) { const r = asal.apply(this, x); papar(); return r; };
+  papar();
+})();
 </script>
 </body>
 </html>
