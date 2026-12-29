@@ -13,7 +13,7 @@ const PAUTAN = RPH ? "https://rph.vyrvo.my" : "https://masjidtv.vyrvo.my";
 const DARI = Deno.env.get("RESIT_DARI") || "Vyrvo <resit@vyrvo.my>";
 const BCC = Deno.env.get("RESIT_BCC") || "";
 const KUNCI = Deno.env.get("RESEND_API_KEY") || "";
-const SYARIKAT_ASAL = { name: "SZ Solutions", reg: "MRI/BNR/204/2025", address: "Miri, Sarawak", phone: "01119810927", email: "sales@vyrvo.my" };
+const SYARIKAT_ASAL = { name: "SZ Solutions", reg: "MRI/BNR/204/2025", address: "Miri, Sarawak", phone: "0179363442", email: "sales@vyrvo.my" };
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type" };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
 
