@@ -69,6 +69,8 @@
     return r0;
   };
 
+  window.pemilihGred = pemilih; // digunakan oleh semakan-guru.js (sahkan beberapa guru serentak)
+
   /* ---------- Senarai semakan: Sahkan semua + laporan ---------- */
   const asalSemakan = LALUAN.semakan;
   LALUAN.semakan = async (...a) => {

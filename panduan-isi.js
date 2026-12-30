@@ -101,7 +101,8 @@ window.PANDUAN = (() => {
       S(4, "Pilih guru", P("Dalam tab <b>Dihantar</b>, tekan nama guru (1). Nombor kuning ialah bilangan RPH guru itu yang menunggu.") + G("p3", "150mm", "Senarai guru yang menghantar"), { id: "p-guru", baru: 1 }),
       S(5, "Pilih cara menyemak", G("p4", "140mm", "Senarai RPH seorang guru")
         + L("Tekan <b>Buka</b> untuk membaca satu RPH. Cara ini membolehkan anda memberi ulasan.", "Jika semua RPH guru itu sudah dibaca dan sama mutunya, pilih satu gred untuk semua.", "Tekan <b>Sahkan semua</b>. Gred yang sama diberi kepada setiap RPH dalam senarai.")
-        + N("<b>Sahkan semua</b> tidak menyertakan ulasan. Baca RPH dahulu sebelum menggunakannya.", 1), { id: "p-cara" }),
+        + P("<b>Beberapa guru serentak:</b> dalam tab <b>Dihantar</b>, tanda kotak pada nama guru, atau tekan <b>Pilih semua guru</b>. Pilih satu gred, kemudian tekan <b>Sahkan</b>.")
+        + N("Pengesahan pukal tidak menyertakan ulasan. Baca RPH dahulu sebelum menggunakannya.", 1), { id: "p-cara" }),
       S(6, "Baca RPH", P("RPH dipaparkan sebagai PDF, sama seperti yang dicetak. Di telefon, tekan <b>Buka PDF</b> (1) jika paparan terlalu kecil.") + G("p5", "150mm", "RPH dibuka sebagai PDF"), { id: "p-baca", baru: 1 }),
       S("", "Perkara untuk disemak", P("Tajuk, SK dan SP sepadan. Objektif boleh diukur. Aktiviti selari dengan objektif. Pentaksiran dinyatakan.")),
       S(7, "Sahkan RPH yang lengkap", G("p6", "140mm", "Pilih gred dan sahkan")
