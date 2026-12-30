@@ -36,7 +36,8 @@ window.PANDUAN = (() => {
         + N("<b>Tiada jadual untuk diambil?</b> Isi sendiri di <b>Tambah waktu mengajar</b> pada halaman yang sama, dan maklumkan kepada admin sekolah.", 1), "98mm 1fr")),
       S(3, "Pilih RPT tahunan", P("Buka menu <b>RPT Tahunan</b>. Ulang langkah ini untuk setiap kelas dan subjek.") + G("g6", "140mm", "Halaman RPT Tahunan")
         + L("Pilih kelas dan subjek.", "Tekan <b>Lihat / Cetak</b> untuk menyemak kandungan RPT.", "Tekan <b>Guna untuk …</b>. Tema, tajuk, SK dan SP setiap minggu diisi dan disimpan.")
-        + N("Jika tiada RPT siap untuk subjek anda, isi tema, tajuk dan SK setiap minggu sendiri, kemudian tekan <b>Simpan RPT</b>."), { id: "rpt", baru: 1, pergi: ["rpt", "Buka RPT Tahunan"] }),
+        + N("Jika tiada RPT siap untuk subjek anda, isi tema, tajuk dan SK setiap minggu sendiri, kemudian tekan <b>Simpan RPT</b>.")
+        + N("Minggu ujian sekolah dikosongkan dan tajuknya dianjak ke minggu kosong berikutnya. Jika sekolah menukar tarikh ujian, tekan <b>Guna untuk …</b> sekali lagi."), { id: "rpt", baru: 1, pergi: ["rpt", "Buka RPT Tahunan"] }),
       S(4, "Jana RPH minggu ini", P("Buka menu <b>RPH Mingguan</b>.") + G("g8", "112mm", "Butang Jana RPH minggu ini dan baki token AI")
         + L("Pilih minggu.", "Tekan <b>Jana RPH minggu ini</b>. RPH dibuat bagi setiap kelas dalam jadual anda, kemudian AI mengisi kandungannya.", "Semak <b>Baki token AI</b>. Satu token untuk satu RPH. Setiap guru mendapat 200 token sebulan, dan baki diset semula pada awal bulan.")
         + N("<b>Jangan tutup halaman</b> sehingga mesej “AI siap mengisi” keluar. Jika terhenti, tekan butang yang sama sekali lagi.", 1), { id: "jana", pergi: ["minggu", "Buka RPH Mingguan"] }),
@@ -156,7 +157,8 @@ window.PANDUAN = (() => {
         + L("Isi nama, tarikh mula dan tarikh akhir. Contoh: Hari Sukan, cuti peristiwa.", "Tekan <b>Tambah</b>.")
         + N("Cuti umum dan cuti penggal KPM sudah dimasukkan. Tambah cuti sekolah sendiri sahaja. RPH tidak dijana pada hari ini."), { id: "a-cuti", baru: 1, pergi: ["sekolah?t=cuti", "Buka Cuti sekolah"] }),
       S(7, "Takwim ujian", G("a9", "96mm", "Takwim ujian")
-        + L("Pilih fail takwim sekolah dan tekan <b>Baca fail</b>, atau isi tarikh ujian sendiri.", "Pilih <b>tahun yang terlibat</b> bagi setiap ujian, kemudian tekan <b>Simpan takwim</b>."), { id: "a-takwim", pergi: ["sekolah?t=takwim", "Buka Takwim ujian"] }),
+        + L("Pilih fail takwim sekolah dan tekan <b>Baca fail</b>, atau isi tarikh ujian sendiri.", "Pilih <b>tahun yang terlibat</b> bagi setiap ujian, kemudian tekan <b>Simpan takwim</b>.")
+        + N("Isi takwim ujian sebelum guru memilih RPT, kerana RPT mengosongkan minggu ujian ini. Jika tarikh ditukar kemudian, minta guru tekan <b>Guna untuk …</b> semula di halaman RPT."), { id: "a-takwim", pergi: ["sekolah?t=takwim", "Buka Takwim ujian"] }),
       S(8, "Minggu pertama persekolahan", G("a10", "120mm", "Minggu pertama persekolahan")
         + L("Semak bilangan hari program, kemudian tekan <b>Simpan tempoh</b>.", "Pilihan: muat naik rancangan orientasi sekolah dan tekan <b>Baca fail</b>. Semak hasilnya sebelum menyimpan.")
         + N("Jika rancangan sekolah tidak dimuat naik, RPH hari program menggunakan templat lalai."), { id: "a-minggu1", baru: 1, pergi: ["sekolah?t=minggu1", "Buka Minggu pertama"] }),

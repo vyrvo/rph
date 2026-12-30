@@ -42,8 +42,20 @@ tr.tw-selepas .tw-lencana{background:#e3e5ef;color:#555b72}
     const sambung = (l) => (l.length > 1 ? l.slice(0, -1).join(", ") + " dan " + l[l.length - 1] : l[0]);
     return sambung([...lain, ...(no.length ? [a + (lain.length ? no.join(", ") : sambung(no))] : [])]);
   }
-  window.TAKWIM_UJIAN = { labelDarjah };
   const ujianPada = (m, kelas) => { const h = hariMinggu(m); return takwim().find((u) => untukKelas(u, kelas) && h.some((d) => d >= u.dari && d <= (u.hingga || u.dari))); };
+  const hariBelajar = (m) => hariSekolah().map((x) => tarikhHari(m, x)).filter((d) => !cutiPada(d));
+  // Minggu ujian sekolah bagi kelas ini → { 36: "Nama ujian" }. Ujian perlu meliputi sekurang-kurangnya separuh hari persekolahan minggu itu.
+  function mingguUjian(kelas) {
+    const o = {}; if (!S.sesi || !ikut()) return o;
+    for (let m = 1, jm = jumlahMinggu(); m <= jm; m++) {
+      const h = hariBelajar(m), u = takwim().filter((x) => untukKelas(x, kelas)).map((x) => ({ x, n: h.filter((d) => d >= x.dari && d <= (x.hingga || x.dari)).length }));
+      const kena = h.filter((d) => u.some(({ x }) => d >= x.dari && d <= (x.hingga || x.dari))).length;
+      if (kena && kena * 2 >= h.length) o[m] = [...new Set(u.filter((y) => y.n).map(({ x }) => (x.nama || "Ujian").replace(/\s+/g, " ").trim()))].join(" / ");
+    }
+    return o;
+  }
+  const ujianAkhir = (kelas) => takwim().find((u) => u.akhir && untukKelas(u, kelas)) || null;
+  window.TAKWIM_UJIAN = { labelDarjah, mingguUjian, hariBelajar, ujianAkhir };
   // Minggu yang semua hari persekolahannya hari Program Minggu Pertama (SPI 5/2023) bagi kelas ini
   const mingguProgram = (m, kelas, subjekId) => { const MP = window.MINGGU_PERTAMA; if (!MP) return false;
     const p = MP.program(kelas, subjekId); if (!p.length) return false;
