@@ -1,6 +1,7 @@
 /* Vyrvo RPH — Semakan RPH dikumpul ikut guru
  * Senarai semakan memaparkan kad guru (nama + bilangan RPH). Klik guru → senarai RPH guru itu sahaja,
- * dan "Sahkan semua" hanya untuk guru tersebut. Dimuatkan selepas gred.js / level.js / sekolah.js.
+ * dan "Sahkan semua" hanya untuk guru tersebut. Admin sekolah: tab "Semua guru" (menunggu, pindaan, disahkan).
+ * Bilangan datang daripada RPC semakan_ringkas supaya tiada guru tertinggal apabila RPH banyak. Dimuatkan selepas gred.js / level.js / sekolah.js.
  */
 "use strict";
 (() => {
@@ -12,6 +13,8 @@
 .sg-guru b{display:block;font-size:.92rem;line-height:1.25}
 .sg-guru small{color:var(--kelabu);font-size:.76rem}
 .sg-bil{margin-left:auto;background:var(--kuning);color:var(--malam);font-weight:700;border-radius:99px;padding:2px 10px;font-size:.8rem;flex:none}
+.sg-isi{min-width:0;flex:1}.sg-guru small{display:block}.sg-st{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}.sg-st .lencana{font-size:.7rem;margin:0}
+.sg-n{display:inline-block;min-width:18px;padding:0 6px;margin-left:4px;border-radius:99px;background:color-mix(in srgb,var(--ungu) 14%,transparent);color:var(--ungu);font-size:.72rem;font-weight:700;text-align:center}
 .sg-kembali{display:inline-flex;align-items:center;gap:6px;margin:0 0 10px;font-weight:600;color:var(--ungu);text-decoration:none}
 .sg-tajuk{display:flex;align-items:center;gap:10px;margin:0 0 10px}`;
   document.head.append(css);
@@ -22,55 +25,62 @@
   LALUAN.semakan = async (...a) => {
     const r0 = await asal(...a);
     try {
-      const p = param(), st = p.s || "dihantar", gid = p.g;
-      const ul = [...document.querySelectorAll("#app ul.senarai")].find((u) => u.querySelector('a[href^="#semak?id="]'));
+      const p = param(), gid = p.g, admin = S.profil?.peranan === "admin_sekolah";
+      const semua = admin && !p.s && !gid, st = p.s || "dihantar"; // admin sekolah: paparan asal ialah semua guru yang sudah menghantar
+      const tab = document.querySelector("#app .tab"), ul = tab && [...document.querySelectorAll("#app ul.senarai")].find((u) => tab.compareDocumentPosition(u) & 4);
       if (!ul) return r0;
-      const [{ data: rph }, { data: guru }] = await Promise.all([
-        sb.from("rph").select("id,user_id,tarikh").neq("user_id", S.user.id).eq("status", st).order("tarikh", { ascending: false }).limit(200),
+      const [{ data: ringkas, error }, { data: guru }, { data: tetap }] = await Promise.all([
+        sb.rpc("semakan_ringkas"),
         sb.from("profil").select("id,nama").eq("sekolah_id", S.profil.sekolah_id),
+        admin ? sb.from("penyemak_guru").select("penyemak_id,guru_id").eq("sekolah_id", S.profil.sekolah_id) : { data: [] },
       ]);
-      const pemilik = new Map((rph || []).map((r) => [r.id, r.user_id]));
+      if (error) throw error;
       const nama = (id) => guru?.find((g) => g.id === id)?.nama || "-";
+      const kira = new Map();
+      (ringkas || []).forEach((x) => { const k = kira.get(x.id) || { id: x.id, nama: nama(x.id), dihantar: 0, pindaan: 0, disahkan: 0, akhir: {}, hantar: "" }; k[x.status] = x.n; k.akhir[x.status] = x.tarikh; if ((x.hantar || "") > k.hantar) k.hantar = x.hantar; kira.set(x.id, k); });
       const kadSenarai = ul.closest(".kad");
       const sah = document.getElementById("bSahSemua");
       const blokSah = sah?.closest("p");
       const pilihGred = blokSah?.previousElementSibling?.querySelector?.("label") ? blokSah.previousElementSibling : null;
       const ke = (o) => { const n = { ...param(), ...o }; Object.keys(n).forEach((k) => n[k] == null && delete n[k]); location.hash = "#semakan?" + new URLSearchParams(n); };
 
+      // Tab status: bilangan RPH (seorang guru atau semua) + tab "Semua guru" untuk admin sekolah
+      const LABEL = { dihantar: "Dihantar", pindaan: "Perlu pindaan", disahkan: "Disahkan" }, skop = gid ? [kira.get(gid)].filter(Boolean) : [...kira.values()];
+      tab.querySelectorAll("button[data-s]").forEach((b) => {
+        const n = skop.reduce((j, g) => j + (g[b.dataset.s] || 0), 0); if (n) b.insertAdjacentHTML("beforeend", ` <span class="sg-n">${n}</span>`);
+        if (semua) b.classList.remove("aktif"); b.onclick = () => ke({ s: b.dataset.s });
+      });
+      if (admin) {
+        tab.insertAdjacentHTML("afterbegin", `<button type="button" class="${semua ? "aktif" : ""}" id="sgSemua">Semua guru${kira.size ? ` <span class="sg-n">${kira.size}</span>` : ""}</button>`);
+        document.getElementById("sgSemua").onclick = () => ke({ s: null, g: null });
+      }
+
       if (!gid) {
         // Paparan kumpulan: satu kad bagi setiap guru
-        const kump = {};
-        (rph || []).forEach((r) => { (kump[r.user_id] ||= []).push(r); });
-        const senarai = Object.entries(kump).map(([id, rs]) => ({ id, nama: nama(id), n: rs.length, akhir: rs[0].tarikh }))
-          .sort((x, y) => x.nama.localeCompare(y.nama));
+        const senarai = [...kira.values()].filter((g) => semua || g[st]).sort((x, y) => (semua ? !!y.dihantar - !!x.dihantar : 0) || x.nama.localeCompare(y.nama));
+        const penyemak = (id) => (tetap || []).filter((t) => t.guru_id === id).map((t) => nama(t.penyemak_id)).join(", ");
         kadSenarai.hidden = true; if (blokSah) blokSah.hidden = true; if (pilihGred) pilihGred.hidden = true;
         const grid = document.createElement("div"); grid.className = "sg-grid";
+        const kosong = semua || st === "dihantar" ? `<b>${semua ? "Belum ada guru menghantar RPH." : "Tiada RPH menunggu semakan."}</b><br>RPH yang masih draf tidak dipaparkan. Nama guru muncul di sini selepas mereka menekan <b>Hantar untuk semakan</b>.` : "Tiada RPH.";
         grid.innerHTML = senarai.length
           ? senarai.map((g) => `<a class="sg-guru" href="#" data-g="${g.id}"><span class="sg-av">${esc(inisial(g.nama))}</span>
-              <span><b>${esc(g.nama)}</b><small>Terkini: ${tarikhBM(g.akhir)}</small></span><span class="sg-bil">${g.n}</span></a>`).join("")
-          : `<div class="kad kecil" style="grid-column:1/-1">Tiada RPH.</div>`;
+              <span class="sg-isi"><b>${esc(g.nama)}</b><small>${semua ? `Hantar terakhir: ${g.hantar ? tarikhBM(iso(new Date(g.hantar))) : "-"}` : `Terkini: ${tarikhBM(g.akhir[st])}`}</small>${admin ? `<small>Penyemak: ${esc(penyemak(g.id) || "belum ditetapkan")}</small>` : ""}
+              ${semua ? `<span class="sg-st">${Object.keys(LABEL).filter((k) => g[k]).map((k) => `<span class="lencana ${k}">${g[k]} ${k === "dihantar" ? "menunggu" : LABEL[k].toLowerCase()}</span>`).join("")}</span>` : ""}</span>${semua ? "" : `<span class="sg-bil">${g[st]}</span>`}</a>`).join("")
+          : `<div class="kad kecil" style="grid-column:1/-1">${kosong}</div>`;
         kadSenarai.before(grid);
-        grid.querySelectorAll("[data-g]").forEach((x) => (x.onclick = (e) => { e.preventDefault(); ke({ g: x.dataset.g }); }));
+        grid.querySelectorAll("[data-g]").forEach((x) => (x.onclick = (e) => { e.preventDefault(); const g = kira.get(x.dataset.g); ke({ g: g.id, s: semua ? Object.keys(LABEL).find((k) => g[k]) : st }); }));
       } else {
-        // Paparan seorang guru: tapis senarai, Sahkan semua hanya untuk guru ini
-        let n = 0;
-        ul.querySelectorAll("li").forEach((li) => {
-          const id = li.querySelector('a[href^="#semak?id="]')?.getAttribute("href").split("id=")[1];
-          if (!id) return;
-          const milik = pemilik.get(id) === gid; li.hidden = !milik; if (milik) n++;
-        });
-        if (sah) { sah.textContent = `✔ Sahkan semua (${n})`; if (!n) blokSah.hidden = true; }
-        // gred.js membaca semua pautan dalam .senarai — buang yang tersembunyi supaya hanya RPH guru ini disahkan
-        ul.querySelectorAll("li[hidden]").forEach((li) => li.remove());
-        if (!n) ul.innerHTML = `<li class="kecil">Tiada RPH.</li>`;
+        // Paparan seorang guru: ambil senarai guru ini sahaja; Sahkan semua hanya untuk guru ini
+        const rph = semak(await sb.from("rph").select("id,tarikh,kelas,subjek_nama,tajuk").eq("user_id", gid).eq("status", st).order("tarikh", { ascending: false }).limit(200)), n = rph.length;
+        ul.innerHTML = rph.map((r) => `<li><div><b>${esc(r.kelas)}</b> · ${esc(r.subjek_nama)}<br><span class="kecil">${tarikhBM(r.tarikh)} · ${esc(r.tajuk || "")}</span></div>
+          <div class="baris"><a class="btn kecil garis" href="#semak?id=${r.id}">Buka</a></div></li>`).join("") || `<li class="kecil">Tiada RPH.</li>`;
+        if (sah) { sah.textContent = `✔ Sahkan semua (${n})`; if (!n) { blokSah.hidden = true; if (pilihGred) pilihGred.hidden = true; } }
         const atas = document.createElement("div");
         atas.innerHTML = `<a class="sg-kembali" href="#">← Semua guru</a>
           <div class="sg-tajuk"><span class="sg-av">${esc(inisial(nama(gid)))}</span><div><b>${esc(nama(gid))}</b><div class="kecil">${n} RPH</div></div></div>`;
         (pilihGred || blokSah || kadSenarai).before(atas);
-        atas.querySelector(".sg-kembali").onclick = (e) => { e.preventDefault(); ke({ g: null }); };
+        atas.querySelector(".sg-kembali").onclick = (e) => { e.preventDefault(); ke(admin ? { g: null, s: null } : { g: null }); };
       }
-      // Tukar tab kekalkan guru yang dipilih
-      document.querySelectorAll("#app .tab button[data-s]").forEach((b) => (b.onclick = () => ke({ s: b.dataset.s })));
     } catch (e) { console.warn("semakan-guru", e); }
     return r0;
   };

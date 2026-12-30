@@ -170,6 +170,7 @@ window.PANDUAN = (() => {
         + P("<b>Level guru:</b> ubah syarat untuk Pro, Elite dan Legend. Nilai asal ialah 4 minggu tepat, 10 RPH 5 bintang dan purata 4.5.")
         + G("a13", "100%", "Tetapan level guru"), "88mm 1fr"), { id: "a-templat", pergi: ["sekolah?t=templat", "Buka Templat RPH"] }),
       S(11, "Pantau penghantaran", P("Buka menu <b>Semakan RPH</b>. Rekod semua guru dipaparkan mengikut penyemak. Tekan <b>Muat turun PDF</b> (1) untuk mencetak rekod.") + G("a15", "140mm", "Rekod penghantaran semua guru")
+        + P("Tekan <b>Semak RPH</b>. Tab <b>Semua guru</b> menunjukkan setiap guru yang sudah menghantar, penyemaknya, dan bilangan RPH yang menunggu, perlu pindaan atau disahkan. Tekan nama guru untuk membuka RPH. RPH draf tidak dipaparkan.")
         + N("Admin sekolah boleh menyemak dan mengesahkan RPH semua guru. Cara menyemak ada dalam <b>Panduan Penyemak</b>."), { id: "a-pantau", baru: 1, pergi: ["semakan", "Buka Semakan RPH"] }),
       S("", "Masalah biasa", J(["Masalah", "Cara selesaikan"],
         ["Guru keluar borang “Sertai sekolah”", "E-mel yang digunakan tidak sama dengan yang didaftarkan. Tambah e-mel itu, atau minta guru guna e-mel DELIMa."],
