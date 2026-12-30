@@ -124,6 +124,7 @@
     l.forEach((x, i) => {
       if (/^\d+\.\d+$/.test(x) && l[i + 1]) out.push(x + " " + l[i + 1]);
       else if (/^\d+\.\d+(?!\.\d)\s+\S/.test(x)) out.push(x);
+      else if (/^\d+\.\d+(?![.\d])[^\s\d.,;:)]/.test(x)) out.push(x.replace(/^(\d+\.\d+)/, "$1 ")); // "1.1Number value." (tiada jarak)
     });
     return out;
   };
@@ -131,19 +132,31 @@
   const ialahCuti = (c) => /^\s*CUTI\b/i.test(c || "");
   // Lajur struktur (sebelum lajur SK/SP), cth. TAJUK, SUBTAJUK / BIDANG, SUBBIDANG / TEMA/UNIT
   const lajurStruktur = (t) => { const i = t.lajur.findIndex((h) => ialahSK(h) || ialahSP(h)); return i < 0 ? [0] : [...Array(i).keys()]; };
+  // Baris kepala dalam jadual (cth. RPT Rozayus): lajur minggu "LEARNING AREA: …" / "BIDANG PEMBELAJARAN: …" / "TEMA: …"
+  // dan sel "TOPIC: 1.0 …" / "TAJUK: 1.0 …" / "UNIT 1: …". Nilai ini dibawa ke baris minggu yang berikutnya.
+  const KEPALA = /^\s*(LEARNING AREA|BIDANG PEMBELAJARAN|TEMA|THEME)\s*:+\s*/i;
+  const ialahKepala = (r) => r.j === "r" && !String(r.c?.[0] || "").trim() && KEPALA.test(r.mk || "");
+  const PRA_TOPIK = /^\s*(TOPIC|TAJUK|TOPIK)\b\s*:?\s*/i;
+  function bacaKepala(r) {
+    const l = String(r.mk).split("\n").map((x) => x.trim()).filter(Boolean);
+    const sel = (r.c || []).map((c) => String(c || "").split("\n").map((x) => x.trim()).filter(Boolean)[0] || "").find(Boolean);
+    return { tema: l[0].replace(KEPALA, "").trim(), topik: (l[1] || sel || "").replace(PRA_TOPIK, "").trim() };
+  }
   // Isi sel struktur yang kosong / "(sambungan …)" dengan nilai terakhir sebelumnya
   function barisLengkap(t) {
     if (t._lengkap) return t._lengkap;
     const st = [...lajurStruktur(t), ...t.lajur.map((h, i) => (ialahSK(h) && !ialahSP(h) ? i : -1)).filter((i) => i >= 0)], akhir = {};
+    let kp = { tema: "", topik: "" };
     return (t._lengkap = t.baris.map((r) => {
       if (r.j !== "r") return r;
+      if (ialahKepala(r)) { kp = bacaKepala(r); return { ...r, _kepala: true }; }
       const c = r.c.slice();
       st.forEach((i) => {
         if (ialahCuti(c[i])) return;
         if (!c[i] || SAMB.test(c[i])) { if (akhir[i]) c[i] = akhir[i]; }
         else akhir[i] = c[i];
       });
-      return { ...r, c };
+      return { ...r, c, _tema: kp.tema, _topik: kp.topik };
     }));
   }
   // Ringkas isi satu minggu → { tema, tajuk, catatan, sk, sp } untuk RPT guru
@@ -152,7 +165,7 @@
     const barisPertama = (x) => { const l = x.split("\n").map((y) => y.trim()).filter(Boolean); return /^\d+(\.\d+)*$/.test(l[0] || "") && l[1] ? l[0] + " " + l[1] : l[0] || ""; };
     const unikBaris = (arr) => [...new Set(arr.map(barisPertama).filter(Boolean))];
     const unik = (arr) => [...new Set(arr.map((x) => x.trim()).filter(Boolean))];
-    const r = baris.filter((x) => x.j === "r"), b = baris.filter((x) => x.j === "banner");
+    const r = baris.filter((x) => x.j === "r" && !x._kepala), b = baris.filter((x) => x.j === "banner");
     const cuti = b.map((x) => x.t);
     const sk = [], sp = [], skLain = [];
     const adaLajurSk = t.lajur.some(ialahSK), st = lajurStruktur(t);
@@ -171,9 +184,31 @@
     const tema = st.length ? nilai(st[0]) : [];
     const tajuk = st.length > 1 ? nilai(st[st.length - 1]) : [];
     const skBaris = unik(sk.flatMap((x) => (kodSk(x).length ? kodSk(x) : [barisPertama(x)])));
+    // Templat tanpa lajur struktur (cth. Rozayus): tema = bidang/tema baris kepala, tajuk = tajuk SK setiap sel
+    // (baris pertama sel SK/SP jika tiada kod), atau TOPIC/TAJUK baris kepala. Baris program (cth. ORIENTATION WEEK,
+    // UASA) yang hanya ada lajur pertama: baris pertamanya menjadi tema & tajuk.
+    const program = (x) => !st.length && x.c[0] && !ialahCuti(x.c[0]) && x.c.slice(1).every((c) => !String(c || "").trim());
+    const kandungan = r.filter((x) => !program(x) && x.c.some((c) => String(c || "").trim() && !ialahCuti(c)));
+    const prog = unikBaris(r.filter(program).map((x) => x.c[0]));
+    // Tajuk SK dalam sel: baris pertama + sambungannya (baris seterusnya bermula huruf kecil), cth. "Relationship between fractions,\ndecimals and percentages."
+    const judul = (c) => {
+      const l = c.split("\n").map((y) => y.trim()).filter(Boolean), kodSahaja = /^\d+(\.\d+)*$/.test(l[0] || "") && l[1];
+      if (kodSahaja && /^\d+(\.\d+)*$/.test(l[1])) return ""; // senarai kod sahaja, tiada tajuk
+      let j = kodSahaja ? l[0] + " " + l[1] : l[0] || "";
+      for (let i = kodSahaja ? 2 : 1; i < l.length && !/[.:]$/.test(j) && /^[a-z]/.test(l[i]); i++) j += " " + l[i];
+      return j;
+    };
+    const kTema = unik(kandungan.map((x) => x._tema || "")), kTopik = unik(kandungan.map((x) => x._topik || ""));
+    const tajukSk = !st.length && kTema.length ? unik(kandungan.flatMap((x) => x.c.map((c, i) => {
+      const h = t.lajur[i] || "";
+      if (!c || ialahCuti(c) || !(ialahSK(h) || (ialahSP(h) && !adaLajurSk))) return [];
+      const k = kodSk(c); return k.length > 1 ? k : k.length || ialahSK(h) ? [judul(c)] : [];
+    }).flat()).filter(Boolean).map((x) => x.replace(/^(\d+\.\d+)(?=[^\s\d.])/, "$1 ").replace(/\s*[.:]\s*$/, ""))) : [];
+    const temaAkhir = tema.length ? tema : kTema.length ? kTema : skBaris.length ? skBaris : prog;
+    const tajukAkhir = tajuk.length ? tajuk : tajukSk.length ? tajukSk : skBaris.length ? skBaris : kTopik.length ? kTopik : prog;
     return {
-      tema: (tema.length ? tema : skBaris).join(" / ").slice(0, 250),
-      tajuk: (tajuk.length ? tajuk : skBaris).join("; ").slice(0, 300),
+      tema: temaAkhir.join(" / ").slice(0, 250),
+      tajuk: tajukAkhir.join("; ").slice(0, 300),
       catatan: unik(cuti).join(" / ").slice(0, 250),
       sk: unik(sk).join("\n"), sp: unik(sp).join("\n"),
     };
