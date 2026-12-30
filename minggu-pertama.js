@@ -140,10 +140,46 @@ window.MINGGU_PERTAMA = (() => {
     return {}; // tiada darjah dinyatakan = semua murid
   }
 
+  // Aktiviti bertema ikut mata pelajaran (cth. Fasa Kesediaan Tahun 1): { subjek, padan:[kata kunci], tema, tajuk, huraian, minit, catatan }
+  const padanSubjek = (x, nama) => { const n = String(nama || "").toLowerCase();
+    return (x.padan?.length ? x.padan : [x.subjek]).some((k) => k && n.includes(String(k).toLowerCase())); };
+  const samaSubjek = (j, r) => (j.subjek_id && r.subjek_id ? j.subjek_id === r.subjek_id : j.subjek_nama === r.subjek_nama);
+  // Agihkan aktiviti subjek seminggu kepada slot guru (kelas & subjek ini) mengikut urutan slot dalam minggu tersebut
+  function dariTematik(info, r, pl) {
+    const hs = hariSekolah(), hariIni = new Date(r.tarikh + "T00:00:00").getDay();
+    const awal = tambahHari(r.tarikh, -((hs.indexOf(hariIni) + 7) % 7)), akhir = tambahHari(awal, 6), senarai = hariAwal();
+    const hariMinggu = (pl.hari || []).map((h) => ({ h, t: senarai[+h.hari_ke - 1] })).filter((x) => x.t && x.t >= awal && x.t <= akhir)
+      .sort((a, b) => (a.t < b.t ? -1 : 1));
+    const item = hariMinggu.flatMap(({ h, t }) => (h.aktiviti || []).filter((x) => x.subjek && padanSubjek(x, r.subjek_nama)).map((x) => ({ ...x, _t: t })));
+    if (!item.length) return null;
+    const tarikhProgram = new Set(hariMinggu.map((x) => x.t));
+    const hariKe = (t) => (new Date(t + "T00:00:00").getDay() - hs[0] + 7) % 7;
+    const slot = (S.jadual || []).filter((j) => j.kelas === r.kelas && samaSubjek(j, r))
+      .map((j) => ({ j, t: tambahHari(awal, (j.hari - hs[0] + 7) % 7) })).filter((x) => tarikhProgram.has(x.t) && !cutiPada(x.t))
+      .sort((a, b) => hariKe(a.t) - hariKe(b.t) || minit(a.j.masa_mula) - minit(b.j.masa_mula));
+    const k = slot.findIndex((x) => x.t === r.tarikh && minit(x.j.masa_mula) === minit(r.masa_mula));
+    let pilih, sambung = false;
+    if (k < 0) { pilih = item.filter((x) => x._t === r.tarikh); if (!pilih.length) pilih = item; }
+    else {
+      const L = item.length, n = slot.length, a = Math.floor((k * L) / n), b = Math.floor(((k + 1) * L) / n);
+      pilih = item.slice(a, b); if (!pilih.length) { pilih = [item[Math.min(a, L - 1)]]; sambung = true; }
+    }
+    const obj = pilih.map((x) => x.objektif).filter(Boolean);
+    const nama = (x) => `${x.tajuk || "Aktiviti"}${x.ms ? ` (${x.ms})` : ""}`;
+    return asas(info, {
+      tajuk: `${[...new Set(pilih.map((x) => x.tema || ""))].map((t) => `${t ? `${t}: ` : ""}${pilih.filter((x) => (x.tema || "") === t).map(nama).join(" / ")}`).join("; ")}${sambung ? " (sambungan)" : ""}`.slice(0, 200),
+      objektif: obj.length ? obj.join("\n") : `Pada akhir aktiviti, murid dapat melaksanakan ${pilih.map((x) => x.tajuk).join(" dan ")} dengan bimbingan guru.`,
+      set_induksi: "Nyanyian / cerita ringkas berkaitan tema untuk menarik minat murid.",
+      aktiviti: pilih.map((x) => ({ langkah: `${nama(x)}${x.minit ? ` · ${x.minit} minit` : ""}`, isi: x.huraian || x.tajuk || "", catatan: x.catatan || "" })),
+      penutup: "Rumusan tema; pengukuhan nilai dan penghargaan kepada murid.",
+    });
+  }
+
   // 1) Ikut rancangan orientasi yang dimuat naik admin (dibaca AI sekali)
   function dariRancangan(info, r) {
     const pl = rancangan(info.t1), hari = pl?.hari?.find((h) => +h.hari_ke === info.hariKe);
     if (!hari?.aktiviti?.length) return null;
+    if (hari.aktiviti.some((x) => x.subjek)) return dariTematik(info, r, pl);
     const a = minit(r.masa_mula), b = minit(r.masa_tamat) || a + 30;
     const d = darjahKelas(r.kelas, r.subjek_id);
     const untuk = hari.aktiviti.flatMap((x) => { const s = sasaran(x, d); return !s ? [] : [s.tamat && x.mula && s.tamat > x.mula ? { ...x, tamat: s.tamat } : x]; });
@@ -247,7 +283,7 @@ window.MINGGU_PERTAMA = (() => {
     if (!f || p.id || !f.tarikh?.value) return r0;
     const kelas = f.kelas?.value, subjek = f.subjek_id?.value, info = pada(f.tarikh.value, kelas, subjek);
     if (!info) return r0;
-    const d = isi(info, { tarikh: f.tarikh.value, kelas, masa_mula: f.masa_mula?.value, masa_tamat: f.masa_tamat?.value, subjek_nama: f.subjek_id?.selectedOptions?.[0]?.textContent || "" });
+    const d = isi(info, { tarikh: f.tarikh.value, kelas, masa_mula: f.masa_mula?.value, masa_tamat: f.masa_tamat?.value, subjek_id: subjek, subjek_nama: f.subjek_id?.selectedOptions?.[0]?.textContent || "" });
     if (!f.objektif.value.trim()) {
       ["tema", "tajuk", "objektif", "kriteria_kejayaan", "set_induksi", "penutup"].forEach((k) => f[k] && (f[k].value = d[k]));
       ["sk_teks", "sp_teks"].forEach((k) => f[k] && (f[k].value = ""));
@@ -277,7 +313,7 @@ window.MINGGU_PERTAMA = (() => {
     const kadRancangan = (k, tajuk, nota) => { const pl = (mp.rancangan || {})[k];
       return `<div class="kad"><h3 style="margin:0 0 4px">${tajuk}</h3><p class="kecil" style="margin:0 0 8px">${nota}</p>
         ${pl ? `<div class="mp1-nota" style="margin-bottom:8px">✅ <b>${esc(pl.nama_fail || "Rancangan")}</b> · ${pl.hari?.length || 0} hari · dibaca AI ${pl.dijana_pada ? new Date(pl.dijana_pada).toLocaleDateString("ms-MY") : ""}${pl.ringkasan ? `<br>${esc(pl.ringkasan)}` : ""}</div>
-          <details><summary class="kecil" style="cursor:pointer">Lihat aktiviti yang dibaca</summary><div class="kecil" style="max-height:320px;overflow:auto;margin-top:6px">${(pl.hari || []).map((d) => `<p style="margin:6px 0"><b>Hari ${d.hari_ke}${d.tarikh ? ` (${esc(d.tarikh)})` : ""}${d.fasa ? ` · ${esc(d.fasa)}` : ""}</b><br>${(d.aktiviti || []).map((x) => `${x.mula ? `${esc(x.mula)}–${esc(x.tamat || "")} ` : ""}${esc(x.tajuk || "")}${x.huraian ? ` — ${esc(x.huraian)}` : ""}`).join("<br>")}</p>`).join("")}</div></details>` : ""}
+          <details><summary class="kecil" style="cursor:pointer">Lihat aktiviti yang dibaca</summary><div class="kecil" style="max-height:320px;overflow:auto;margin-top:6px">${(pl.hari || []).map((d) => `<p style="margin:6px 0"><b>Hari ${d.hari_ke}${d.tarikh ? ` (${esc(d.tarikh)})` : ""}${d.fasa ? ` · ${esc(d.fasa)}` : ""}</b><br>${(d.aktiviti || []).map((x) => `${x.mula ? `${esc(x.mula)}–${esc(x.tamat || "")} ` : ""}${x.subjek ? `[${esc(x.subjek)}] ` : ""}${esc(x.tajuk || "")}${x.huraian ? ` — ${esc(x.huraian)}` : ""}`).join("<br>")}</p>`).join("")}</div></details>` : ""}
         <div class="baris" style="margin-top:8px"><input type="file" data-fail="${k}" accept="image/*,application/pdf" style="flex:1;margin:0">
           <button class="btn ai kecil" data-baca="${k}">✨ ${pl ? "Muat naik semula" : "Muat naik & baca"}</button>${pl ? `<button class="btn garis kecil" data-padam="${k}">Padam</button>` : ""}</div></div>`; };
     $(".sek-isi").innerHTML = `<div class="kad"><h2>Minggu pertama persekolahan</h2>
