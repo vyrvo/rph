@@ -1,5 +1,5 @@
 /* Vyrvo RPH — log masuk terus daripada MejaGuru (hub.vyrvo.my).
- * MejaGuru membuka rph.vyrvo.my/#cikguhub=<token>. Token ditandatangani MejaGuru, luput 60 saat dan sekali guna.
+ * MejaGuru membuka rph.vyrvo.my/#cikguhub=<token>[&ke=<laluan dikodkan>] (ke = laluan selepas log masuk, cth. #kelas-kini?kelas=1A&mula=07:30). Token ditandatangani MejaGuru, luput 60 saat dan sekali guna.
  * Fungsi sso-cikguhub mengesahkannya dan memulangkan token_hash; verifyOtp membuka sesi untuk emel yang sama.
  */
 (() => {
@@ -7,6 +7,9 @@
   const m = location.hash.match(/(?:^#|&)cikguhub=([^&]+)/);
   if (!m || typeof sb === "undefined") return;
   const token = decodeURIComponent(m[1]);
+  // Destinasi selepas log masuk (cth. pintasan "Buka RPH" MejaGuru): hanya laluan dalaman yang dibenarkan
+  const ke = (location.hash.match(/(?:^#|&)ke=([^&]+)/) || [])[1];
+  const tujuan = ke && /^#(kelas-kini|rph|minggu|utama)\b[\w\-?=&%.:]*$/.test(decodeURIComponent(ke)) ? decodeURIComponent(ke) : "";
   history.replaceState(null, "", location.pathname + location.search); // buang token dari URL serta-merta
 
   const lapis = document.createElement("div");
@@ -46,6 +49,7 @@
       }
     } finally {
       lapis.remove();
+      if (tujuan) location.hash = tujuan;
     }
   })();
 })();
