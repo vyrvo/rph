@@ -210,8 +210,40 @@
       tema: temaAkhir.join(" / ").slice(0, 250),
       tajuk: tajukAkhir.join("; ").slice(0, 300),
       catatan: unik(cuti).join(" / ").slice(0, 250),
-      sk: unik(sk).join("\n"), sp: unik(sp).join("\n"),
+      sk: unik(sk).join("\n"), sp: unik(sp).join("\n"), nota: unik(cuti),
     };
+  }
+
+  // Anjak kandungan RPT siap supaya minggu ujian sekolah kosong. Kandungan bergerak ke minggu kosong berikutnya:
+  // minggu ujian / semakan kemajuan / ulangkaji / pengurusan akhir tahun dalam RPT asal, atau minggu tanpa isi. Tiada SK/SP dibuang.
+  const TEKS_LAPANG = /^\s*(minggu\s+)?(ujian (akhir|pertengahan)|uasa\b|upsa\b|semakan kemajuan|pengukuhan, pemulihan|ulang ?kaji|revision\b|pengurusan akhir|(final|mid|end)[- ]?(of[- ])?(year|term) (exam|assess|manag)|consolidation, remed|المراجعة|复习|巩固)/i;
+  const NOTA_LAPANG = /\b(ujian (akhir|pertengahan)|uasa|upsa|semakan kemajuan|pengukuhan, pemulihan|ulang ?kaji|pengurusan akhir)\b/i; // baris penuh, mungkin didahului label Arab/Cina/Tamil
+  const satuBaris = (x) => String(x || "").replace(/\s*\n\s*/g, " · ").trim();
+  function susunUjian(minggu, ujian, cuti = () => false) {
+    const out = minggu.map((w) => ({ ...w, nota: w.nota || [] })), KUNCI = ["tema", "tajuk", "sk", "sp"], SELA = { tema: " / ", tajuk: "; ", sk: "\n", sp: "\n" };
+    const lapangRpt = (w) => TEKS_LAPANG.test(w.tema || "") || (!w.tema && w.nota.some((n) => NOTA_LAPANG.test(n))), adaIsi = (w) => !lapangRpt(w) && KUNCI.some((k) => w[k]) && !(w.m === 1 && !w.sk && !/\d\.\d/.test(w.sp));
+    const lapang = (w) => w.m > 1 && !cuti(w.m) && !ujian[w.m] && !adaIsi(w) && (lapangRpt(w) || (!w.nota.length && !w.tema));
+    const tambah = (w, x) => KUNCI.forEach((k) => { if (x[k]) w[k] = w[k] ? [...new Set([...w[k].split(SELA[k]), ...x[k].split(SELA[k])])].join(SELA[k]) : x[k]; });
+    // Isi yang benar-benar perlu diajar dalam minggu lapang (cth. SK yang terselit pada minggu ulangkaji) dikekalkan
+    const sisa = (w) => { const kod = (x) => /\d\.\s?\d/.test(x || "") && !TEKS_LAPANG.test(x); return { sk: kod(w.sk) ? w.sk : "", sp: kod(w.sp) ? w.sp : "", tajuk: kod(w.sk) || kod(w.sp) ? (TEKS_LAPANG.test(w.tajuk) ? "" : w.tajuk) : "" }; };
+    const ambil = (w) => ({ ...Object.fromEntries(KUNCI.map((k) => [k, w[k]])) }), kosongkan = (w) => KUNCI.forEach((k) => (w[k] = "")), giliran = [];
+    let anjak = 0, akhir = null;
+    out.forEach((w) => {
+      const isi = adaIsi(w), lap = lapang(w);
+      if (ujian[w.m]) {
+        if (isi) giliran.push(ambil(w)); else { const x = sisa(w); if (x.sk || x.sp) giliran.push({ tema: "", ...x }); }
+        kosongkan(w); w.nota = [ujian[w.m], ...w.nota.filter((n) => ialahCuti(n))];
+      } else if (giliran.length && isi) {
+        giliran.push(ambil(w)); kosongkan(w); tambah(w, giliran.shift()); anjak++; akhir = w;
+      } else if (giliran.length && lap) {
+        const x = sisa(w); kosongkan(w); tambah(w, giliran.shift()); tambah(w, x); anjak++; akhir = w;
+        w.nota = w.nota.filter((n) => !NOTA_LAPANG.test(n));
+      } else if (isi) akhir = w;
+    });
+    // Tidak cukup minggu kosong: baki digabung ke minggu pengajaran terakhir supaya tiada SP hilang, dan guru diberitahu
+    const baki = akhir ? giliran.length : 0;
+    if (baki) giliran.forEach((x) => tambah(akhir, x));
+    return { minggu: out, anjak, baki, akhir: akhir?.m || 0 };
   }
 
   async function bukaDialog(id, kelas, ctx) {
@@ -243,9 +275,10 @@
     const ada = $$("tr[data-m] [data-f=tema], tr[data-m] [data-f=tajuk]").some((x) => x.value.trim());
     if (ada && !confirm("Ganti isi RPT kelas ini (Tema, Tajuk, SK, SP, Catatan) dengan RPT templat?")) return;
     const senaraiSk = ctx.subjek_id && typeof dskp === "function" ? await dskp(ctx.subjek_id) : [];
-    const data = [];
-    $$("#app tr[data-m]").forEach((tr) => {
-      const m = +tr.dataset.m, w = ringkasMinggu(t, m);
+    const data = [], TU = window.TAKWIM_UJIAN, ujian = (!/pembentukan karakter/i.test(t.subjek_nama) && TU?.mingguUjian?.(ctx.kelas)) || {}; // Program Karakter ikut tarikh, tidak dianjak
+    const susun = susunUjian($$("#app tr[data-m]").map((tr) => ({ m: +tr.dataset.m, ...ringkasMinggu(t, +tr.dataset.m) })), ujian, (m) => !TU?.hariBelajar?.(m).length);
+    susun.minggu.forEach((w) => {
+      const m = w.m; w.catatan = w.nota.map(satuBaris).filter(Boolean).join(" / ").slice(0, 250); w.tema = w.tema.slice(0, 250); w.tajuk = w.tajuk.slice(0, 300);
       if (!w.tema && !w.tajuk && !w.catatan && !w.sp) return;
       const kod = new Set((w.sk + "\n" + w.sp).match(/\b\d+\.\d+\b/g) || []);
       const skIds = senaraiSk.filter((k) => kod.has(String(k.kod).trim())).map((k) => k.id);
@@ -254,8 +287,14 @@
     });
     if (!data.length) return toast("Tiada minggu yang sepadan dalam RPT templat", true);
     semak(await sb.from("rpt").upsert(data, { onConflict: "user_id,tahun,kelas,subjek_nama,minggu" }));
-    toast(`RPT disimpan: ${data.length} minggu termasuk SK & SP`);
+    const mU = Object.keys(ujian).map((m) => "M" + m).join(", "), selepas = TU?.ujianAkhir?.(ctx.kelas);
+    toast(`RPT disimpan: ${data.length} minggu termasuk SK & SP${susun.anjak ? `. Tajuk dianjak kerana minggu ujian (${mU})` : ""}`);
     await LALUAN.rpt();
+    const lewat = selepas && susun.anjak ? susun.minggu.filter((w) => (w.sp || w.sk) && tarikhHari(w.m, hariSekolah()[0]) > (selepas.hingga || selepas.dari)).length : 0;
+    if (susun.baki || lewat) dialog(`<h2 style="margin:0 0 8px">Sila semak susunan RPT</h2>
+      ${susun.baki ? `<p>Minggu kosong tidak cukup untuk menggantikan minggu ujian (${esc(mU)}). Kandungan ${susun.baki} minggu digabungkan dalam <b>M${susun.akhir}</b>. Tiada SP dibuang. Sila agihkan semula jika perlu.</p>` : ""}
+      ${lewat ? `<p>Kandungan ${lewat} minggu berada selepas <b>${esc(selepas.nama || "ujian akhir")}</b>.</p>` : ""}
+      <p class="baris"><button type="button" class="btn" data-tutup>Faham</button></p>`).style.maxWidth = "480px";
   }
 
   // Papar SK/SP (daripada templat) di bawah setiap minggu dalam jadual RPT guru
