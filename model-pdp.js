@@ -108,7 +108,7 @@
   }
 
 
-  // Selepas Jana RPH minggu ini: AI isi kandungan setiap draf baharu (satu demi satu, dikira dalam kuota AI)
+  // Selepas Jana RPH minggu ini: AI isi kandungan setiap draf baharu (3 serentak, dikira dalam kuota AI). Panel #janaHidup menunjukkan kemajuan.
   // Baki token AI di sebelah butang Jana (1 token = 1 RPH diisi AI). Had bulanan datang daripada status_akaun().ai_had.
   function paparBaki() {
     const had = Number(S.status?.ai_had), bJ = $("#bJana"); if (!had || !bJ) return;
@@ -125,35 +125,109 @@
     mengisi = true;
     try { await isiSemua(baris, kModel); } finally { mengisi = false; }
   }
+  const TT = (bm, en) => (EN_UI ? en : bm);
+  const SERENTAK = 3; // RPH yang ditulis AI pada masa yang sama
+  const WARNA_J = ["#F2994A", "#2FA58B", "#7C6CE6", "#3E8ED0", "#E0679B", "#8DB82E", "#D9825B", "#3AA7B5", "#C16BD8", "#5B6BC9"];
+
+  /* Panel jana: jadual seminggu dengan status setiap RPH dan kandungan yang baru siap */
+  function panelJana(sasaran) {
+    const el = document.createElement("section"); el.id = "janaHidup"; el.setAttribute("aria-label", TT("AI mengisi RPH", "AI is writing lesson plans"));
+    const warna = {}, kad = new Map(), mula = Date.now();
+    sasaran.forEach((r) => (warna[r.subjek_nama] ||= WARNA_J[Object.keys(warna).length % WARNA_J.length]));
+    const hari = [...new Set(sasaran.map((r) => r.tarikh))].sort();
+    const nh = (t) => new Date(t + "T00:00:00").toLocaleDateString(EN_UI ? "en-GB" : "ms-MY", { weekday: "long", day: "numeric", month: "short" });
+    el.innerHTML = `<div class="jh-atas"><div class="jh-kira"><b id="jhN">0</b><span>/ ${sasaran.length}</span><small>${TT("RPH siap", "plans ready")}</small></div>
+        <div class="jh-teks"><b id="jhT" role="status"></b><div class="jh-bar"><i></i></div><small id="jhS"></small></div></div>
+      <div class="jh-grid" style="--h:${hari.length}">${hari.map((t) => `<div><h3>${esc(nh(t))}</h3>${sasaran.filter((r) => r.tarikh === t).sort((a, b) => masa(a.masa_mula).localeCompare(masa(b.masa_mula)))
+        .map((r) => `<button type="button" class="jh-kad" data-j="${r.id}" data-st="tunggu" style="--w:${warna[r.subjek_nama]}" disabled><span><em>${masa(r.masa_mula)}</em> <b>${esc(r.subjek_nama || "")}</b> ${esc(r.kelas || "")}</span><small></small></button>`).join("")}</div>`).join("")}</div>
+      <article class="jh-lihat" hidden></article>`;
+    el.querySelectorAll("[data-j]").forEach((b) => kad.set(b.dataset.j, b));
+    const LABEL = { tunggu: TT("Menunggu", "Waiting"), tulis: TT("AI sedang menulis", "AI is writing"), siap: TT("Siap", "Ready"), gagal: TT("Belum siap", "Not done") };
+    let dipilih = false, jam = 0, naik = false;
+    const set = (r, st) => { const b = kad.get(r.id); if (!b) return; b.dataset.st = st; b.disabled = st !== "siap"; b.querySelector("small").textContent = LABEL[st]; };
+    const senaraiTeks = (x) => String(x || "").split("\n").map((l) => l.trim()).filter(Boolean).map((l) => `<p>${esc(l)}</p>`).join("") || `<p class="kecil">-</p>`;
+    const lihat = (r) => {
+      const a = el.querySelector(".jh-lihat"); a.hidden = false; a.style.setProperty("--w", warna[r.subjek_nama]);
+      kad.forEach((b, id) => b.classList.toggle("dilihat", id === r.id));
+      a.innerHTML = `<header><span><b>${esc(r.subjek_nama || "")}, ${esc(r.kelas || "")}</b> ${esc(nh(r.tarikh))}, ${masa(r.masa_mula)}–${masa(r.masa_tamat)}</span><a class="btn kecil garis" href="#rph?id=${r.id}">${TT("Buka RPH", "Open")}</a></header>
+        <div class="jh-isi"><div><h4>SP</h4>${senaraiTeks(r.sp_teks)}</div><div><h4>${TT("Objektif", "Objectives")}</h4>${senaraiTeks(r.objektif)}</div>
+        <div><h4>${TT("Aktiviti", "Activities")}</h4>${r.set_induksi ? senaraiTeks(r.set_induksi) : ""}${(r.aktiviti || []).map((x) => senaraiTeks(x.isi)).join("")}${r.penutup ? senaraiTeks(r.penutup) : ""}</div></div>`;
+    };
+    el.addEventListener("click", (e) => { const b = e.target.closest("[data-j]"); if (b && !b.disabled) { dipilih = true; lihat(sasaran.find((r) => r.id === b.dataset.j)); } });
+    sasaran.forEach((r) => set(r, "tunggu"));
+    const pasang = () => {
+      if (!location.hash.startsWith("#minggu") || el.isConnected) return;
+      const k = $("#app .hm-kepala"); k && k.parentElement === app() ? k.after(el) : app().prepend(el);
+      if (!naik) { naik = true; scrollTo({ top: 0 }); }
+    };
+    const maju = (n) => {
+      el.querySelector("#jhN").textContent = n; el.querySelector(".jh-bar i").style.width = `${(n / sasaran.length) * 100}%`;
+      el.querySelector("#jhT").textContent = TT("AI sedang menulis RPH anda. Jangan tutup halaman ini.", "AI is writing your lesson plans. Keep this page open.");
+      const purata = n ? (Date.now() - mula) / n : 2400, saat = Math.max(5, Math.ceil((purata * (sasaran.length - n)) / 5000) * 5);
+      el.querySelector("#jhS").textContent = TT(`Kira-kira ${saat} saat lagi`, `About ${saat} seconds left`);
+      if (!el.isConnected) toast(TT(`✨ AI mengisi RPH ${n}/${sasaran.length}… jangan tutup halaman`, `✨ AI writing ${n}/${sasaran.length}… keep this page open`));
+    };
+    const halang = (e) => { e.preventDefault(); e.returnValue = ""; };
+    pasang(); jam = setInterval(pasang, 300); addEventListener("beforeunload", halang);
+    return { el, set, maju, pasang, siap: (r) => { set(r, "siap"); if (!dipilih) lihat(r); },
+      tamat(n, sebab) {
+        clearInterval(jam); removeEventListener("beforeunload", halang);
+        el.classList.add(sebab ? "henti" : "selesai");
+        kad.forEach((b) => { if (b.dataset.st !== "siap") { b.dataset.st = "gagal"; b.querySelector("small").textContent = LABEL.gagal; } });
+        el.querySelector("#jhT").textContent = sebab ? TT(`AI berhenti selepas ${n} RPH. ${sebab}`, `AI stopped after ${n} plans. ${sebab}`) : TT(`${n} RPH sudah siap`, `${n} lesson plans ready`);
+        el.querySelector("#jhS").textContent = n ? TT("Baca setiap RPH sekali, terutama fakta dan pengiraan, sebelum menghantar.", "Read each plan once, especially facts and calculations, before submitting.") : "";
+        const baki = sebab && Math.max(0, (S.status?.ai_had || 1) - (S.status?.ai_bulan_ini || 0)) > 0;
+        el.querySelector(".jh-teks").insertAdjacentHTML("beforeend", `<div class="jh-butang">${baki ? `<button type="button" class="btn" data-sambung>${TT("Sambung", "Continue")}</button>` : ""}<button type="button" class="btn ${baki ? "garis" : ""}" data-tutup-j>${TT("Lihat senarai RPH", "View plan list")}</button></div>`);
+        const tutup = async () => { el.remove(); await LALUAN.minggu(); };
+        el.querySelector("[data-tutup-j]").onclick = tutup;
+        const sb0 = el.querySelector("[data-sambung]"); if (sb0) sb0.onclick = async () => { await tutup(); setTimeout(() => $("#bJana")?.click(), 200); };
+      } };
+  }
+
   async function isiSemua(baris, kModel) {
-    const sasaran = baris.filter((r) => !r.objektif && !/^Program (Minggu Pertama|Transisi)/.test(r.tema || ""));
+    const sasaran = baris.filter((r) => !r.objektif && !/^Program (Minggu Pertama|Transisi)/.test(r.tema || ""))
+      .sort((a, b) => a.tarikh.localeCompare(b.tarikh) || masa(a.masa_mula).localeCompare(masa(b.masa_mula)));
     if (!sasaran.length) return;
-    let siap = 0, henti = false;
-    const papar = () => toast(`✨ AI mengisi RPH ${siap}/${sasaran.length}… jangan tutup halaman`);
-    papar();
-    for (const r of sasaran) {
+    let siap = 0, sebab = "", i = 0, aktif = 0;
+    const panel = panelJana(sasaran); panel.maju(0);
+    const bakiAda = () => !S.status?.ai_had || (S.status.ai_bulan_ini || 0) + aktif < S.status.ai_had; // termasuk yang sedang ditulis
+    const panggil = async (body) => {
+      const { data, error } = await sb.functions.invoke("ai-jana", { body });
+      let ralat = data?.ralat, kod = error?.context?.status || 0;
+      if (error) { ralat = error.message; try { ralat = (await error.context.json()).ralat || ralat; } catch { /* */ } }
+      return { data, ralat, tetap: [401, 402, 429].includes(kod) }; // tetap: log masuk, langganan atau had; tidak berguna dicuba semula
+    };
+    const satu = async (r) => {
       const s = S.subjek.find((x) => x.id === r.subjek_id), k = kModel(r), en = bahasaEn(s?.nama || r.subjek_nama);
       const body = { mod: "rph", subjek: s?.nama || r.subjek_nama, tahap: s?.tahap, kelas: r.kelas, tema: r.tema, tajuk: r.tajuk,
         sk: r.sk_teks, sp: r.sp_teks, masa_minit: minit(r.masa_mula, r.masa_tamat), bilangan_murid: r.bilangan_murid };
       if (MODEL[k]) Object.assign(body, { model: k, model_nama: MODEL[k].nama, model_fasa: fasa(k, en) });
-      const { data, error } = await sb.functions.invoke("ai-jana", { body });
-      let ralat = data?.ralat;
-      if (error) { ralat = error.message; try { ralat = (await error.context.json()).ralat || ralat; } catch { /* */ } }
-      if (ralat) { henti = true; toast(`AI berhenti selepas ${siap} RPH: ${ralat} Tekan Jana RPH minggu ini untuk menyambung.`, true); break; }
-      const h = data.hasil || {};
+      panel.set(r, "tulis");
+      let j = await panggil(body);
+      if (j.ralat && !j.tetap && !sebab) { await new Promise((t) => setTimeout(t, 1500)); j = await panggil(body); } // cuba sekali lagi
+      if (j.ralat) throw new Error(j.ralat);
+      const h = j.data.hasil || {};
       const kemas = { objektif: h.objektif || null, kriteria_kejayaan: h.kriteria_kejayaan || null, set_induksi: h.set_induksi || null,
         penutup: h.penutup || null, aktiviti: h.aktiviti || [], tp_sasaran: (h.tp_sasaran || []).map(Number).filter(Boolean) };
       ["bbm", "emk", "kbat", "pak21", "nilai", "pentaksiran"].forEach((x) => (kemas[x] = Array.isArray(h[x]) ? h[x] : []));
       if (!r.sk_teks && h.cadangan_sk) kemas.sk_teks = h.cadangan_sk;
       if (!r.sp_teks && h.cadangan_sp) kemas.sp_teks = h.cadangan_sp;
+      if (S.status) S.status.ai_bulan_ini = Math.max((S.status.ai_bulan_ini || 0) + 1, S.status.ai_had && Number.isFinite(j.data.baki) ? S.status.ai_had - j.data.baki : 0);
       const { error: e2 } = await sb.from("rph").update(kemas).eq("id", r.id);
-      if (e2) { henti = true; toast(`Gagal simpan isi AI: ${e2.message}`, true); break; }
-      siap++; papar();
-      if (S.status) S.status.ai_bulan_ini = S.status.ai_had && Number.isFinite(data.baki) ? S.status.ai_had - data.baki : (S.status.ai_bulan_ini || 0) + 1;
-      paparBaki();
-      if (data.baki <= 0 && siap < sasaran.length) { henti = true; toast(`Kuota AI bulan ini habis selepas ${siap} RPH`, true); break; }
-    }
-    if (siap) { if (!henti) toast(`✨ AI siap mengisi ${siap} RPH`); if (location.hash.startsWith("#minggu")) LALUAN.minggu(); }
+      if (e2) throw new Error(TT("Gagal menyimpan: ", "Could not save: ") + e2.message);
+      Object.assign(r, kemas); siap++; panel.siap(r); panel.maju(siap); paparBaki();
+    };
+    const pekerja = async () => {
+      while (!sebab && i < sasaran.length) {
+        if (!bakiAda()) { if (aktif) break; sebab = TT("Token AI bulan ini sudah habis. RPH yang belum siap boleh diisi sendiri.", "This month's AI tokens are used up. You can fill in the rest yourself."); break; }
+        const r = sasaran[i++];
+        aktif++;
+        try { await satu(r); } catch (e) { panel.set(r, "gagal"); sebab ||= e.message || String(e); } finally { aktif--; }
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(SERENTAK, sasaran.length) }, pekerja));
+    panel.pasang(); panel.tamat(siap, sebab); paparBaki();
+    if (!panel.el.isConnected) toast(sebab ? TT(`AI berhenti selepas ${siap} RPH: ${sebab}`, `AI stopped after ${siap}: ${sebab}`) : TT(`✨ AI siap mengisi ${siap} RPH`, `✨ AI finished ${siap} plans`), !!sebab);
   }
 
   const gaya = document.createElement("style");
@@ -161,6 +235,29 @@
 .mp-nota{font-size:.78rem;color:var(--kelabu);margin:4px 0 0}#modelMinggu{width:auto;max-width:280px;margin:0}
 #bakiAI{display:inline-flex;flex-direction:column;justify-content:center;gap:1px;padding:6px 14px;border-radius:12px;background:#E9FBF4;color:#0B5A40;border:1px solid #A9E6CF;line-height:1.25;white-space:nowrap}
 #bakiAI b{font-size:.86rem}#bakiAI small{font-size:.74rem;color:inherit;opacity:.85}#bakiAI.sikit{background:#FFF4D6;color:#6B4300;border-color:#F3CF7A}#bakiAI.habis{background:#FDE5E5;color:#8E1B1B;border-color:#F2AFAF}
+#app:has(>#janaHidup)>*:not(.hm-kepala):not(#janaHidup),#app:has(>#janaHidup) :is(.hm-bar,.hm-aksi){display:none!important}
+body:has(#janaHidup) .fab{display:none!important}
+#janaHidup{display:grid;gap:16px}
+.jh-atas{display:flex;gap:22px;align-items:center;background:var(--kad);border:1px solid var(--garis);border-radius:18px;padding:18px 22px}
+.jh-kira{flex:none;text-align:center;line-height:1.1}.jh-kira b{font:800 2.3rem Sora,sans-serif;color:var(--ungu)}.jh-kira span{font-weight:600;color:var(--kelabu)}.jh-kira small{display:block;margin-top:4px;color:var(--kelabu)}
+.jh-teks{flex:1;min-width:0}.jh-teks small{color:var(--kelabu);font-size:.88rem}
+.jh-bar{height:8px;border-radius:99px;background:color-mix(in srgb,var(--ungu) 14%,transparent);margin:10px 0 8px;overflow:hidden}.jh-bar i{display:block;height:100%;width:0;border-radius:99px;background:var(--ungu);transition:width .5s}
+.jh-butang{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#janaHidup.selesai .jh-atas{border-color:#8ED9BC;background:color-mix(in srgb,#2BB98F 11%,var(--kad))}#janaHidup.selesai :is(.jh-kira b){color:#12805C}#janaHidup.selesai .jh-bar i{background:#2BB98F}
+#janaHidup.henti .jh-atas{border-color:#F3CF7A;background:color-mix(in srgb,#F0B429 12%,var(--kad))}#janaHidup.henti .jh-bar i{background:#F0B429}
+.jh-grid{display:grid;grid-template-columns:repeat(var(--h),minmax(0,1fr));gap:12px}.jh-grid>div{display:grid;gap:8px;align-content:start;min-width:0}.jh-grid h3{font-size:.86rem;margin:0 0 2px}
+.jh-kad{display:grid;gap:5px;text-align:left;font:inherit;font-size:.84rem;line-height:1.35;color:var(--teks);background:transparent;border:1.5px dashed var(--garis);border-radius:13px;padding:10px 12px;width:100%;min-height:62px;transition:background .4s,border-color .4s;overflow-wrap:anywhere}
+.jh-kad em{font-style:normal;color:var(--kelabu);font-size:.78rem}.jh-kad small{display:flex;align-items:center;gap:6px;font-size:.76rem;color:var(--kelabu)}
+.jh-kad small::before{content:"";flex:none;width:11px;height:11px;border-radius:50%;border:2px solid var(--garis);box-sizing:border-box}
+.jh-kad[data-st=tulis]{border:1.5px solid var(--ungu);background:var(--kad)}.jh-kad[data-st=tulis] small{color:var(--ungu);font-weight:600}.jh-kad[data-st=tulis] small::before{border-color:var(--ungu);border-right-color:transparent;animation:jh-pusing .8s linear infinite}
+.jh-kad[data-st=siap]{border:1.5px solid transparent;background:color-mix(in srgb,var(--w) 27%,var(--kad));cursor:pointer}.jh-kad[data-st=siap] :is(em,small){color:var(--teks)}.jh-kad[data-st=siap] small::before{content:"✓";border:0;width:auto;height:auto;font-weight:800}
+.jh-kad[data-st=siap]:is(:hover,.dilihat){border-color:var(--w)}.jh-kad:focus-visible{outline:3px solid var(--ungu);outline-offset:2px}
+.jh-kad[data-st=gagal]{border-color:#F0B429}.jh-kad[data-st=gagal] small::before{border-color:#F0B429}
+@keyframes jh-pusing{to{transform:rotate(1turn)}}
+.jh-lihat{border:1px solid var(--garis);border-radius:18px;overflow:hidden;background:var(--kad)}.jh-lihat header{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;padding:11px 18px;background:color-mix(in srgb,var(--w) 27%,var(--kad));font-size:.9rem}
+.jh-isi{display:grid;grid-template-columns:1fr 1fr 1.6fr;gap:20px;padding:16px 18px;font-size:.88rem;animation:muat-masuk .5s}.jh-isi h4{margin:0 0 6px;font-size:.86rem}.jh-isi p{margin:0 0 6px}.jh-isi>div{min-width:0;max-height:300px;overflow:auto}
+@media(max-width:900px){.jh-grid{grid-template-columns:1fr}.jh-grid>div{grid-template-columns:1fr 1fr}.jh-grid h3{grid-column:1/-1}.jh-isi{grid-template-columns:1fr}.jh-isi>div{max-height:none}.jh-atas{padding:14px 16px;gap:16px}.jh-kira b{font-size:1.8rem}}
+@media(prefers-reduced-motion:reduce){.jh-kad small::before,.jh-isi{animation:none!important}}
 /* telefon: senarai minggu mengecil supaya butang minggu depan kelihatan */@media(max-width:640px){html body #app .hm-kepala #pilihM{min-width:0;flex:1 1 0;width:0}.hm-aksi>.baris:has(#pilihM){width:100%;min-width:0;flex-wrap:nowrap}}`;
   document.head.append(gaya);
 
