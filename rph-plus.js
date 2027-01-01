@@ -1,5 +1,5 @@
 /* Vyrvo RPH — Penambahbaikan RPH
- * 1. RPH Mingguan: senarai "Belum dijana / Sudah dijana" bagi minggu dipilih + kemajuan.
+ * 1. RPH Mingguan: kad berwarna ikut hari (status setiap RPH) + kemajuan. Menggantikan jadual dan senarai lama.
  * 2. Menu "Arkib RPH": semua RPH sesi ini dikumpul ikut minggu, dengan carian & tapisan.
  * 3. Label "Minggu N" pada menu sisi (desktop) dan bar atas (telefon).
  * Dimuatkan selepas app.js, minggu.js & takwim-papar.js.
@@ -23,6 +23,18 @@
 .rp-baris b{display:block;font-variant-numeric:tabular-nums}
 .rp-baris .rp-tajuk{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rp-kosong{padding:14px;text-align:center;color:var(--kelabu);font-size:.88rem;border:1px dashed var(--garis,#E3E5EF);border-radius:10px}
+.mg-grid{display:grid;grid-template-columns:repeat(var(--h),minmax(0,1fr));gap:12px;margin-top:16px}.mg-grid>div{display:grid;gap:8px;align-content:start;min-width:0}
+.mg-grid h3{font-size:.86rem;margin:0 0 2px}.mg-grid .hari-ini h3{color:var(--ungu)}
+.mg-kad{--t:var(--teks);display:grid;gap:5px;text-align:left;font:inherit;font-size:.84rem;line-height:1.35;color:var(--teks);background:color-mix(in srgb,var(--w) 27%,var(--kad));border:1.5px solid transparent;border-radius:13px;padding:10px 12px;width:100%;min-height:62px;cursor:pointer;overflow-wrap:anywhere;transition:border-color .2s}
+.mg-kad em{font-style:normal;font-size:.78rem}.mg-kad .mg-tajuk{font-size:.78rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mg-kad small{display:flex;align-items:center;gap:6px;font-size:.76rem;font-weight:600}.mg-kad small::before{content:"";flex:none;width:11px;height:11px;border-radius:50%;border:2px solid currentColor;box-sizing:border-box}
+.mg-kad.dihantar small::before{background:currentColor}.mg-kad.disahkan small::before{content:"✓";border:0;width:auto;height:auto;font-weight:800}
+.mg-kad.pindaan{border-color:#D64545}.mg-kad.pindaan small::before{content:"!";border:0;width:auto;height:auto;font-weight:800}
+.mg-kad.belum{background:transparent;border:1.5px dashed color-mix(in srgb,var(--kelabu) 45%,transparent)}.mg-kad.belum :is(em,small){color:var(--kelabu);font-weight:500}
+.mg-kad:hover{border-color:var(--w);border-style:solid}.mg-kad:focus-visible{outline:3px solid var(--ungu);outline-offset:2px}
+.mg-cuti{margin:0;padding:10px 12px;border-radius:13px;background:color-mix(in srgb,var(--kelabu) 9%,var(--kad));font-size:.82rem}
+.mg-tambah{font-size:.8rem;padding:4px 2px}
+@media (max-width:900px){.mg-grid{grid-template-columns:1fr;gap:18px}.mg-grid>div{grid-template-columns:1fr 1fr}.mg-grid :is(h3,.mg-cuti,.mg-tambah){grid-column:1/-1}.mg-tambah{padding:8px 2px}}
 .rp-alat{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 .rp-alat input{flex:1;min-width:200px;margin:0}.rp-alat select{width:auto;margin:0}
 .rp-minggu{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:18px 0 4px}
@@ -37,7 +49,15 @@ body.sisi-kecil .sisi-minggu span{display:none}body.sisi-kecil .sisi-minggu{just
   const pendekT = (t) => new Date(t + "T00:00:00").toLocaleDateString("ms-MY", { day: "numeric", month: "short" });
   const sama = (r, j) => r.kelas === j.kelas && masa(r.masa_mula) === masa(j.masa_mula);
 
-  /* ---------- 1. RPH Mingguan: belum / sudah dijana ---------- */
+  /* Warna subjek: sama pada RPH Mingguan dan panel jana AI */
+  const WARNA = ["#F2994A", "#2FA58B", "#7C6CE6", "#3E8ED0", "#E0679B", "#8DB82E", "#D9825B", "#3AA7B5", "#C16BD8", "#5B6BC9"];
+  const peta = new Map();
+  window.warnaSubjek = (n) => {
+    for (const x of [...S.jadual.map((j) => j.subjek_nama), n]) if (!peta.has(x || "")) peta.set(x || "", WARNA[peta.size % WARNA.length]);
+    return peta.get(n || "");
+  };
+
+  /* ---------- 1. RPH Mingguan: kad ikut hari ---------- */
   const asalMinggu = LALUAN.minggu;
   LALUAN.minggu = async (...a) => {
     const r = await asalMinggu(...a);
@@ -45,30 +65,28 @@ body.sisi-kecil .sisi-minggu span{display:none}body.sisi-kecil .sisi-minggu{just
     const m = +(param().m || mingguSemasa()), dari = tarikhMinggu(m), hingga = tarikhHari(m, 6);
     const rph = semak(await sb.from("rph").select("id,tarikh,masa_mula,kelas,subjek_nama,tajuk,status").eq("user_id", S.user.id)
       .gte("tarikh", dari).lte("tarikh", hingga).order("tarikh").order("masa_mula"));
-    const belum = [];
-    for (const h of hariSekolah()) {
-      const t = tarikhHari(m, h); if (cutiPada(t)) continue;
-      S.jadual.filter((j) => j.hari === h).sort((x, y) => masa(x.masa_mula).localeCompare(masa(y.masa_mula)))
-        .forEach((j) => { if (!rph.some((x) => x.tarikh === t && sama(x, j))) belum.push({ j, t, h }); });
-    }
-    const jumlah = belum.length + rph.length, peratus = jumlah ? Math.round((rph.length / jumlah) * 100) : 0;
+    const ikut = (x, y) => masa(x.masa_mula).localeCompare(masa(y.masa_mula)), hariIni = iso(new Date());
+    let belum = 0;
+    const lajur = hariSekolah().map((h) => {
+      const t = tarikhHari(m, h), c = cutiPada(t), ada = rph.filter((x) => x.tarikh === t);
+      const tiada = c ? [] : S.jadual.filter((j) => j.hari === h && !ada.some((x) => sama(x, j)));
+      belum += tiada.length;
+      const kad = [...ada, ...tiada.map((j) => ({ ...j, baru: 1 }))].sort(ikut).map((x) => `<button type="button" class="mg-kad ${x.baru ? "belum" : x.status}" ${x.baru ? `data-baru="${x.id}" data-t="${t}"` : `data-buka="${x.id}"`} style="--w:${warnaSubjek(x.subjek_nama)}">
+        <span class="rp-tajuk"><em>${masa(x.masa_mula)}</em> <b>${esc(x.subjek_nama || "")}</b> <span>${esc(x.kelas || "")}</span></span>
+        ${!x.baru && x.tajuk ? `<span class="mg-tajuk">${esc(x.tajuk)}</span>` : ""}<small>${x.baru ? "Belum dijana" : STATUS_LABEL[x.status]}</small></button>`).join("");
+      return `<div class="${t === hariIni ? "hari-ini" : ""}"><h3><span>${HARI[h]}</span>, <span>${pendekT(t)}</span></h3>${c ? `<p class="mg-cuti">🌴 ${esc(c.nama)}</p>` : ""}${kad}${c ? "" : `<a class="mg-tambah" href="#rph?t=${t}">+ RPH tambahan</a>`}</div>`;
+    });
+    const jumlah = belum + rph.length, peratus = jumlah ? Math.round((rph.length / jumlah) * 100) : 0;
     const sah = rph.filter((x) => x.status === "disahkan").length;
-    const barisBelum = belum.map(({ j, t, h }) => `<li class="rp-baris belum" data-baru="${j.id}" data-t="${t}">
-      <div><b>${masa(j.masa_mula)}</b><span class="kecil">${HARI[h]} · ${pendekT(t)}</span></div>
-      <div class="rp-tajuk"><b>${esc(j.subjek_nama)}</b><span class="kecil">${esc(j.kelas)}</span></div>
-      <span class="lencana">Belum dijana</span><span class="rp-tindak kecil">Tulis →</span></li>`).join("");
-    const barisSudah = rph.map((x) => `<li class="rp-baris" data-buka="${x.id}">
-      <div><b>${masa(x.masa_mula)}</b><span class="kecil">${HARI[new Date(x.tarikh + "T00:00:00").getDay()]} · ${pendekT(x.tarikh)}</span></div>
-      <div class="rp-tajuk"><b>${esc(x.subjek_nama)} · ${esc(x.kelas)}</b><span class="kecil">${esc(x.tajuk || "Tiada tajuk")}</span></div>
-      <span class="lencana ${x.status}">${STATUS_LABEL[x.status]}</span><span class="rp-tindak kecil">Buka →</span></li>`).join("");
     jadualKad.insertAdjacentHTML("beforebegin", `<div class="kad">
       <div class="rp-kemajuan"><div><b>${rph.length}/${jumlah}</b> <span class="kecil">RPH dijana · ${sah} disahkan</span></div><div class="rp-bar"><i style="width:${peratus}%"></i></div><b>${peratus}%</b></div>
-      <div class="rp-kepala"><i></i>Belum dijana <em>${belum.length}</em></div>
-      ${belum.length ? `<ul class="rp-senarai">${barisBelum}</ul>` : `<div class="rp-kosong">${S.jadual.length ? `Semua RPH Minggu ${m} telah dijana. 👍` : `Belum ada jadual. <a href="#jadual">Isi jadual waktu →</a>`}</div>`}
-      <div class="rp-kepala"><i class="ok"></i>Sudah dijana <em>${rph.length}</em></div>
-      ${rph.length ? `<ul class="rp-senarai">${barisSudah}</ul>` : `<div class="rp-kosong">Belum ada RPH minggu ini. Tekan <b>⚡ Jana RPH minggu ini</b>.</div>`}</div>`);
-    $$(".rp-baris[data-buka]").forEach((d) => (d.onclick = () => (location.hash = `#rph?id=${d.dataset.buka}`)));
-    $$(".rp-baris[data-baru]").forEach((d) => (d.onclick = () => (location.hash = `#rph?jadual=${d.dataset.baru}&t=${d.dataset.t}`)));
+      ${S.jadual.length ? "" : `<div class="rp-kosong">Belum ada jadual. <a href="#jadual">Isi jadual waktu →</a></div>`}</div>
+      <div class="mg-grid" style="--h:${lajur.length}">${lajur.join("")}</div>`);
+    jadualKad.remove(); // paparan kad ikut hari menggantikan jadual lama
+    $$(".mg-kad[data-buka]").forEach((d) => (d.onclick = () => (location.hash = `#rph?id=${d.dataset.buka}`)));
+    $$(".mg-kad[data-baru]").forEach((d) => (d.onclick = () => (location.hash = `#rph?jadual=${d.dataset.baru}&t=${d.dataset.t}`)));
+    const kini = $(".mg-grid .hari-ini"); // telefon: terus ke hari ini
+    if (kini && matchMedia("(max-width:700px)").matches) setTimeout(() => { const y = kini.getBoundingClientRect().top + scrollY - 72; if (kini.isConnected && !$("#janaHidup") && y > 200) scrollTo({ top: y, behavior: "smooth" }); }, 180);
     return r;
   };
 
