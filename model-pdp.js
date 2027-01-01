@@ -127,13 +127,12 @@
   }
   const TT = (bm, en) => (EN_UI ? en : bm);
   const SERENTAK = 3; // RPH yang ditulis AI pada masa yang sama
-  const WARNA_J = ["#F2994A", "#2FA58B", "#7C6CE6", "#3E8ED0", "#E0679B", "#8DB82E", "#D9825B", "#3AA7B5", "#C16BD8", "#5B6BC9"];
 
   /* Panel jana: jadual seminggu dengan status setiap RPH dan kandungan yang baru siap */
   function panelJana(sasaran) {
     const el = document.createElement("section"); el.id = "janaHidup"; el.setAttribute("aria-label", TT("AI mengisi RPH", "AI is writing lesson plans"));
     const warna = {}, kad = new Map(), mula = Date.now();
-    sasaran.forEach((r) => (warna[r.subjek_nama] ||= WARNA_J[Object.keys(warna).length % WARNA_J.length]));
+    sasaran.forEach((r) => (warna[r.subjek_nama] = warnaSubjek(r.subjek_nama)));
     const hari = [...new Set(sasaran.map((r) => r.tarikh))].sort();
     const nh = (t) => new Date(t + "T00:00:00").toLocaleDateString(EN_UI ? "en-GB" : "ms-MY", { weekday: "long", day: "numeric", month: "short" });
     el.innerHTML = `<div class="jh-atas"><div class="jh-kira"><b id="jhN">0</b><span>/ ${sasaran.length}</span><small>${TT("RPH siap", "plans ready")}</small></div>

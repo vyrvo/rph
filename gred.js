@@ -131,10 +131,10 @@
 
   /* ---------- Guru: bintang pada senarai (RPH Mingguan & Arkib) ---------- */
   async function tandaSenarai() {
-    const el = $$(".rp-baris[data-buka]"); if (!el.length) return;
+    const el = $$(":is(.rp-baris,.mg-kad)[data-buka]"); if (!el.length) return;
     const ids = el.map((x) => x.dataset.buka);
     const { data } = await sb.from("rph").select("id,gred").in("id", ids).not("gred", "is", null);
-    (data || []).forEach((x) => { const li = $(`.rp-baris[data-buka="${x.id}"] .rp-tajuk b`); li && li.insertAdjacentHTML("beforeend", ` ${bintang(x.gred)}`); });
+    (data || []).forEach((x) => { const li = $(`:is(.rp-baris,.mg-kad)[data-buka="${x.id}"] .rp-tajuk b`); li && li.insertAdjacentHTML("beforeend", ` ${bintang(x.gred)}`); });
   }
   for (const k of ["minggu", "arkib"]) {
     const asal = LALUAN[k]; if (!asal) continue;
