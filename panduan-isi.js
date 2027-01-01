@@ -58,10 +58,11 @@ window.PANDUAN = (() => {
         [lab("Perlu pindaan", "#fde3e3", "#b3261e"), "Penyemak minta pembetulan", "Baca ulasan, betulkan, hantar semula"],
         [lab("Disahkan", "#dcf6ec", "#0f6b49"), "Sudah disahkan dan diberi gred", "Isi refleksi selepas mengajar jika belum"])),
       S(7, "Jika RPH perlu pindaan", P("Buka RPH yang berstatus <b>Perlu pindaan</b>. Ulasan penyemak ada di bahagian atas. Betulkan RPH, kemudian tekan <b>Hantar untuk semakan</b> sekali lagi.") + G("g15", "118mm", "Ulasan penyemak pada RPH"), { id: "pindaan", baru: 1 }),
-      S(8, "Isi refleksi selepas mengajar", G("g16", "112mm", "Bahagian refleksi")
+      S(8, "Isi refleksi selepas mengajar", P("<b>Cara pantas:</b> buka <b>RPH Mingguan</b> dan tekan tab <b>Refleksi selepas kelas</b>. Nombor kuning ialah bilangan kelas yang sudah tamat tetapi belum ada refleksi. Isi bilangan murid, pilih ayat yang sesuai dan ubah jika perlu, kemudian tekan <b>Simpan</b>.")
+        + P("Refleksi juga boleh diisi dalam borang RPH:") + G("g16", "112mm", "Bahagian refleksi")
         + L("Isi bilangan murid yang <b>capai</b> dan <b>belum capai</b> objektif.", "Tulis <b>refleksi</b> mengikut apa yang berlaku dalam kelas, dan <b>tindakan susulan</b> jika perlu.")
         + P("Jika kelas tidak berjalan, tanda <b>PdP tidak dilaksanakan</b> dan pilih sebabnya. Tekan <b>Simpan</b>.")
-        + N("Refleksi boleh ditambah selepas RPH disahkan. Jika kandungan lain berubah selepas disahkan, RPH perlu disemak semula."), { id: "refleksi" }),
+        + N("Refleksi boleh ditambah selepas RPH disahkan. Jika kandungan lain berubah selepas disahkan, RPH perlu disemak semula."), { id: "refleksi", pergi: ["refleksi", "Buka Refleksi"] }),
       S(9, "Lihat rekod dan level guru", P("Buka menu <b>Rekod RPH</b>. Semua guru sekolah dipaparkan. Baris anda ditanda <b>(anda)</b>.") + G("g18", "98mm", "Rekod penghantaran semua guru")
         + L("<b>Rekod penghantaran:</b> tanda hijau bermaksud dihantar sebelum tarikh hantar. Tanda merah bermaksud lewat. Bintang ialah purata gred RPH anda sendiri.")
         + N("Guru lain tidak boleh melihat isi RPH, gred atau ulasan anda."), { id: "rekod", baru: 1, pergi: ["semakan", "Buka Rekod RPH"] }),
