@@ -26,6 +26,10 @@
 .mg-grid{display:grid;grid-template-columns:repeat(var(--h),minmax(0,1fr));gap:12px;margin-top:16px}.mg-grid>div{display:grid;gap:8px;align-content:start;min-width:0}
 .mg-grid h3{font-size:.86rem;margin:0 0 2px}.mg-grid .hari-ini h3{color:var(--ungu)}
 .mg-kad{--t:var(--teks);display:grid;gap:5px;text-align:left;font:inherit;font-size:.84rem;line-height:1.35;color:var(--teks);background:color-mix(in srgb,var(--w) 27%,var(--kad));border:1.5px solid transparent;border-radius:13px;padding:10px 12px;width:100%;min-height:62px;cursor:pointer;overflow-wrap:anywhere;transition:border-color .2s}
+.mg-kad{padding:0;cursor:default;align-content:start}.mg-isi{display:grid;gap:5px;width:100%;font:inherit;text-align:left;color:inherit;background:none;border:0;padding:10px 12px;cursor:pointer;border-radius:12px}
+.mg-tukar{justify-self:start;margin:0 12px 11px;font:inherit;font-size:.78rem;font-weight:600;color:var(--ungu);background:var(--kad);border:1px solid color-mix(in srgb,var(--ungu) 35%,var(--garis));border-radius:9px;padding:6px 11px;cursor:pointer}.mg-tukar:hover{background:var(--ungu);color:#fff}
+.mg-isi:focus-visible,.mg-tukar:focus-visible{outline:3px solid var(--ungu);outline-offset:2px}
+.mg-sp{font-size:.76rem;color:var(--kelabu);overflow-wrap:anywhere}.mg-sp>span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.mg-kad .rp-tajuk>span{white-space:nowrap}.mg-kad.sedia{background:color-mix(in srgb,var(--w) 9%,var(--kad));border:1.5px dashed var(--w)}
 .mg-kad em{font-style:normal;font-size:.78rem}.mg-kad .mg-tajuk{font-size:.78rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .mg-kad small{display:flex;align-items:center;gap:6px;font-size:.76rem;font-weight:600}.mg-kad small::before{content:"";flex:none;width:11px;height:11px;border-radius:50%;border:2px solid currentColor;box-sizing:border-box}
 .mg-kad.dihantar small::before{background:currentColor}.mg-kad.disahkan small::before{content:"✓";border:0;width:auto;height:auto;font-weight:800}
@@ -63,28 +67,42 @@ body.sisi-kecil .sisi-minggu span{display:none}body.sisi-kecil .sisi-minggu{just
     const r = await asalMinggu(...a);
     const jadualKad = $("#app .jadual-minggu")?.closest(".kad"); if (!jadualKad) return r;
     const m = +(param().m || mingguSemasa()), dari = tarikhMinggu(m), hingga = tarikhHari(m, 6);
-    const rph = semak(await sb.from("rph").select("id,tarikh,masa_mula,kelas,subjek_nama,tajuk,status").eq("user_id", S.user.id)
+    const rph = semak(await sb.from("rph").select("id,tarikh,minggu,jadual_id,masa_mula,masa_tamat,kelas,subjek_id,subjek_nama,bilangan_murid,tema,tajuk,sk_teks,sp_teks,sk_ids,sp_ids,objektif,kriteria_kejayaan,set_induksi,penutup,aktiviti,status").eq("user_id", S.user.id)
       .gte("tarikh", dari).lte("tarikh", hingga).order("tarikh").order("masa_mula"));
     const ikut = (x, y) => masa(x.masa_mula).localeCompare(masa(y.masa_mula)), hariIni = iso(new Date());
+    const rptM = semak(await sb.from("rpt").select("kelas,subjek_nama,tema,tajuk,sp_teks").eq("user_id", S.user.id).eq("tahun", TAHUN).eq("minggu", m));
+    const semua = new Map(); // kad minggu ini: kunci → data
     let belum = 0;
     const lajur = hariSekolah().map((h) => {
       const t = tarikhHari(m, h), c = cutiPada(t), ada = rph.filter((x) => x.tarikh === t);
       const tiada = c ? [] : S.jadual.filter((j) => j.hari === h && !ada.some((x) => sama(x, j)));
-      belum += tiada.length;
-      const kad = [...ada, ...tiada.map((j) => ({ ...j, baru: 1 }))].sort(ikut).map((x) => `<button type="button" class="mg-kad ${x.baru ? "belum" : x.status}" ${x.baru ? `data-baru="${x.id}" data-t="${t}"` : `data-buka="${x.id}"`} style="--w:${warnaSubjek(x.subjek_nama)}">
-        <span class="rp-tajuk"><em>${masa(x.masa_mula)}</em> <b>${esc(x.subjek_nama || "")}</b> <span>${esc(x.kelas || "")}</span></span>
-        ${!x.baru && x.tajuk ? `<span class="mg-tajuk">${esc(x.tajuk)}</span>` : ""}<small>${x.baru ? "Belum dijana" : STATUS_LABEL[x.status]}</small></button>`).join("");
+      ada.forEach((x) => (x.kosong = PILIH_SP.boleh(x) && PILIH_SP.kosong(x)));
+      belum += tiada.length + ada.filter((x) => x.kosong).length;
+      const kad = [...ada, ...tiada.map((j) => { const rp = rptM.find((y) => y.kelas === j.kelas && y.subjek_nama === j.subjek_nama); return { ...j, jadual_id: j.id, baru: 1, tarikh: t, minggu: m, tajuk: rp?.tajuk, sp_teks: rp?.sp_teks }; })].sort(ikut).map((x) => {
+        const k = x.baru ? "b" + x.jadual_id + t : x.id, pilih = PILIH_SP.boleh(x), belumSiap = x.baru || x.kosong; x.minggu ||= m; semua.set(k, x);
+        const sp = pilih ? String(x.sp_teks || "").split("\n").map((l) => l.trim()).filter((l) => l && !/:$/.test(l) && !/^\d+\.\d+(?![.\d])/.test(l)) : [];
+        const status = x.baru ? "Belum dijana" : x.kosong ? "Sedia dijana" : STATUS_LABEL[x.status];
+        return `<div class="mg-kad ${x.baru ? "belum" : x.kosong ? "sedia" : x.status}" ${x.baru ? "" : `data-buka="${x.id}"`} style="--w:${warnaSubjek(x.subjek_nama)}"><button type="button" class="mg-isi" data-kad="${k}">
+          <span class="rp-tajuk"><em>${masa(x.masa_mula)}</em> <b>${esc(x.subjek_nama || "")}</b> <span>${esc(x.kelas || "")}</span></span>
+          ${x.tajuk && (pilih || !x.baru) ? `<span class="mg-tajuk">${esc(x.tajuk)}</span>` : ""}${belumSiap && sp.length ? `<span class="mg-sp">${/^\d+(\.\d+)+$/.test(sp[0]) ? "" : `<span>${esc(sp[0])}</span>`}${sp.length > 1 ? `<b>${sp.length} SP</b>` : ""}</span>` : ""}<small>${status}</small></button>
+          ${pilih && (belumSiap || ["draf", "pindaan"].includes(x.status)) ? `<button type="button" class="mg-tukar" data-pilih="${k}">${belumSiap ? "Pilih SK/SP" : "Tukar SK/SP"}</button>` : ""}</div>`;
+      }).join("");
       return `<div class="${t === hariIni ? "hari-ini" : ""}"><h3><span>${HARI[h]}</span>, <span>${pendekT(t)}</span></h3>${c ? `<p class="mg-cuti">🌴 ${esc(c.nama)}</p>` : ""}${kad}${c ? "" : `<a class="mg-tambah" href="#rph?t=${t}">+ RPH tambahan</a>`}</div>`;
     });
-    const jumlah = belum + rph.length, peratus = jumlah ? Math.round((rph.length / jumlah) * 100) : 0;
+    const siap = rph.filter((x) => !x.kosong).length, jumlah = belum + siap, peratus = jumlah ? Math.round((siap / jumlah) * 100) : 0;
     const sah = rph.filter((x) => x.status === "disahkan").length;
     jadualKad.insertAdjacentHTML("beforebegin", `<div class="kad">
-      <div class="rp-kemajuan"><div><b>${rph.length}/${jumlah}</b> <span class="kecil">RPH dijana · ${sah} disahkan</span></div><div class="rp-bar"><i style="width:${peratus}%"></i></div><b>${peratus}%</b></div>
+      <div class="rp-kemajuan"><div><b>${siap}/${jumlah}</b> <span class="kecil">RPH dijana · ${sah} disahkan</span></div><div class="rp-bar"><i style="width:${peratus}%"></i></div><b>${peratus}%</b></div>
       ${S.jadual.length ? "" : `<div class="rp-kosong">Belum ada jadual. <a href="#jadual">Isi jadual waktu →</a></div>`}</div>
       <div class="mg-grid" style="--h:${lajur.length}">${lajur.join("")}</div>`);
     jadualKad.remove(); // paparan kad ikut hari menggantikan jadual lama
-    $$(".mg-kad[data-buka]").forEach((d) => (d.onclick = () => (location.hash = `#rph?id=${d.dataset.buka}`)));
-    $$(".mg-kad[data-baru]").forEach((d) => (d.onclick = () => (location.hash = `#rph?jadual=${d.dataset.baru}&t=${d.dataset.t}`)));
+    const bukaPilih = (k, b) => cuba(() => PILIH_SP.buka(semua.get(k), [...semua.values()], async () => { const y = scrollY; await LALUAN.minggu(); setTimeout(() => scrollTo({ top: y }), 260); }), b);
+    $$("[data-pilih]").forEach((b) => (b.onclick = () => bukaPilih(b.dataset.pilih, b)));
+    $$(".mg-isi[data-kad]").forEach((b) => (b.onclick = () => { const x = semua.get(b.dataset.kad);
+      if ((x.baru || x.kosong) && PILIH_SP.boleh(x)) bukaPilih(b.dataset.kad, null); else location.hash = x.baru ? `#rph?jadual=${x.jadual_id}&t=${x.tarikh}` : `#rph?id=${x.id}`; }));
+    // Draf yang belum ditulis tidak dihantar kepada penyemak
+    const bH = $("#bHantarSemua"), hantar = bH?.onclick, nKosong = rph.filter((x) => x.kosong).length;
+    if (hantar && nKosong) bH.onclick = () => toast(`${nKosong} RPH belum ada isi. Tekan Jana RPH minggu ini dahulu.`, true);
     const kini = $(".mg-grid .hari-ini"); // telefon: terus ke hari ini
     if (kini && matchMedia("(max-width:700px)").matches) setTimeout(() => { const y = kini.getBoundingClientRect().top + scrollY - 72; if (kini.isConnected && !$("#janaHidup") && y > 200) scrollTo({ top: y, behavior: "smooth" }); }, 180);
     return r;
