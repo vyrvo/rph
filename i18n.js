@@ -86,7 +86,7 @@ window.I18N = (() => {
     "RPH Minggu": "Lesson Plans Week", "Minggu": "Week", "minggu": "week", "⚡ Jana RPH minggu ini": "⚡ Generate this week's lesson plans",
     "Hantar semua untuk semakan": "Submit all for review", "🖨️ Cetak / PDF minggu ini": "🖨️ Print / PDF this week", "+ RPH tambahan": "+ Extra lesson plan",
     "· + tulis": "· + write", "Semua RPH minggu ini sudah ada": "All lesson plans for this week already exist", "RPH draf dijana": "draft lesson plans generated",
-    "Tiada draf untuk dihantar": "No drafts to submit", "RPH dihantar": "lesson plans submitted", "Belum dijana": "Not generated", "Sudah dijana": "Generated",
+    "Tiada draf untuk dihantar": "No drafts to submit", "RPH dihantar": "lesson plans submitted", "Belum dijana": "Not generated", "Sedia dijana": "Ready to generate", "Pilih SK/SP": "Choose SK/SP", "Tukar SK/SP": "Change SK/SP", "Sudah dijana": "Generated",
     "RPH dijana ·": "lesson plans generated ·", "telah dijana. 👍": "have been generated. 👍", "Semua RPH Minggu": "All lesson plans for Week",
     "Model: ikut pilihan setiap subjek": "Model: follow each subject's choice", "Model: Biasa": "Model: Standard", "Model PdP": "T&L model",
     "Program Minggu Pertama Persekolahan": "First Week of School Programme", "Program Minggu Pertama": "First Week Programme", "· 🎒 Minggu Pertama": "· 🎒 First Week",
