@@ -199,7 +199,7 @@
     const satu = async (r) => {
       const s = S.subjek.find((x) => x.id === r.subjek_id), k = kModel(r), en = bahasaEn(s?.nama || r.subjek_nama);
       const body = { mod: "rph", subjek: s?.nama || r.subjek_nama, tahap: s?.tahap, kelas: r.kelas, tema: r.tema, tajuk: r.tajuk,
-        sk: r.sk_teks, sp: r.sp_teks, masa_minit: minit(r.masa_mula, r.masa_tamat), bilangan_murid: r.bilangan_murid };
+        sk: r.sk_teks, sp: r.sp_teks, masa_minit: minit(r.masa_mula, r.masa_tamat), bilangan_murid: r.bilangan_murid, catatan: PILIH_SP.nota(r, sasaran, en) };
       if (MODEL[k]) Object.assign(body, { model: k, model_nama: MODEL[k].nama, model_fasa: fasa(k, en) });
       panel.set(r, "tulis");
       let j = await panggil(body);
