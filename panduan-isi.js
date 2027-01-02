@@ -28,7 +28,8 @@ window.PANDUAN = (() => {
       S(1, "Log masuk", logMasuk(), { id: "masuk", video: "TjOf3UrJehA" }),
       S("", "Menu yang akan anda guna", G("g2", "165mm", "Menu sisi aplikasi")
         + L("<b>Jadual Waktu:</b> sediakan sekali pada awal tahun", "<b>RPT Tahunan:</b> pilih RPT bagi setiap kelas dan subjek", "<b>RPH Mingguan:</b> jana, lengkapkan dan hantar RPH setiap minggu", "<b>Rekod RPH:</b> lihat siapa yang sudah menghantar dan level guru")
-        + N("Di telefon, menu ini berada di bahagian bawah skrin: <b>Utama, Minggu, Jadual, RPT</b> dan <b>Lagi</b>."), { baru: 1 }),
+        + N("Di telefon, menu ini berada di bahagian bawah skrin: <b>Utama, Minggu, Jadual, RPT</b> dan <b>Lagi</b>.")
+        + N("<b>Perlukan bantuan semasa menggunakan aplikasi?</b> Tekan butang <b>? Cara guna</b> di bahagian atas setiap halaman. Langkah halaman itu dipaparkan, dan <b>Tunjukkan pada skrin</b> menyorot butang yang perlu ditekan."), { baru: 1 }),
       S(2, "Ambil jadual waktu", P("Buka menu <b>Jadual Waktu</b>. Tekan <b>Ambil jadual saya</b> (1).") + G("g3", "140mm", "Butang Ambil jadual saya"), { id: "jadual", baru: 1, pergi: ["jadual", "Buka Jadual Waktu"] }),
       S("", "Semak, kemudian simpan", D(G("g4", "100%", "Pratonton jadual"),
         L("Semak hari, masa, kelas dan subjek. Buang tanda pada waktu yang tidak betul.", "Tekan <b>Simpan ke jadual</b>.")
@@ -93,7 +94,7 @@ window.PANDUAN = (() => {
     id: "penyemak", nama: "Penyemak", tajuk: "Panduan Penyemak", sub: "Untuk GB, PK dan guru yang dilantik menyemak RPH",
     alir: [["Buka", "Semakan RPH"], ["Pilih guru", "Lihat RPH dihantar"], ["Baca", "PDF RPH"], ["Beri gred", "1 hingga 5 bintang"], ["Putuskan", "Sahkan atau minta pindaan"]],
     seksi: [
-      S(1, "Log masuk", logMasuk(N("Penyemak yang turut mengajar menulis RPH sendiri seperti guru lain. Rujuk <b>Panduan Guru</b>.")), { id: "p-masuk", video: "TjOf3UrJehA" }),
+      S(1, "Log masuk", logMasuk(N("Penyemak yang turut mengajar menulis RPH sendiri seperti guru lain. Rujuk <b>Panduan Guru</b>.") + N("<b>Perlukan bantuan semasa menggunakan aplikasi?</b> Tekan butang <b>? Cara guna</b> di bahagian atas setiap halaman. Langkah halaman itu dipaparkan, dan <b>Tunjukkan pada skrin</b> menyorot butang yang perlu ditekan.")), { id: "p-masuk", video: "TjOf3UrJehA" }),
       S(2, "Buka Semakan RPH", G("p1", "160mm", "Notis semakan dan menu Semakan RPH")
         + L("Tekan <b>Semak sekarang</b> pada notis kuning di halaman Utama, atau", "Buka menu <b>Semakan RPH</b>. Nombor kuning ialah bilangan RPH yang menunggu.")
         + N("Anda hanya boleh membuka RPH guru yang ditetapkan kepada anda. Jika senarai tidak betul, hubungi admin sekolah."), { id: "semakan", baru: 1, pergi: ["semakan", "Buka Semakan RPH"] }),
@@ -137,7 +138,7 @@ window.PANDUAN = (() => {
         ["Kelas dan kelas DLP", "Guru memilih kelas daripada senarai. Kelas DLP mendapat DSKP dalam bahasa Inggeris"],
         ["Maklumat sekolah", "Logo dan nama Guru Besar dicetak pada RPH"],
         ["Cuti, ujian, minggu pertama", "RPH tidak dijana pada hari cuti dan mengikut program sekolah"],
-        ["Tarikh hantar", "Menentukan RPH dihantar awal atau lewat"])),
+        ["Tarikh hantar", "Menentukan RPH dihantar awal atau lewat"]) + N("<b>Perlukan bantuan semasa menggunakan aplikasi?</b> Tekan butang <b>? Cara guna</b> di bahagian atas setiap halaman. Langkah halaman itu dipaparkan, dan <b>Tunjukkan pada skrin</b> menyorot butang yang perlu ditekan.")),
       S(2, "Tambah guru", D(G("a2", "100%", "Dialog Tambah guru"),
         L("Pilih fail senarai guru (Excel atau CSV) yang ada lajur nama, e-mel dan jawatan, atau", "Taip atau tampal nama dan e-mel, kemudian tekan <b>Semak senarai</b>.", "Semak nama, e-mel dan peranan.", "Tekan <b>Daftarkan</b>.")
         + N("Guna e-mel DELIMa guru. Guru terus boleh log masuk dengan Google tanpa kod.")
